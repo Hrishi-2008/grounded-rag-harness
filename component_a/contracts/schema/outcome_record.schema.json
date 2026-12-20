@@ -1,0 +1,179 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "enum": [
+        "UNSUPPORTED_FORMAT",
+        "FILE_TOO_LARGE",
+        "EMPTY_FILE",
+        "RESOURCE_LIMIT_EXCEEDED",
+        "CORRUPTED_FILE",
+        "ENCRYPTED_FILE",
+        "MISSING_ACCESS_CONTEXT",
+        "UNVERIFIED_ACCESS_CONTEXT",
+        "POLICY_UNAVAILABLE",
+        "SCAN_FAILED",
+        "SECURITY_BLOCKED",
+        "OCR_FAILED",
+        "PARTIAL_EXTRACTION",
+        "REDACTION_FAILED",
+        "SCHEMA_INVALID",
+        "DUPLICATE_DOCUMENT"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "ExistingDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "document_version": {
+          "pattern": "^v[1-9][0-9]*$",
+          "title": "Document Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_id",
+        "document_version"
+      ],
+      "title": "ExistingDocument",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What A stores for a job that does not reach B. Never indexed.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "ingestion_id": {
+      "minLength": 1,
+      "title": "Ingestion Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "minLength": 1,
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tenant Id"
+    },
+    "document_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Document Id"
+    },
+    "document_version": {
+      "anyOf": [
+        {
+          "pattern": "^v[1-9][0-9]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Document Version"
+    },
+    "content_hash": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Content Hash"
+    },
+    "processing_status": {
+      "enum": [
+        "failed",
+        "rejected",
+        "quarantined",
+        "duplicate"
+      ],
+      "title": "Processing Status",
+      "type": "string"
+    },
+    "error_code": {
+      "$ref": "#/$defs/ErrorCode"
+    },
+    "message": {
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    },
+    "failed_pages": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Failed Pages",
+      "type": "array"
+    },
+    "retryable": {
+      "title": "Retryable",
+      "type": "boolean"
+    },
+    "attempt": {
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "max_attempts": {
+      "minimum": 1,
+      "title": "Max Attempts",
+      "type": "integer"
+    },
+    "existing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExistingDocument"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "ingestion_id",
+    "trace_id",
+    "processing_status",
+    "error_code",
+    "message",
+    "retryable",
+    "attempt",
+    "max_attempts"
+  ],
+  "title": "OutcomeRecord",
+  "type": "object"
+}

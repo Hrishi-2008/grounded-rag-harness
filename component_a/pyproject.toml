@@ -1,0 +1,10 @@
+[project]
+name = "component-a"
+version = "0.1.0"
+description = "Grounded RAG Harness, Component A: document ingestion and extraction"
+requires-python = ">=3.11,<3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

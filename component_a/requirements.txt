@@ -1,0 +1,21 @@
+# Component A, v1.0 prototype. Baseline: Python 3.11. Tested on 3.11.18.
+# System packages (install separately): Tesseract 5.3.4 with English data (eng).
+beautifulsoup4==4.15.0
+pdfminer.six==20260107
+pdfplumber==0.11.11
+pillow==13.0.0
+presidio_analyzer==2.2.366
+presidio_anonymizer==2.2.366
+pydantic==2.14.4
+pydantic-settings==2.16.4
+pydantic_core==2.50.5
+pypdf==7.4.2
+pypdfium2==5.15.2
+pytesseract==0.3.13
+python-docx==1.2.0
+spacy==3.8.21
+yara-x==1.25.0
+en_core_web_lg @ https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl#sha256=293e9547a655b25499198ab15a525b05b9407a75f10255e405e8c3854329ab63
+
+# Tests
+pytest==9.2.0
