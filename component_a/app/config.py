@@ -18,10 +18,14 @@ class Settings(BaseSettings):
     ocr_dpi: int = 300
     ocr_languages: str = "eng"
     ocr_timeout_per_page_seconds: int = 30
-    scanner_timeout_seconds: int = 60
+    scanner_timeout_seconds: float = 60
     mixed_page_min_extra_words: int = 3
     max_attempts: int = 3
     allow_partial_delivery: bool = False
+    tracker_db_path: str = "component_a.sqlite3"   # SQLite file for versions and outcomes (git-ignored)
+    txt_window_lines: int = 100          # a TXT file with no headings is split into windows of this many lines
+    table_rows_per_block: int = 50       # long tables are split into table blocks of this many rows
+    pdf_heading_ratio: float = 1.2       # a PDF line this much larger than body text is a heading
     spacy_model: str = "en_core_web_lg"
     yara_rules_dir: str = "rules"
     pii_categories: list[str] = ["PERSON", "EMAIL", "PHONE", "GOV_ID"]   # ADDRESS once a tested recognizer passes

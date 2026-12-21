@@ -3,8 +3,14 @@
 Component A turns uploaded PDF, DOCX, TXT, CSV and HTML files into validated, redacted
 `NormalizedDocument` records (contract v1.0) for Component B. This folder holds all of A's code.
 
-Status: **Phase 1 (foundation)**: settings, the contract models, four synthetic samples, the exported
-JSON Schema, contract tests and the setup check. Phases 2 to 5 add intake, parsers, protection and OCR.
+Status: **Phase 4 (protection and delivery)**. Phase 1 added the settings, the contract models, four
+synthetic samples, the exported JSON Schema, contract tests and the setup check. Phase 2 added stages
+01 Receive and 02 Identify: the signed access-context check, the size-limited read, format and structure
+checks, the content hash, the SQLite version tracker, an outcome record for every stopped job, and one
+structured log line per stage. Phase 3 added stages 04 Route and 05 Extract: one parser per format,
+returning pages, blocks with heading paths, tables and real locations. Phase 4 adds stages 03 Scan,
+06 Protect, 07 Assemble and 08 Deliver, so `ingest()` now runs all eight stages and returns a finished
+record. Phase 5 adds OCR for scanned pages.
 
 ## Layout
 
@@ -12,20 +18,53 @@ JSON Schema, contract tests and the setup check. Phases 2 to 5 add intake, parse
 component_a/
   app/
     config.py               settings from COMPONENT_A_ environment variables (pydantic-settings)
+    pipeline.py             ingest(): runs the eight stages in order and stops a job at the first problem
+    parsers/
+      base.py               ParseResult: pages, tables, title, warnings and page errors
+      pdf_parser.py         pdfplumber: text per page, headings from font size, ruled tables
+      docx_parser.py        python-docx: heading styles, lists, tables, paragraph positions
+      txt_parser.py         paragraphs, headings and line ranges
+      csv_parser.py         one table; row numbers count records from the header
+      html_parser.py        Beautiful Soup: sections, element refs; scripts and frames removed
+    processing/
+      tables.py             heading paths, table cleanup and "Header: value" table blocks
+      normalizer.py         Unicode NFC, control characters, broken lines and spacing
+      provenance.py         which extractors and policy versions produced a record
+    security/
+      malware_scanner.py    stage 03: YARA-X rules plus PDF and DOCX risk checks, with a time limit
+      secret_scanner.py     passwords, keys, tokens and connection strings
+      pii_detector.py       Presidio with spaCy: names, emails, phones, Indian and US IDs (no network)
+      redactor.py           stage 06: masks text, titles, heading paths and table cells, then re-scans
+    ingestion/
+      receiver.py           signed access-context check and the size-limited read
+      validator.py          format from the bytes; damaged, encrypted and unsupported files
+      version_tracker.py    document IDs, versions, every attempt and every assembled record, in SQLite
     schemas/
       input.py              IngestionRequest
       output.py             NormalizedDocument v1.0 and the release check
-      errors.py             the 16 error codes, warning codes, OutcomeRecord
+      errors.py             the 16 error codes, warning codes, OutcomeRecord, IngestionError
       examples.py           the four synthetic samples
+    utils/
+      hashing.py            sha256 over the original bytes
+      logger.py             one JSON log line per stage: codes, IDs, counts and timings only
+  rules/
+    starter.yar             YARA-X rules used by stage 03 (add a test file with every new rule)
   contracts/
     schema/                 JSON Schema files for B (generated, do not edit by hand)
     samples/                completed.json, redacted.json, partial.json, failed.json (generated)
+    pipeline/               six records produced by the real pipeline from synthetic files (generated)
   scripts/
-    export_contracts.py     regenerates contracts/ from the code
+    export_contracts.py     regenerates contracts/schema and contracts/samples from the code
+    export_pipeline_records.py  regenerates contracts/pipeline by running the pipeline
     setup_check.py          checks a machine is ready
+    demo_intake.py          runs synthetic uploads through intake and prints each result
+    demo_extract.py         runs one synthetic file per format through extraction and prints the blocks
+    demo_pipeline.py        runs all eight stages: masking, quarantine and a held partial record
   tests/
+    fixtures/synthetic.py   synthetic files and signed requests, built in code
     contract/               the files B uses are valid and up to date
-    unit/                   every contract guarantee is enforced
+    unit/                   every contract guarantee, intake, parser, risk-check and masking rule
+    integration/            test-plan scenarios 01, 04 to 17, 19 and 20 through ingest()
   requirements.txt          pinned versions (Python 3.11)
 ```
 
@@ -75,6 +114,88 @@ Tested setups, with identical Python package versions on both:
 - Linux: Python 3.11.18, Tesseract 5.3.4, spaCy 3.8.21 with en_core_web_lg 3.8.0
 - macOS 15.6.1 on Apple Silicon: Python 3.11.18 and Tesseract 5.5.6 from Homebrew
 
+## Intake (stages 01 and 02)
+
+`app.pipeline.ingest(file, request, settings, tracker)` checks the signed access context before reading a
+byte, reads at most `max_file_size_mb`, decides the format from the content, checks that no PDF page is
+too large to render (`max_render_pixels`), hashes the original bytes and decides `new`, `revision`,
+`reprocess` or `duplicate`. A job that stops returns an `OutcomeRecord`, which is also stored in the
+tracker; it never reaches B. To see it run:
+
+```bash
+python -m scripts.demo_intake
+```
+
+Known limits in v1.0: text files must be UTF-8; a CSV needs the same number of cells in every row. A DOCX
+is only listed in stage 01; the DOCX parser checks the unpacked size (`max_unzipped_size_mb`) before it
+unpacks anything, and from Phase 4 the stage 03 risk checks run first.
+
+## Extraction (stages 04 and 05)
+
+Stage 04 picks the parser from the type detected in stage 01. Stage 05 returns, for every format, pages
+in order, blocks (heading, paragraph, list or table) each with its `heading_path` and block ID, tables
+with headers and rows, and a real location. To see it run:
+
+```bash
+python -m scripts.demo_extract
+```
+
+| Format | One entry in `pages[]` per | Located by |
+| --- | --- | --- |
+| PDF | physical page | `page`, with the real `page_number` |
+| DOCX | top-level section (highest heading level used) | `paragraphs`: body paragraphs and tables counted from 1 |
+| TXT | top-level section, or a window of `txt_window_lines` lines | `lines`, counted from 1 |
+| CSV | the whole file (one table) | `rows`: records counted from 1, header = row 1 |
+| HTML | top-level section | `html_element`: `#id`, or an XPath such as `/html[1]/body[1]/p[2]` |
+
+Tables are kept twice: structured in `tables[]`, and as table blocks whose text keeps each value with
+its header (`Employee level: Intern | Annual leave: 10 days`), split every `table_rows_per_block` rows.
+Links to outside content add an `EXTERNAL_LINK` warning; the linked content is never fetched.
+
+Known limits in v1.0: PDF tables are found from ruling lines; multi-column PDF layouts may interleave;
+DOCX headers, footers, footnotes and text boxes are not read; TXT headings are Markdown (`## Title`),
+numbered (`4.2 Leave Policy`) or a first-line title. PDF pages with no text layer are marked failed and
+listed for OCR, which arrives in Phase 5.
+
+## Scan (stage 03)
+
+Before any parser opens a file, stage 03 runs the YARA-X rules in `yara_rules_dir` over the original
+bytes, and checks PDFs for JavaScript, launch actions and attached files, and DOCX files for macros,
+embedded objects and ZIP bombs. Any finding quarantines the job with `SECURITY_BLOCKED`. If the checks
+take longer than `scanner_timeout_seconds` or break, the job stops with `SCAN_FAILED` (retryable); a
+check that did not finish is never treated as clean. Missing or broken rules stop the job with
+`POLICY_UNAVAILABLE`. A clean scan only means no rule matched; it is not proof that a file is safe.
+
+## Protect, assemble and deliver (stages 06 to 08)
+
+Stage 06 normalizes the text first (NFC, control characters, broken lines), then masks personal data and
+secrets with labels such as `[PERSON]`, `[EMAIL]`, `[PHONE]`, `[GOV_ID]` and `[SECRET]`, in block text,
+page text, titles, heading paths and table cells. It then scans the masked record again for emails,
+phones, IDs and secrets. Anything still found stops the job with `REDACTION_FAILED`, and nothing is
+released. Names are not part of that second scan: the name model, run again over masked text, flags
+ordinary words as names. `redaction_summary` holds only counts per label. To see it run:
+
+```bash
+python -m scripts.demo_pipeline
+```
+
+Decisions in v1.0:
+
+- Personal data is masked, never refused: the record keeps the facts and loses the values.
+- A secret wins when it overlaps personal data, so the whole value is masked.
+- Table headers are checked for secrets, emails, phones and IDs but not names, so a header like
+  "Token" or "Manager" stays readable. Cells are checked with their row as context.
+- Presidio runs fully offline: the spaCy model is installed with the requirements, and no address
+  list is downloaded at run time. Component A makes no network calls.
+- Stage 07 builds the record and validates it against contract v1.0; any violation stops the job with
+  `SCHEMA_INVALID`.
+- Stage 08 releases a `completed` record to B. A `partial` record (some pages failed) is kept in A as a
+  `HeldRecord` unless `allow_partial_delivery` is on. Every assembled record is stored in the tracker,
+  with whether it was released.
+
+Known limits in v1.0: addresses are not detected yet; names are found by the spaCy model and can be
+missed, especially single first names; the starter rules are a starting point, not a full antivirus.
+
 ## Working on the contract
 
 - The models in `app/schemas/` are the contract. Any change raises `schema_version` and is agreed
@@ -100,8 +221,12 @@ git push -u origin component-a
 Open the pull request on GitHub (base `main`, compare `component-a`), describe what the phase delivers
 and how it was tested, and ask B to review any change to the contract files.
 
-## What B receives in Phase 1
+## What B receives
 
-`contracts/samples/*.json` and `contracts/schema/*.json`. B validates against the schema or imports
-`app.schemas.NormalizedDocument` directly. A `failed.json`-style outcome record never reaches B; it shows
-what A keeps for jobs that stop.
+- Phase 1: `contracts/samples/*.json` and `contracts/schema/*.json`. B validates against the schema or
+  imports `app.schemas.NormalizedDocument` directly. A `failed.json`-style outcome record never reaches
+  B; it shows what A keeps for jobs that stop.
+- Phase 4: `contracts/pipeline/*.json`, one record per format plus one with masked personal data, all
+  produced by `ingest()`. B can test chunking against exactly what A sends. The contract is unchanged.
+  `ingest()` returns a `NormalizedDocument` only when the record may go to B; a `HeldRecord` or an
+  `OutcomeRecord` stays in A.

@@ -65,6 +65,38 @@ OUTCOME_RULES: dict[ErrorCode, tuple[str, Retry]] = {
 # Codes that may appear page by page inside a partial NormalizedDocument's errors[].
 PAGE_ERROR_CODES = {ErrorCode.OCR_FAILED, ErrorCode.PARTIAL_EXTRACTION}
 
+# The message stored with each code. Fixed text only: never a filename, document content or a value.
+SAFE_MESSAGES: dict[ErrorCode, str] = {
+    ErrorCode.UNSUPPORTED_FORMAT: "The file type is not supported",
+    ErrorCode.FILE_TOO_LARGE: "The file is larger than the configured limit",
+    ErrorCode.EMPTY_FILE: "The file is empty",
+    ErrorCode.RESOURCE_LIMIT_EXCEEDED: "The file exceeds a configured page or size limit",
+    ErrorCode.CORRUPTED_FILE: "The file is damaged and cannot be read",
+    ErrorCode.ENCRYPTED_FILE: "The file is password-protected",
+    ErrorCode.MISSING_ACCESS_CONTEXT: "The request has no tenant or access context",
+    ErrorCode.UNVERIFIED_ACCESS_CONTEXT: "The access context signature is missing or does not match",
+    ErrorCode.POLICY_UNAVAILABLE: "A required policy could not be loaded",
+    ErrorCode.SCAN_FAILED: "A risk check did not complete",
+    ErrorCode.SECURITY_BLOCKED: "The file contains content that is not allowed",
+    ErrorCode.OCR_FAILED: "No page could be read",
+    ErrorCode.PARTIAL_EXTRACTION: "No usable content could be extracted",
+    ErrorCode.REDACTION_FAILED: "Masking did not complete cleanly",
+    ErrorCode.SCHEMA_INVALID: "The assembled record failed validation",
+    ErrorCode.DUPLICATE_DOCUMENT: "Identical content was already processed under the current policy",
+}
+
+
+class IngestionError(Exception):
+    """Raised inside a stage to stop the job. The pipeline turns it into an OutcomeRecord.
+
+    It carries a code and page numbers only, never document content.
+    """
+
+    def __init__(self, code: ErrorCode, failed_pages: list[int] | None = None):
+        super().__init__(code.value)
+        self.code = code
+        self.failed_pages = sorted(set(failed_pages or []))
+
 
 class ExistingDocument(BaseModel):
     model_config = ConfigDict(extra="forbid")

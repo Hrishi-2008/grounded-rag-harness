@@ -1,0 +1,155 @@
+"""Stage 06 Protect: normalize, mask personal data and secrets everywhere, then re-scan.
+
+Everything B could read is covered: block text, heading paths, table headers and cells, and the title.
+Table headers are column labels: they are checked for emails, phones, IDs and secrets but not for names,
+because the name model mistakes single words such as "Token" for a person.
+Text is normalized first, so the detector sees clean text. Table cells are masked in the context of
+their row ("Name: Priya Raman | Leave: 20 days"), and table blocks are rebuilt from the masked cells,
+so tables[] and the table blocks always agree. Heading paths reuse the masked heading text, so they
+match the heading blocks exactly. Block IDs, types and locations never change.
+
+After masking, a re-scan looks for anything left (every category except PERSON, plus secrets). If
+anything is found, the job stops with REDACTION_FAILED and nothing is delivered.
+"""
+from collections import Counter
+from dataclasses import dataclass, field
+
+from app.config import Settings
+from app.parsers.base import ParseResult
+from app.processing.normalizer import normalize
+from app.processing.tables import row_text
+from app.schemas.errors import ErrorCode, IngestionError
+from app.schemas.output import Block, Page, Table
+from app.security.pii_detector import entities_for, load_analyzer, pii_spans
+from app.security.secret_scanner import secret_spans
+
+Span = tuple[int, int, str]
+
+
+@dataclass
+class Protected:
+    pages: list[Page]
+    tables: list[Table]
+    title: str | None
+    summary: dict[str, int] = field(default_factory=dict)
+
+    @property
+    def redaction_status(self) -> str:
+        return "applied" if self.summary else "not_required"
+
+
+def merge(spans: list[Span]) -> list[Span]:
+    """Overlapping findings become one span; a secret wins over a personal-data label."""
+    merged: list[list] = []
+    for start, end, label in sorted(spans, key=lambda s: (s[0], -(s[1] - s[0]))):
+        if merged and start < merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+            if label == "SECRET":
+                merged[-1][2] = "SECRET"
+        else:
+            merged.append([start, end, label])
+    return [tuple(s) for s in merged]
+
+
+def apply(text: str, spans: list[Span]) -> str:
+    for start, end, label in sorted(spans, reverse=True):
+        text = text[:start] + f"[{label}]" + text[end:]
+    return text
+
+
+class Masker:
+    def __init__(self, settings: Settings):
+        self.analyzer = load_analyzer(settings.spacy_model)
+        self.entities = entities_for(settings.pii_categories)
+        self.rescan_entities = entities_for([c for c in settings.pii_categories if c != "PERSON"])
+        self.counts: Counter = Counter()
+        self.memo: dict[str, tuple[str, list[str]]] = {}      # clean text -> (masked text, labels found)
+
+    def find(self, text: str, names: bool = True) -> list[Span]:
+        entities = self.entities if names else self.rescan_entities
+        return merge(pii_spans(self.analyzer, text, entities) + secret_spans(text))
+
+    def text(self, raw: str, count: bool = True) -> str:
+        """Normalized and masked; identical text always gives identical output."""
+        clean = normalize(raw)
+        if clean not in self.memo:
+            spans = self.find(clean)
+            self.memo[clean] = (apply(clean, spans), [label for _, _, label in spans])
+        masked, labels = self.memo[clean]
+        if count:
+            self.counts.update(labels)
+        return masked
+
+    def path(self, heading_path: list[str]) -> list[str]:
+        return [self.text(h, count=False) for h in heading_path]
+
+    def cells(self, values: list[str], labels: list[str] | None, names: bool = True) -> list[str]:
+        """Masks a row's cells using the whole row as context, then splits the result back per cell.
+
+        Only findings inside a cell value count; a finding on a header label in the context is ignored.
+        """
+        values = [normalize(v) for v in values]
+        parts, bounds, position = [], [], 0
+        for i, value in enumerate(values):
+            prefix = f"{labels[i]}: " if labels else ""
+            start = position + len(prefix)
+            parts.append(prefix + value)
+            bounds.append((start, start + len(value)))
+            position = start + len(value) + 3                   # " | "
+        spans = [sp for sp in self.find(" | ".join(parts), names)
+                 if any(sp[0] < hi and sp[1] > lo for lo, hi in bounds)]
+        self.counts.update(label for _, _, label in spans)
+        masked = []
+        for value, (lo, hi) in zip(values, bounds):
+            local = [(max(s, lo) - lo, min(e, hi) - lo, label) for s, e, label in spans if s < hi and e > lo]
+            masked.append(apply(value, merge(local)))
+        return masked
+
+    def leftovers(self, text: str) -> bool:
+        return bool(pii_spans(self.analyzer, text, self.rescan_entities) or secret_spans(text))
+
+
+def _table_texts(table: Table, rows_per_block: int) -> list[str]:
+    if not table.rows:
+        return [" | ".join(table.headers)]
+    chunks = [table.rows[i:i + rows_per_block] for i in range(0, len(table.rows), rows_per_block)]
+    return ["\n".join(t for t in (row_text(table.headers, r) for r in chunk) if t) for chunk in chunks]
+
+
+def protect(parsed: ParseResult, title: str | None, settings: Settings) -> Protected:
+    masker = Masker(settings)
+
+    tables, table_texts = [], {}
+    for table in parsed.tables:
+        headers = masker.cells(table.headers, None, names=False)   # labels, not people: see module notes
+        rows = [masker.cells(row, table.headers) for row in table.rows]
+        safe = Table.model_validate({**table.model_dump(), "headers": headers, "rows": rows,
+                                     "heading_path": masker.path(table.heading_path),
+                                     "caption": masker.text(table.caption) if table.caption else None})
+        tables.append(safe)
+        table_texts[safe.table_id] = [t for t in _table_texts(safe, settings.table_rows_per_block) if t]
+
+    pages = []
+    for page in parsed.pages:
+        blocks = []
+        for block in page.blocks:
+            if block.type == "table":
+                text = table_texts[block.table_id].pop(0)
+            else:
+                text = masker.text(block.text)
+            if text:
+                blocks.append(Block.model_validate({**block.model_dump(), "text": text,
+                                                    "heading_path": masker.path(block.heading_path)}))
+        status = page.status if page.status == "failed" else ("ok" if blocks else "blank")
+        pages.append(Page.model_validate({**page.model_dump(), "status": status, "blocks": blocks,
+                                          "extraction_method": page.extraction_method if blocks else "none",
+                                          "text": "\n\n".join(b.text for b in blocks)}))
+
+    safe_title = masker.text(title) if title else None
+
+    everything = [b.text for p in pages for b in p.blocks] + [h for p in pages for b in p.blocks for h in b.heading_path]
+    everything += [c for t in tables for c in t.headers + [v for row in t.rows for v in row]]
+    everything += [safe_title] if safe_title else []
+    if any(masker.leftovers(text) for text in set(everything)):
+        raise IngestionError(ErrorCode.REDACTION_FAILED)
+    return Protected(pages=pages, tables=tables, title=safe_title or None, summary=dict(masker.counts))
