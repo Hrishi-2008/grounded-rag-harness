@@ -16,6 +16,7 @@ class InferenceRequest:
     classification: str
     purpose: Purpose
     estimate: Usage
+    reserve_ms: int = 0
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,9 @@ class Model:
     adapter: Provider
     timeout_ms: int
     requests_per_minute: int = 60
+    method: str = "generate"
+    tasks: frozenset[str] = frozenset({"synthesis"})
+    high_risk: bool = False
 
 
 class Gateway:
@@ -82,7 +86,9 @@ class Gateway:
     ) -> Generation:
         require_text(key, request.prompt)
         if (
-            request.estimate.calls != 1
+            type(request.reserve_ms) is not int
+            or request.reserve_ms < 0
+            or request.estimate.calls != 1
             or request.estimate.attempts != 1
             or not route
             or len(route) > 2
@@ -98,14 +104,15 @@ class Gateway:
                 request.purpose, request.classification, model.provider
             )
             op = f"inference:{key}:{index}"
+            usable = ledger.remaining_ms() - request.reserve_ms
+            if usable <= 0:
+                raise ProviderError("DEADLINE_RESERVE")
             started = monotonic()
             queued: float | None = None
             reported: Generation | None = None
             reason = "CANCELLED"
             try:
-                async with asyncio.timeout(
-                    min(model.timeout_ms, ledger.remaining_ms()) / 1000
-                ):
+                async with asyncio.timeout(min(model.timeout_ms, usable) / 1000):
                     async with self.slots:
                         queued = (monotonic() - started) * 1000
                         controls.check()
@@ -117,7 +124,11 @@ class Gateway:
                         self._starts[name].append(monotonic())
                         try:
                             result = await model.adapter.generate(
-                                request, min(model.timeout_ms, ledger.remaining_ms())
+                                request,
+                                min(
+                                    model.timeout_ms,
+                                    max(1, ledger.remaining_ms() - request.reserve_ms),
+                                ),
                             )
                         except RateLimited:
                             ledger.commit(op, Usage(calls=1, attempts=1))

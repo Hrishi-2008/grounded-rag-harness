@@ -2,6 +2,7 @@ import asyncio
 import json
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -21,6 +22,7 @@ from component_e.gateway import (
     RateLimited,
 )
 from component_e.gemini import Gemini
+from component_e.routing import choose
 from component_e.store import Store
 from component_e.telemetry import Observation
 
@@ -160,3 +162,38 @@ class GatewayTests(IsolatedAsyncioTestCase):
                 ("first", "second"),
             )
         self.second.generate.assert_not_called()
+
+    def test_route_priority(self) -> None:
+        models = {
+            "general": Model("allowed", self.first, 100),
+            "expert": Model("allowed", self.second, 100, method="specialized"),
+        }
+
+        def route(exact: bool, supported: bool = True) -> str:
+            return choose(
+                self.controls,
+                self.gateway.policy,
+                models,
+                supported=supported,
+                exact_span=exact,
+                classification="public",
+                task="synthesis",
+                verification_ms=100,
+            ).method
+
+        self.assertEqual(route(True), "extract")
+        self.assertEqual(route(True, False), "abstain")
+        self.assertEqual(route(False), "specialized")
+        del models["expert"]
+        self.assertEqual(route(False), "generate")
+
+    async def test_time_reserve(self) -> None:
+        with self.assertRaisesRegex(ProviderError, "DEADLINE_RESERVE"):
+            await self.gateway.generate(
+                self.snapshot,
+                self.controls,
+                "late",
+                replace(self.request, reserve_ms=1000),
+                ("first",),
+            )
+        self.first.generate.assert_not_called()

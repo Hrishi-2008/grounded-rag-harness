@@ -8,6 +8,7 @@ from .budget import Ledger, Purpose
 from .contracts import Context, HarnessError, Identity, Outcome, Request, Run, Stage
 from .controls import Controls, Policy
 from .publication import QUESTION, REFERENCE, PublishableResponse, build, verify
+from .routing import choose
 from .store import Store
 from .telemetry import Observation, Sink, emit, log_event
 
@@ -150,7 +151,19 @@ def execute(
             move(Stage.REFINING)
         move(Stage.EVIDENCE_READY)
         move(Stage.ROUTING)
-        if request.query != QUESTION:
+        decision = choose(
+            controls,
+            policy,
+            {},
+            supported=evidence.status == "sufficient",
+            exact_span=request.query == QUESTION
+            and evidence.reference == REFERENCE
+            and REFERENCE in hits.references,
+            classification="public",
+            task="color",
+            verification_ms=1,
+        )
+        if decision.method != "extract":
             return finish(Outcome.ABSTAINED)
         move(Stage.GENERATING, Purpose.GENERATE)
         candidate = evidence.value
