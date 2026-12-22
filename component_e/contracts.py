@@ -72,6 +72,7 @@ class Stage(StrEnum):
 
 
 class Outcome(StrEnum):
+    PARTIAL = "partial"
     VERIFIED = "verified"
     ABSTAINED = "abstained"
     FAILED = "failed"

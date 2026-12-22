@@ -21,7 +21,7 @@ hits to references. The D fixture provides one value and citation. Adapters
 should represent processing failures as error statuses. Empty retrieval or
 insufficient evidence leads to abstention. Only the fixed color question,
 value and matching source pass the fixture check. Verified here describes
-that local comparison only. No semantic verifier, response or API writer exists.
+that local comparison only. Semantic verification and the API writer remain pending.
 
 Use a local file for SQLite. Admission scopes keys by tenant and user and
 fingerprints the exact query, optional absolute Unix expiry in milliseconds
@@ -44,3 +44,24 @@ gets one pass and requires verification again. Cancellation uses a threading.Eve
 checked between stages. Blocking adapters must honor the remaining deadline.
 The public fixture policy permits no external providers. Tool registrations
 bind tenant, allowed subjects, classification and argument validation.
+
+## Inference and publication
+
+The fixture runs without a model. For other routes, inject async provider
+adapters into Gateway and explicitly allow the provider and data class.
+Each request reserves a maximum charge including one call and one attempt.
+The gateway allows one fallback, limits concurrent dispatch, and retains
+uncertain usage on timeout or task cancellation. Adapters must cooperate
+with asyncio cancellation. Provider output remains untrusted.
+
+Pass a sink to execute or Gateway for structured observations. The default
+Python logger records stage timings, identifiers, usage and outcomes. It
+omits prompts, request keys, identity and generated text.
+
+Read JSON with store.committed(identity, request, run.run_id). The receipt
+and terminal event commit together. Reads require the original scope and
+request fingerprint. Only the fixed public fixture answer and canonical
+citation can pass the output check. The envelope supports partial results,
+though this single-claim fixture cannot produce one. General document
+publication requires source revalidation, current authorization and output
+scanning before enabling it. No hosted models or telemetry services are wired.

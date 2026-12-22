@@ -1,0 +1,118 @@
+import asyncio
+import json
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+from unittest import IsolatedAsyncioTestCase, TestCase
+from unittest.mock import AsyncMock
+
+from component_e.budget import Ledger, Purpose, Usage
+from component_e.contracts import Config, HarnessError, Identity, Request, Run, Stage
+from component_e.controller import QUESTION, REFERENCE, MockC, MockD, execute
+from component_e.controls import Controls, Policy
+from component_e.gateway import (
+    Gateway,
+    Generation,
+    InferenceRequest,
+    Model,
+    ProviderError,
+    RateLimited,
+)
+from component_e.store import Store
+from component_e.telemetry import Observation
+
+
+class PublicationTests(TestCase):
+    def setUp(self) -> None:
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "test.db"
+        self.store = Store(Config(self.path))
+        self.user = Identity("alice", "org", frozenset({"staff"}))
+        self.request = Request("private-key", QUESTION)
+
+    def test_replay_and_scope(self) -> None:
+        events: list[Observation] = []
+        run = execute(
+            self.store, self.user, self.request, MockC(), MockD(), sink=events.append
+        )
+        body = self.store.committed(self.user, self.request, run.run_id)
+        envelope = json.loads(body)
+        self.assertEqual(envelope["citations"], [REFERENCE])
+        self.assertEqual(envelope["answer_segments"][0]["text"], "blue")
+        replay = execute(self.store, self.user, self.request, MockC(), MockD())
+        self.assertEqual(
+            self.store.committed(self.user, self.request, replay.run_id), body
+        )
+        with self.assertRaisesRegex(HarnessError, "UNAVAILABLE"):
+            self.store.committed(
+                Identity("alice", "other", self.user.subjects), self.request, run.run_id
+            )
+        self.assertEqual(events[-1].run.stage, Stage.TERMINAL)
+        for private in (QUESTION, "alice", "private-key"):
+            self.assertNotIn(private, repr(events))
+
+    def test_terminal_write_rollback(self) -> None:
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("""CREATE TRIGGER fail_terminal BEFORE INSERT ON events
+                WHEN NEW.stage='TERMINAL' BEGIN SELECT RAISE(ABORT, 'disk failure'); END""")
+        with self.assertRaisesRegex(HarnessError, "PERSISTENCE_FAILED"):
+            execute(self.store, self.user, self.request, MockC(), MockD())
+        ctx, _ = self.store.admit(self.user, self.request)
+        self.assertEqual(ctx.run.stage, Stage.COMMITTING)
+        with self.assertRaisesRegex(HarnessError, "UNAVAILABLE"):
+            self.store.committed(self.user, self.request, ctx.run.run_id)
+
+
+class GatewayTests(IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        self.controls = Controls(Ledger(1000, lambda: 1), Event())
+        self.snapshot = Run("r", "t", 1000, Stage.GENERATING)
+        self.request = InferenceRequest(
+            "private prompt", "public", Purpose.GENERATE, Usage(20, 15, 1, 100, 1)
+        )
+        self.first = AsyncMock()
+        self.second = AsyncMock()
+        self.events: list[Observation] = []
+        self.gateway = Gateway(
+            {
+                "first": Model("allowed", self.first, 20),
+                "second": Model("allowed", self.second, 500),
+            },
+            Policy(providers=frozenset({"allowed"})),
+            sink=self.events.append,
+        )
+
+    async def test_timeout_keeps_hold(self) -> None:
+        async def slow(request: InferenceRequest, timeout_ms: int) -> Generation:
+            await asyncio.sleep(2)
+            raise AssertionError
+
+        self.first.generate.side_effect = slow
+        with self.assertRaisesRegex(ProviderError, "TIMEOUT"):
+            await self.gateway.generate(
+                self.snapshot, self.controls, "one", self.request, ("first",)
+            )
+        self.assertEqual(self.controls.ledger.used(), self.request.estimate)
+        self.assertNotIn("private prompt", repr(self.events))
+
+    async def test_rate_limit_fallback(self) -> None:
+        self.first.generate.side_effect = RateLimited("BUSY")
+        self.second.generate.return_value = Generation(
+            "candidate", Usage(10, 5, 1, 20, 1)
+        )
+        result = await self.gateway.generate(
+            self.snapshot, self.controls, "two", self.request, ("first", "second")
+        )
+        self.assertEqual(result.text, "candidate")
+        self.assertEqual(self.controls.ledger.used(), Usage(10, 5, 2, 20, 2))
+
+    async def test_denied_provider(self) -> None:
+        gateway = Gateway(self.gateway.models, Policy())
+        with self.assertRaisesRegex(HarnessError, "DENIED"):
+            await gateway.generate(
+                self.snapshot, self.controls, "three", self.request, ("first",)
+            )
+        self.first.generate.assert_not_called()
