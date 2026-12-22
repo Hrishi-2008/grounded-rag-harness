@@ -16,6 +16,12 @@ from .contracts import (
     Run,
     Stage,
 )
+from .publication import PublishableResponse, build
+
+
+def fingerprint_for(identity: Identity, request: Request) -> str:
+    payload = json.dumps([request.query, request.expires_ms, sorted(identity.subjects)])
+    return hashlib.sha256(payload.encode()).hexdigest()
 
 
 def now_ms() -> int:
@@ -34,6 +40,26 @@ class Store:
             db.execute("""CREATE TABLE IF NOT EXISTS events(
                 id TEXT REFERENCES runs(id), version INTEGER, operation TEXT,
                 stage TEXT, outcome TEXT, PRIMARY KEY(id,version), UNIQUE(id,operation))""")
+
+            db.execute("""CREATE TABLE IF NOT EXISTS responses(
+                id TEXT PRIMARY KEY REFERENCES runs(id), receipt TEXT UNIQUE, body TEXT NOT NULL)""")
+
+    def committed(self, identity: Identity, request: Request, run_id: str) -> str:
+        with self._transaction() as db:
+            row = db.execute(
+                """SELECT body FROM responses JOIN runs USING(id)
+                WHERE id=? AND tenant=? AND user=? AND key=? AND fingerprint=?""",
+                (
+                    run_id,
+                    identity.tenant_id,
+                    identity.user_id,
+                    request.key,
+                    fingerprint_for(identity, request),
+                ),
+            ).fetchone()
+            if not row:
+                raise HarnessError("UNAVAILABLE")
+            return str(row[0])
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:
@@ -61,10 +87,7 @@ class Store:
     def admit(self, identity: Identity, request: Request) -> tuple[Context, bool]:
         if not isinstance(identity, Identity) or not isinstance(request, Request):
             raise HarnessError("INVALID_INPUT")
-        payload = json.dumps(
-            [request.query, request.expires_ms, sorted(identity.subjects)]
-        )
-        fingerprint = hashlib.sha256(payload.encode()).hexdigest()
+        fingerprint = fingerprint_for(identity, request)
         scope = (identity.tenant_id, identity.user_id, request.key)
         with self._transaction() as db:
             now = self.clock()
@@ -92,7 +115,13 @@ class Store:
             return Context(identity, request, run), True
 
     def advance(
-        self, run: Run, target: Stage, operation: str, outcome: Outcome | None = None
+        self,
+        run: Run,
+        target: Stage,
+        operation: str,
+        outcome: Outcome | None = None,
+        *,
+        response: PublishableResponse | None = None,
     ) -> Run:
         """Serialize version checks and event insertion across local workers."""
         if (
@@ -133,7 +162,7 @@ class Store:
             if history[-1] != run:
                 raise HarnessError("STALE_VERSION")
             if (
-                outcome is Outcome.VERIFIED
+                outcome in (Outcome.VERIFIED, Outcome.PARTIAL)
                 or target not in (Stage.TERMINAL, Stage.FINALIZING)
             ) and self.clock() >= run.deadline_ms:
                 raise HarnessError("EXPIRED")
@@ -142,11 +171,18 @@ class Store:
                     run.outcome
                     or not outcome
                     or (
-                        outcome is Outcome.VERIFIED
+                        outcome in (Outcome.VERIFIED, Outcome.PARTIAL)
                         and run.stage is not Stage.COMMITTING
                     )
                 ):
                     raise HarnessError("INVALID_OUTCOME")
+                if response is None:
+                    response = PublishableResponse(build(run, outcome))
+                body = response.serialize(run, outcome)
+                db.execute(
+                    "INSERT INTO responses VALUES(?,?,?)",
+                    (run.run_id, response.envelope.receipt_id, body),
+                )
             elif NEXT.get(run.stage) != target and (run.stage, target) not in {
                 (Stage.ASSESSING, Stage.REFINING),
                 (Stage.REFINING, Stage.RETRIEVING),

@@ -1,11 +1,15 @@
+import sqlite3
 from dataclasses import dataclass, replace
 from threading import Event
+from time import monotonic
 from typing import Literal, Protocol
 
 from .budget import Ledger, Purpose
 from .contracts import Context, HarnessError, Identity, Outcome, Request, Run, Stage
 from .controls import Controls, Policy
+from .publication import QUESTION, REFERENCE, PublishableResponse, build, verify
 from .store import Store
+from .telemetry import Observation, Sink, emit, log_event
 
 
 @dataclass(frozen=True)
@@ -30,10 +34,6 @@ class Assessor(Protocol):
     def assess(self, context: Context, hits: Retrieval) -> Assessment: ...
 
 
-QUESTION = "What is the fixture color?"
-REFERENCE = "fixture:color:v1"
-
-
 class MockC:
     def retrieve(self, context: Context) -> Retrieval:
         if context.request.query == QUESTION:
@@ -48,6 +48,17 @@ class MockD:
         return Assessment("insufficient")
 
 
+__all__ = [
+    "QUESTION",
+    "REFERENCE",
+    "Assessment",
+    "Assessor",
+    "MockC",
+    "MockD",
+    "Retrieval",
+    "Retriever",
+    "execute",
+]
 DEFAULT_POLICY = Policy()
 
 
@@ -60,6 +71,7 @@ def execute(
     *,
     cancellation: Event | None = None,
     policy: Policy = DEFAULT_POLICY,
+    sink: Sink = log_event,
 ) -> Run:
     context, created = store.admit(identity, request)
     run = context.run
@@ -68,6 +80,24 @@ def execute(
     controls = Controls(Ledger(run.deadline_ms, store.clock), cancellation or Event())
     context = replace(context, controls=controls)
 
+    started = monotonic()
+
+    def record(reason: str | None = None) -> None:
+        nonlocal started
+        now = monotonic()
+        emit(
+            sink,
+            Observation(
+                run,
+                (now - started) * 1000,
+                controls.ledger.used(),
+                context.attempt,
+                reason=reason,
+                evidence=(REFERENCE,) if run.stage == Stage.OUTPUT_CHECK else (),
+            ),
+        )
+        started = now
+
     def move(stage: Stage, purpose: Purpose | None = None) -> None:
         nonlocal run
         controls.check()
@@ -75,11 +105,21 @@ def execute(
         if purpose:
             policy.authorize(purpose, "public")
             controls.charge(key, purpose)
+        record()
         run = store.advance(run, stage, key)
 
-    def finish(outcome: Outcome) -> Run:
-        terminal = store.advance(run, Stage.TERMINAL, "finish", outcome)
-        return store.advance(terminal, Stage.FINALIZING, "finalize")
+    def finish(outcome: Outcome, response: PublishableResponse | None = None) -> Run:
+        nonlocal run
+        record(outcome.name)
+        if outcome is Outcome.VERIFIED:
+            controls.check()
+        terminal = store.advance(
+            run, Stage.TERMINAL, "finish", outcome, response=response
+        )
+        run = terminal
+        record(outcome.name)
+        run = store.advance(terminal, Stage.FINALIZING, "finalize")
+        return run
 
     try:
         seen: set[str] = set()
@@ -119,16 +159,17 @@ def execute(
             move(Stage.CORRECTING, Purpose.CORRECT)
             candidate = candidate.strip()
             move(Stage.VERIFYING, Purpose.VERIFY)
-        if (
-            candidate != "blue"
-            or evidence.reference != REFERENCE
-            or REFERENCE not in hits.references
-        ):
+        answer = verify(request.query, candidate, evidence.reference, hits.references)
+        if not answer:
             return finish(Outcome.ABSTAINED)
+        envelope = build(run, Outcome.VERIFIED, answer)
         move(Stage.OUTPUT_CHECK, Purpose.PUBLISH)
+        response = PublishableResponse(envelope)
+        response.serialize(run, Outcome.VERIFIED)
         move(Stage.COMMITTING)
-        controls.check()
-        return finish(Outcome.VERIFIED)
+        return finish(Outcome.VERIFIED, response)
+    except sqlite3.Error:
+        raise HarnessError("PERSISTENCE_FAILED") from None
     except (OSError, ValueError, RuntimeError) as exc:
         if isinstance(exc, HarnessError) and exc.code == "CANCELLED":
             return finish(Outcome.CANCELLED)
