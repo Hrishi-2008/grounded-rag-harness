@@ -90,3 +90,82 @@ class Store:
                 "INSERT INTO events VALUES(?,0,'admit',?,NULL)", (run.run_id, run.stage)
             )
             return Context(identity, request, run), True
+
+    def advance(
+        self, run: Run, target: Stage, operation: str, outcome: Outcome | None = None
+    ) -> Run:
+        """Serialize version checks and event insertion across local workers."""
+        if (
+            not isinstance(operation, str)
+            or not operation.strip()
+            or operation == "admit"
+        ):
+            raise HarnessError("INVALID_OPERATION")
+        if not isinstance(target, Stage) or (
+            outcome is not None and not isinstance(outcome, Outcome)
+        ):
+            raise HarnessError("INVALID_TRANSITION")
+        with self._transaction() as db:
+            history = self._history(db, run.run_id)
+            if (
+                not history
+                or run.version < 0
+                or run.version >= len(history)
+                or history[run.version] != run
+            ):
+                raise HarnessError("INVALID_SNAPSHOT")
+            event = db.execute(
+                "SELECT version FROM events WHERE id=? AND operation=?",
+                (run.run_id, operation),
+            ).fetchone()
+            result = run.outcome if target is Stage.FINALIZING else outcome
+            if target is not Stage.TERMINAL and outcome is not None:
+                raise HarnessError("INVALID_OUTCOME")
+            if event:
+                previous = history[int(event[0])]
+                if (
+                    previous.version != run.version + 1
+                    or previous.stage != target
+                    or previous.outcome != result
+                ):
+                    raise HarnessError("OPERATION_CONFLICT")
+                return previous
+            if history[-1] != run:
+                raise HarnessError("STALE_VERSION")
+            if target is Stage.TERMINAL:
+                if (
+                    run.outcome
+                    or not outcome
+                    or (
+                        outcome is Outcome.VERIFIED
+                        and run.stage is not Stage.COMMITTING
+                    )
+                ):
+                    raise HarnessError("INVALID_OUTCOME")
+            elif NEXT.get(run.stage) != target:
+                raise HarnessError("INVALID_TRANSITION")
+            db.execute(
+                "INSERT INTO events VALUES(?,?,?,?,?)",
+                (run.run_id, run.version + 1, operation, target, result),
+            )
+            return Run(
+                run.run_id,
+                run.trace_id,
+                run.deadline_ms,
+                target,
+                run.version + 1,
+                result,
+            )
+
+
+NEXT = {
+    Stage.ADMITTED: Stage.RETRIEVING,
+    Stage.RETRIEVING: Stage.ASSESSING,
+    Stage.ASSESSING: Stage.EVIDENCE_READY,
+    Stage.EVIDENCE_READY: Stage.ROUTING,
+    Stage.ROUTING: Stage.GENERATING,
+    Stage.GENERATING: Stage.VERIFYING,
+    Stage.VERIFYING: Stage.OUTPUT_CHECK,
+    Stage.OUTPUT_CHECK: Stage.COMMITTING,
+    Stage.TERMINAL: Stage.FINALIZING,
+}

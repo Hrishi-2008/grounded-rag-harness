@@ -2,8 +2,24 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import Mock
 
-from component_e.contracts import Config, HarnessError, Identity, Request
+from component_e.contracts import (
+    Config,
+    HarnessError,
+    Identity,
+    Outcome,
+    Request,
+    Stage,
+)
+from component_e.controller import (
+    QUESTION,
+    REFERENCE,
+    Assessment,
+    MockC,
+    MockD,
+    execute,
+)
 from component_e.store import Store
 
 
@@ -47,3 +63,60 @@ class StoreTests(TestCase):
             Identity("alice", "org", frozenset())
         with self.assertRaisesRegex(HarnessError, "EXPIRED"):
             self.store.admit(self.identity, Request("key", "q", 10))
+
+    def test_versions(self) -> None:
+        run = self.store.admit(self.identity, self.request)[0].run
+        with self.assertRaisesRegex(HarnessError, "INVALID_TRANSITION"):
+            self.store.advance(run, Stage.GENERATING, "skip")
+        moved = self.store.advance(run, Stage.RETRIEVING, "r")
+        self.assertEqual(self.store.advance(run, Stage.RETRIEVING, "r"), moved)
+        with self.assertRaisesRegex(HarnessError, "STALE"):
+            self.store.advance(run, Stage.RETRIEVING, "other")
+        with self.assertRaisesRegex(HarnessError, "CONFLICT"):
+            self.store.advance(moved, Stage.ASSESSING, "r")
+
+    def test_terminal_race(self) -> None:
+        run = self.store.admit(self.identity, self.request)[0].run
+
+        def end(outcome: Outcome) -> bool:
+            try:
+                self.store.advance(run, Stage.TERMINAL, outcome.value, outcome)
+                return True
+            except HarnessError as exc:
+                self.assertEqual(exc.code, "STALE_VERSION")
+                return False
+
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sum(pool.map(end, [Outcome.CANCELLED, Outcome.FAILED])), 1)
+        terminal = self.store.history(run.run_id)[-1]
+        with self.assertRaises(HarnessError):
+            self.store.advance(terminal, Stage.RETRIEVING, "again")
+
+    def test_fixture_replay(self) -> None:
+        request = Request("fixture", QUESTION)
+        run = execute(self.store, self.identity, request, MockC(), MockD())
+        self.assertEqual(run.outcome, Outcome.VERIFIED)
+        self.assertEqual(
+            execute(
+                Store(self.config, lambda: 20), self.identity, request, MockC(), MockD()
+            ),
+            run,
+        )
+        self.assertEqual([r.stage for r in self.store.history(run.run_id)], list(Stage))
+
+    def test_assessment_outcomes(self) -> None:
+        for assessment, expected in [
+            (Assessment("error"), Outcome.FAILED),
+            (Assessment("insufficient"), Outcome.ABSTAINED),
+            (Assessment("sufficient", REFERENCE, "red"), Outcome.ABSTAINED),
+        ]:
+            assessor = Mock(spec=MockD)
+            assessor.assess.return_value = assessment
+            run = execute(
+                self.store,
+                self.identity,
+                Request(assessment.status, QUESTION),
+                MockC(),
+                assessor,
+            )
+            self.assertEqual(run.outcome, expected)
