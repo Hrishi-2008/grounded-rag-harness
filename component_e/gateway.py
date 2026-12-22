@@ -1,4 +1,5 @@
 import asyncio
+from collections import deque
 from dataclasses import dataclass
 from time import monotonic
 from typing import Protocol
@@ -21,6 +22,9 @@ class InferenceRequest:
 class Generation:
     text: str
     usage: Usage
+    cached_inputs: int | None = None
+    first_token_ms: float | None = None
+    last_token_ms: float | None = None
 
 
 class ProviderError(HarnessError):
@@ -42,6 +46,7 @@ class Model:
     provider: str
     adapter: Provider
     timeout_ms: int
+    requests_per_minute: int = 60
 
 
 class Gateway:
@@ -58,6 +63,14 @@ class Gateway:
         self.policy = policy
         self.slots = asyncio.Semaphore(concurrency)
         self.sink = sink
+        self._starts: dict[str, deque[float]] = {}
+
+    def _allow(self, name: str, model: Model) -> bool:
+        starts = self._starts.setdefault(name, deque())
+        now = monotonic()
+        while starts and starts[0] <= now - 60:
+            starts.popleft()
+        return len(starts) < model.requests_per_minute
 
     async def generate(
         self,
@@ -86,15 +99,22 @@ class Gateway:
             )
             op = f"inference:{key}:{index}"
             started = monotonic()
+            queued: float | None = None
+            reported: Generation | None = None
             reason = "CANCELLED"
             try:
                 async with asyncio.timeout(
                     min(model.timeout_ms, ledger.remaining_ms()) / 1000
                 ):
                     async with self.slots:
+                        queued = (monotonic() - started) * 1000
                         controls.check()
+                        if not self._allow(name, model):
+                            reason = "LOCAL_RATE_LIMIT"
+                            continue
                         if not ledger.reserve(op, request.purpose, request.estimate):
                             raise ProviderError("DUPLICATE_OPERATION")
+                        self._starts[name].append(monotonic())
                         try:
                             result = await model.adapter.generate(
                                 request, min(model.timeout_ms, ledger.remaining_ms())
@@ -103,7 +123,7 @@ class Gateway:
                             ledger.commit(op, Usage(calls=1, attempts=1))
                             reason = "RATE_LIMITED"
                             continue
-                        except (OSError, RuntimeError, ProviderError) as exc:
+                        except OSError as exc:
                             reason = (
                                 "TIMEOUT"
                                 if isinstance(exc, TimeoutError)
@@ -112,6 +132,7 @@ class Gateway:
                             continue
                         if result.usage.calls != 1 or result.usage.attempts != 1:
                             raise ProviderError("INVALID_USAGE")
+                        reported = result
                         ledger.commit(op, result.usage)
                         controls.check()
                         reason = "COMPLETED"
@@ -122,15 +143,29 @@ class Gateway:
             except TimeoutError:
                 reason = "TIMEOUT"
             finally:
+                elapsed = (monotonic() - started) * 1000
+                first = reported.first_token_ms if reported else None
+                last = reported.last_token_ms if reported else None
+                count = reported.usage.outputs if reported else 0
                 emit(
                     self.sink,
                     Observation(
                         run,
-                        (monotonic() - started) * 1000,
+                        elapsed,
                         ledger.used(),
                         index + 1,
                         name,
                         reason,
+                        queue_ms=queued,
+                        actual=reported.usage if reported else None,
+                        cached_inputs=reported.cached_inputs if reported else None,
+                        ttft_ms=first,
+                        tpot_ms=(last - first) / (count - 1)
+                        if first is not None and last is not None and count > 1
+                        else None,
+                        tokens_per_second=count * 1000 / elapsed
+                        if reported and elapsed > 0
+                        else None,
                     ),
                 )
         raise ProviderError(reason)

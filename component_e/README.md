@@ -65,3 +65,19 @@ citation can pass the output check. The envelope supports partial results,
 though this single-claim fixture cannot produce one. General document
 publication requires source revalidation, current authorization and output
 scanning before enabling it. No hosted models or telemetry services are wired.
+
+### Hosted inference
+
+Register a Gemini adapter with an approved model ID, current prices in
+millionths of USD per million tokens, and an authenticated asynchronous
+HTTP client configured for the Google endpoint. Keep credentials in the
+client headers and disable redirects. Reserve at least the prompt's UTF-8
+byte count as an input estimate plus headroom for provider overhead.
+Account for total tokens beyond the prompt, including hidden output use.
+The adapter assumes standard token pricing. Configure specialized billing
+separately. Local rate limits apply per model and gateway instance.
+
+Telemetry reports elapsed and queue times locally. Per-attempt usage and
+cache hits come from adapters. TTFT and TPOT remain absent for buffered
+responses. Group events by iteration and reason for fallback and error rates.
+Tests exercise an HTTP double without sending traffic to a hosted model.
