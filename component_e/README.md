@@ -31,6 +31,16 @@ creator executes. SQLite serializes writers before checking the version and
 operation ID. Each event is a snapshot. FINALIZING preserves the sole terminal
 decision. The store retains identifiers and fingerprints, without query text.
 
-Worker recovery, active cancellation, retry paths, resource accounting and
-deadline propagation remain future work. A process interruption may leave a
-run in progress. Production C/D mappings and publication checks are pending.
+## Execution controls
+
+Each synchronous run shares a thread-safe ledger through context.controls.
+Reserve worst-case usage before dispatch. Commit observed usage or release
+unused holds. Keep uncertain calls reserved until reconciliation. The ledger
+is in memory and does not survive process exit. Costs use millionths of USD.
+
+C receives the deadline, attempt, seen references and D's missing requirements.
+Refinement stops at three attempts or repeated evidence. Whitespace repair
+gets one pass and requires verification again. Cancellation uses a threading.Event
+checked between stages. Blocking adapters must honor the remaining deadline.
+The public fixture policy permits no external providers. Tool registrations
+bind tenant, allowed subjects, classification and argument validation.

@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 
 class HarnessError(ValueError):
@@ -48,7 +51,13 @@ class Request:
             raise HarnessError("INVALID_EXPIRY")
 
 
+if TYPE_CHECKING:
+    from .controls import Controls
+
+
 class Stage(StrEnum):
+    REFINING = "REFINING"
+    CORRECTING = "CORRECTING"
     ADMITTED = "ADMITTED"
     RETRIEVING = "RETRIEVING"
     ASSESSING = "ASSESSING"
@@ -85,3 +94,7 @@ class Context:
     identity: Identity
     request: Request
     run: Run
+    controls: Controls | None = None
+    attempt: int = 1
+    seen: tuple[str, ...] = ()
+    missing: tuple[str, ...] = ()

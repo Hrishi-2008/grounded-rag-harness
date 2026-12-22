@@ -132,6 +132,11 @@ class Store:
                 return previous
             if history[-1] != run:
                 raise HarnessError("STALE_VERSION")
+            if (
+                outcome is Outcome.VERIFIED
+                or target not in (Stage.TERMINAL, Stage.FINALIZING)
+            ) and self.clock() >= run.deadline_ms:
+                raise HarnessError("EXPIRED")
             if target is Stage.TERMINAL:
                 if (
                     run.outcome
@@ -142,7 +147,12 @@ class Store:
                     )
                 ):
                     raise HarnessError("INVALID_OUTCOME")
-            elif NEXT.get(run.stage) != target:
+            elif NEXT.get(run.stage) != target and (run.stage, target) not in {
+                (Stage.ASSESSING, Stage.REFINING),
+                (Stage.REFINING, Stage.RETRIEVING),
+                (Stage.VERIFYING, Stage.CORRECTING),
+                (Stage.CORRECTING, Stage.VERIFYING),
+            }:
                 raise HarnessError("INVALID_TRANSITION")
             db.execute(
                 "INSERT INTO events VALUES(?,?,?,?,?)",

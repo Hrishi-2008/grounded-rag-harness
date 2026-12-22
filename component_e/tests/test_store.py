@@ -102,7 +102,10 @@ class StoreTests(TestCase):
             ),
             run,
         )
-        self.assertEqual([r.stage for r in self.store.history(run.run_id)], list(Stage))
+        self.assertEqual(
+            [r.stage for r in self.store.history(run.run_id)],
+            [s for s in Stage if s not in (Stage.REFINING, Stage.CORRECTING)],
+        )
 
     def test_assessment_outcomes(self) -> None:
         for assessment, expected in [
