@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, Mock
 
 from component_e.budget import Ledger, Purpose, Usage
 from component_e.contracts import Config, HarnessError, Identity, Request, Run, Stage
-from component_e.controller import QUESTION, REFERENCE, MockC, MockD, execute
+from component_e.controller import execute
 from component_e.controls import Controls, Policy
 from component_e.gateway import (
     Gateway,
@@ -24,6 +24,7 @@ from component_e.gateway import (
 from component_e.gemini import Gemini
 from component_e.routing import choose
 from component_e.store import Store
+from component_e.synthetic import QUESTION, REFERENCE, MockC, MockD, lookup
 from component_e.telemetry import Observation
 
 
@@ -32,7 +33,7 @@ class PublicationTests(TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "test.db"
-        self.store = Store(Config(self.path))
+        self.store = Store(Config(self.path), lookup=lookup)
         self.user = Identity("alice", "org", frozenset({"staff"}))
         self.request = Request("private-key", QUESTION)
 
@@ -197,3 +198,22 @@ class GatewayTests(IsolatedAsyncioTestCase):
                 ("first",),
             )
         self.first.generate.assert_not_called()
+
+    async def test_cancel_active_call(self) -> None:
+        stopped = asyncio.Event()
+
+        async def slow(request: InferenceRequest, timeout_ms: int) -> Generation:
+            self.controls.cancelled.set()
+            try:
+                await asyncio.sleep(10)
+            finally:
+                stopped.set()
+            raise AssertionError
+
+        self.second.generate.side_effect = slow
+        with self.assertRaisesRegex(HarnessError, "CANCELLED"):
+            await self.gateway.generate(
+                self.snapshot, self.controls, "active", self.request, ("second",)
+            )
+        self.assertTrue(stopped.is_set())
+        self.assertEqual(self.controls.ledger.used(), self.request.estimate)

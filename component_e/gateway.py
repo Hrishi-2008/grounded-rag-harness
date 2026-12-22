@@ -125,13 +125,21 @@ class Gateway:
                             raise ProviderError("DUPLICATE_OPERATION")
                         self._starts[name].append(monotonic())
                         try:
-                            result = await model.adapter.generate(
-                                request,
-                                min(
-                                    model.timeout_ms,
-                                    max(1, ledger.remaining_ms() - request.reserve_ms),
-                                ),
+                            task = asyncio.ensure_future(
+                                model.adapter.generate(
+                                    request, min(model.timeout_ms, usable)
+                                )
                             )
+                            try:
+                                while not task.done():
+                                    await asyncio.wait({task}, timeout=0.025)
+                                    if not task.done():
+                                        controls.check()
+                                result = task.result()
+                            finally:
+                                if not task.done():
+                                    task.cancel()
+                                    await asyncio.gather(task, return_exceptions=True)
                         except RateLimited:
                             ledger.commit(op, Usage(calls=1, attempts=1))
                             reason = "RATE_LIMITED"

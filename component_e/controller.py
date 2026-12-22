@@ -11,12 +11,8 @@ from .controls import Controls, Policy
 from .gateway import Gateway, InferenceRequest
 from .grounding import Claim, Judge, Package, check, extract, parse, prepare, prompt
 from .publication import (
-    QUESTION,
-    REFERENCE,
     PublishableResponse,
-    build,
     revalidate,
-    verify,
 )
 from .rails import DEFAULT_RAILS, Rails
 from .routing import Decision, choose
@@ -48,31 +44,6 @@ class Assessor(Protocol):
     def assess(self, context: Context, hits: Retrieval) -> Assessment: ...
 
 
-class MockC:
-    def retrieve(self, context: Context) -> Retrieval:
-        if context.request.query == QUESTION:
-            return Retrieval("completed", (REFERENCE,))
-        return Retrieval("empty")
-
-
-class MockD:
-    def assess(self, context: Context, hits: Retrieval) -> Assessment:
-        if REFERENCE in hits.references:
-            return Assessment("sufficient", REFERENCE, "blue")
-        return Assessment("insufficient")
-
-
-__all__ = [
-    "QUESTION",
-    "REFERENCE",
-    "Assessment",
-    "Assessor",
-    "MockC",
-    "MockD",
-    "Retrieval",
-    "Retriever",
-    "execute",
-]
 DEFAULT_POLICY = Policy()
 
 
@@ -93,11 +64,24 @@ def execute(
     judge: Judge | None = None,
     escalate: Judge | None = None,
 ) -> Run:
-    context, created = store.admit(identity, request)
+    try:
+        context, created = store.admit(identity, request)
+    except sqlite3.Error:
+        raise HarnessError("PERSISTENCE_FAILED") from None
     run = context.run
     if not created:
+        if not run.outcome and store.clock() >= run.deadline_ms:
+            store.recover()
+            return store.history(run.run_id)[-1]
         return run
-    controls = Controls(Ledger(run.deadline_ms, store.clock), cancellation or Event())
+    controls = Controls(
+        Ledger(
+            run.deadline_ms,
+            store.clock,
+            journal=lambda key, entry: store.account(run.run_id, key, entry),
+        ),
+        cancellation or Event(),
+    )
     context = replace(context, controls=controls)
 
     started = monotonic()
@@ -113,13 +97,9 @@ def execute(
                 controls.ledger.used(),
                 context.attempt,
                 reason=reason,
-                evidence=()
-                if run.stage != Stage.OUTPUT_CHECK
-                else (
-                    (REFERENCE,)
-                    if evidence.package is None
-                    else tuple(ref.digest for ref in published.envelope.sources)
-                ),
+                evidence=tuple(ref.digest for ref in published.envelope.sources)
+                if run.stage == Stage.OUTPUT_CHECK
+                else (),
             ),
         )
         started = now
@@ -278,41 +258,7 @@ def execute(
             )
             move(Stage.COMMITTING)
             return finish(published.envelope.status, published)
-        if store.lookup is not None:
-            return finish(Outcome.FAILED)
-        move(Stage.EVIDENCE_READY)
-        move(Stage.ROUTING)
-        decision = choose(
-            controls,
-            policy,
-            {},
-            supported=evidence.status == "sufficient",
-            exact_span=request.query == QUESTION
-            and evidence.reference == REFERENCE
-            and REFERENCE in hits.references,
-            classification="public",
-            task="color",
-            verification_ms=1,
-        )
-        if decision.method != "extract":
-            return finish(Outcome.ABSTAINED)
-        move(Stage.GENERATING, Purpose.GENERATE)
-        rails.check(evidence.value)
-        candidate = evidence.value
-        move(Stage.VERIFYING, Purpose.VERIFY)
-        if candidate != candidate.strip():
-            move(Stage.CORRECTING, Purpose.CORRECT)
-            candidate = candidate.strip()
-            move(Stage.VERIFYING, Purpose.VERIFY)
-        answer = verify(request.query, candidate, evidence.reference, hits.references)
-        if not answer:
-            return finish(Outcome.ABSTAINED)
-        envelope = build(run, Outcome.VERIFIED, answer)
-        move(Stage.OUTPUT_CHECK, Purpose.PUBLISH)
-        response = PublishableResponse(envelope)
-        response.serialize(run, Outcome.VERIFIED)
-        move(Stage.COMMITTING)
-        return finish(Outcome.VERIFIED, response)
+        return finish(Outcome.ABSTAINED)
     except sqlite3.Error:
         raise HarnessError("PERSISTENCE_FAILED") from None
     except (

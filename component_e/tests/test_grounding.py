@@ -18,6 +18,7 @@ from component_e.controller import Assessment, Retrieval, execute
 from component_e.controls import Policy
 from component_e.gateway import Gateway, Generation, Model
 from component_e.grounding import Claim, Package, Premise, Requirement, defect
+from component_e.publication import PublishableResponse, build
 from component_e.rails import DEFAULT_RAILS
 from component_e.sources import Citation, Source
 from component_e.store import Store
@@ -161,3 +162,14 @@ class GroundingTests(TestCase):
         from component_e.evaluation import evaluate
 
         self.assertEqual(evaluate(1)["errors"], 0)
+
+    def test_forged_envelope(self) -> None:
+        run = self.store.admit(self.user, self.request)[0].run
+        for version in (1, 2):
+            forged = replace(
+                build(run, Outcome.FAILED),
+                status=Outcome.VERIFIED,
+                schema_version=version,
+            )
+            with self.assertRaises(HarnessError):
+                PublishableResponse(forged).serialize(run, Outcome.VERIFIED)

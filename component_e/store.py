@@ -4,8 +4,10 @@ import sqlite3
 import time
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
+from dataclasses import asdict
 from uuid import uuid4
 
+from .budget import Entry
 from .contracts import (
     Config,
     Context,
@@ -61,6 +63,49 @@ class Store:
             db.execute("""CREATE TABLE IF NOT EXISTS seals(
                 id TEXT PRIMARY KEY REFERENCES responses(id), digest TEXT NOT NULL)""")
 
+            db.execute("""CREATE TABLE IF NOT EXISTS reservations(
+                id TEXT REFERENCES runs(id), operation TEXT, state TEXT, details TEXT,
+                PRIMARY KEY(id,operation))""")
+
+    def account(self, run_id: str, key: str, entry: Entry) -> None:
+        state = (
+            "released"
+            if entry.released
+            else "committed"
+            if entry.actual
+            else "reserved"
+        )
+        with self._transaction() as db:
+            if self._history(db, run_id)[-1].outcome:
+                raise HarnessError("RUN_CLOSED")
+            db.execute(
+                """INSERT INTO reservations VALUES(?,?,?,?)
+                ON CONFLICT(id,operation) DO UPDATE SET state=excluded.state,details=excluded.details""",
+                (run_id, key, state, json.dumps(asdict(entry))),
+            )
+
+    def recover(self) -> None:
+        """Fence expired runs without redispatching external work."""
+        with self._transaction() as db:
+            ids = [
+                row[0]
+                for row in db.execute(
+                    """SELECT id FROM runs WHERE deadline<=?
+              AND NOT EXISTS(SELECT 1 FROM events WHERE events.id=runs.id AND stage='FINALIZING')""",
+                    (self.clock(),),
+                )
+            ]
+        for run_id in ids:
+            run = self.history(run_id)[-1]
+            try:
+                if not run.outcome:
+                    run = self.advance(run, Stage.TERMINAL, "recover", Outcome.FAILED)
+                if run.stage == Stage.TERMINAL:
+                    self.advance(run, Stage.FINALIZING, "finalize")
+            except HarnessError:
+                if not self.history(run_id)[-1].outcome:
+                    raise
+
     def committed(self, identity: Identity, request: Request, run_id: str) -> str:
         with self._transaction() as db:
             row = db.execute(
@@ -79,6 +124,8 @@ class Store:
             body = str(row[0])
             payload = json.loads(body)
             if row[1] != hashlib.sha256(body.encode()).hexdigest():
+                raise HarnessError("UNAVAILABLE")
+            if payload["schema_version"] != 2 and payload["answer_segments"]:
                 raise HarnessError("UNAVAILABLE")
             if payload["schema_version"] == 2:
                 refs = tuple(Citation(**item) for item in payload["sources"])
@@ -237,6 +284,10 @@ class Store:
                     )
                     if context.controls:
                         context.controls.check()
+                db.execute(
+                    "UPDATE reservations SET state='uncertain' WHERE id=? AND state='reserved'",
+                    (run.run_id,),
+                )
                 db.execute(
                     "INSERT INTO responses VALUES(?,?,?)",
                     (run.run_id, response.envelope.receipt_id, body),
