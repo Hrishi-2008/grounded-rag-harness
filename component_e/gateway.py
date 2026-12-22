@@ -7,6 +7,7 @@ from typing import Protocol
 from .budget import Purpose, Usage
 from .contracts import HarnessError, Run, require_text
 from .controls import Controls, Policy
+from .rails import DEFAULT_RAILS
 from .telemetry import Observation, Sink, emit, log_event
 
 
@@ -85,6 +86,7 @@ class Gateway:
         route: tuple[str, ...],
     ) -> Generation:
         require_text(key, request.prompt)
+        DEFAULT_RAILS.check(request.prompt)
         if (
             type(request.reserve_ms) is not int
             or request.reserve_ms < 0
@@ -146,6 +148,7 @@ class Gateway:
                         reported = result
                         ledger.commit(op, result.usage)
                         controls.check()
+                        DEFAULT_RAILS.check(result.text)
                         reason = "COMPLETED"
                         return result
             except HarnessError as exc:

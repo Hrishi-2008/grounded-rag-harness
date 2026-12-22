@@ -70,6 +70,22 @@ def call_tool(
     ):
         raise HarnessError("DENIED")
     policy.authorize(tool.purpose, tool.classification)
+    if not isinstance(args, dict) or any(
+        not isinstance(k, str)
+        or not isinstance(v, str)
+        or k.casefold()
+        in {
+            "user_id",
+            "tenant",
+            "tenant_id",
+            "subjects",
+            "roles",
+            "permissions",
+            "identity",
+        }
+        for k, v in args.items()
+    ):
+        raise HarnessError("INVALID_ARGUMENTS")
     payload = dict(args)
     if not tool.validate(payload):
         raise HarnessError("INVALID_ARGUMENTS")
