@@ -14,7 +14,7 @@ _PRIVATE = re.compile(
     r"(?<!\d)(?:\+?91[ -]?)?[6-9]\d{9}(?!\d)|"
     r"[\w.+-]{1,128}@[\w.-]+|"
     r"(?:api[ _-]?key|password|token|secret)\s*[:=]\s*\S+|bearer\s+\S+|"
-    r"(?:sk-|gh[pousr]_|github_pat_|AIza|AKIA)[\w-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    r"(?:AQ[.][A-Za-z0-9_-]{30,}|(?:sk-|gh[pousr]_|github_pat_|AIza|AKIA)[\w-]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)",
     re.IGNORECASE,
 )
 _UNSAFE = re.compile(

@@ -22,6 +22,7 @@ from component_e.controller import (
     execute,
 )
 from component_e.controls import Controls, Policy, Tool, call_tool
+from component_e.dispatch import bounded
 from component_e.store import Store
 from component_e.synthetic import QUESTION, MockC, MockD, lookup
 
@@ -126,3 +127,25 @@ class ControlTests(TestCase):
         run = execute(self.store, self.identity, self.request, c, d)
         self.assertEqual(run.outcome, Outcome.FAILED)
         d.assess.assert_not_called()
+
+    def test_hung_adapter(self) -> None:
+        stop = Event()
+        try:
+            with self.assertRaisesRegex(HarnessError, "TIMEOUT"):
+                bounded(stop.wait, Controls(Ledger(500, lambda: 1), Event()), 10)
+        finally:
+            stop.set()
+
+    def test_quota_does_not_block_retries(self) -> None:
+        store = Store(replace(self.store.config, tenant_limit=1))
+        store.admit(self.identity, self.request)
+        self.assertFalse(store.admit(self.identity, self.request)[1])
+        with self.assertRaisesRegex(HarnessError, "TENANT_QUOTA"):
+            store.admit(self.identity, Request("other", QUESTION))
+
+    def test_overrun_is_charged(self) -> None:
+        ledger = Ledger(100, lambda: 1)
+        ledger.reserve("one", Purpose.GENERATE, Usage(inputs=10))
+        with self.assertRaisesRegex(HarnessError, "OVER_ESTIMATE"):
+            ledger.commit("one", Usage(inputs=20))
+        self.assertEqual(ledger.used().inputs, 20)

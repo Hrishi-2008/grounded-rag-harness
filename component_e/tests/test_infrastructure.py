@@ -54,7 +54,8 @@ class PublicationTests(TestCase):
             self.store.committed(
                 Identity("alice", "other", self.user.subjects), self.request, run.run_id
             )
-        self.assertEqual(events[-1].run.stage, Stage.TERMINAL)
+        self.assertEqual(events[-2].run.stage, Stage.TERMINAL)
+        self.assertEqual(events[-1].run.stage, Stage.FINALIZING)
         for private in (QUESTION, "alice", "private-key"):
             self.assertNotIn(private, repr(events))
 

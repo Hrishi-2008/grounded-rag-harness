@@ -5,7 +5,10 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import asdict
+from pathlib import Path
+from threading import Lock
 from uuid import uuid4
+from weakref import WeakValueDictionary
 
 from .budget import Entry
 from .contracts import (
@@ -33,6 +36,11 @@ def now_ms() -> int:
     return time.time_ns() // 1_000_000
 
 
+# SQLite permits one writer. Queue local connections before competing for its file lock.
+_locks: WeakValueDictionary[Path, Lock] = WeakValueDictionary()
+_registry_lock = Lock()
+
+
 class Store:
     def __init__(
         self,
@@ -47,6 +55,8 @@ class Store:
         self.rails = rails
         self.policy = policy or Policy()
         self.config = config
+        with _registry_lock:
+            self._writer = _locks.setdefault(config.database.resolve(), Lock())
         self.clock = clock
         with self._transaction() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS runs(
@@ -136,7 +146,7 @@ class Store:
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:
-        with closing(sqlite3.connect(self.config.database)) as db, db:
+        with self._writer, closing(sqlite3.connect(self.config.database)) as db, db:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
             yield db
@@ -177,6 +187,13 @@ class Store:
                 if row[1] != fingerprint:
                     raise HarnessError("IDEMPOTENCY_CONFLICT")
                 return Context(identity, request, self._history(db, row[0])[-1]), False
+            active = db.execute(
+                """SELECT COUNT(*) FROM runs WHERE tenant=? AND deadline>? AND NOT EXISTS
+                (SELECT 1 FROM events WHERE events.id=runs.id AND stage='TERMINAL')""",
+                (identity.tenant_id, now),
+            ).fetchone()[0]
+            if active >= self.config.tenant_limit:
+                raise HarnessError("TENANT_QUOTA")
             run = Run(uuid4().hex, uuid4().hex, deadline)
             db.execute(
                 "INSERT INTO runs VALUES(?,?,?,?,?,?,?)",

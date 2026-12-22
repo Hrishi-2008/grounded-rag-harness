@@ -133,3 +133,22 @@ configuration. The standalone server refuses non-demo startup. Pass
 privacy() as Store rails, dialog()(query) as dialog_allowed and telemetry()
 as the sink to enable the optional adapters. Keep secrets in the calling
 platform's environment.
+
+## Live synthetic validation
+
+Use Python 3.12 and optional.lock. The root .env stays outside the build context.
+Set GEMINI_API_KEY there with file permissions 0600. Run the opt-in check with
+`uv run --no-project --python 3.12 --with-requirements component_e/optional.lock python -m component_e.live`.
+This sends a synthetic prompt and can consume provider quota.
+
+Download tokenizer.json and onnx/model_qint8_arm64.onnx from
+[cross-encoder/nli-MiniLM2-L6-H768](https://huggingface.co/cross-encoder/nli-MiniLM2-L6-H768/tree/b95119ce93d3e065de6214e38cd4a97b0f2f2c6d)
+to an external directory as tokenizer.json and model.onnx. Entailment checks both digests.
+Build with `docker build -f component_e/Dockerfile.runtime -t component-e:runtime component_e`.
+Mount the model directory read-only at /model and provide a read-only runtime secret file
+accessible to UID 10001 at /run/secrets/provider using the same key=value format.
+Set NLI_ROOT=/model, GEMINI_KEY_FILE=/run/secrets/provider and COMPONENT_E_MODE=synthetic-live.
+Keep port 8080 on loopback, allow two CPUs and 2 GiB, and persist /data.
+The synthetic question is "How many days do staff receive after probation?".
+Use `python -m component_e.validation /model` in the runtime image for offline evaluation.
+This is a separate deployment from the credential-free demo. See AUDIT.md for release blockers.
