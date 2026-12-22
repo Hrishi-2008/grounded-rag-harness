@@ -18,6 +18,7 @@ from .telemetry import Observation, Sink, emit, log_event
 class Retrieval:
     status: Literal["completed", "empty", "exhausted", "error"]
     references: tuple[str, ...] = ()
+    upstream: object | None = None
 
 
 @dataclass(frozen=True)
