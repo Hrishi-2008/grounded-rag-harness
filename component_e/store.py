@@ -16,7 +16,10 @@ from .contracts import (
     Run,
     Stage,
 )
-from .publication import PublishableResponse, build
+from .controls import Policy
+from .publication import PublishableResponse, build, revalidate
+from .rails import DEFAULT_RAILS, Rails
+from .sources import Citation, Resolver
 
 
 def fingerprint_for(identity: Identity, request: Request) -> str:
@@ -29,7 +32,18 @@ def now_ms() -> int:
 
 
 class Store:
-    def __init__(self, config: Config, clock: Callable[[], int] = now_ms):
+    def __init__(
+        self,
+        config: Config,
+        clock: Callable[[], int] = now_ms,
+        *,
+        lookup: Resolver | None = None,
+        rails: Rails = DEFAULT_RAILS,
+        policy: Policy | None = None,
+    ):
+        self.lookup = lookup
+        self.rails = rails
+        self.policy = policy or Policy()
         self.config = config
         self.clock = clock
         with self._transaction() as db:
@@ -44,10 +58,13 @@ class Store:
             db.execute("""CREATE TABLE IF NOT EXISTS responses(
                 id TEXT PRIMARY KEY REFERENCES runs(id), receipt TEXT UNIQUE, body TEXT NOT NULL)""")
 
+            db.execute("""CREATE TABLE IF NOT EXISTS seals(
+                id TEXT PRIMARY KEY REFERENCES responses(id), digest TEXT NOT NULL)""")
+
     def committed(self, identity: Identity, request: Request, run_id: str) -> str:
         with self._transaction() as db:
             row = db.execute(
-                """SELECT body FROM responses JOIN runs USING(id)
+                """SELECT body,digest FROM responses JOIN runs USING(id) LEFT JOIN seals USING(id)
                 WHERE id=? AND tenant=? AND user=? AND key=? AND fingerprint=?""",
                 (
                     run_id,
@@ -59,7 +76,16 @@ class Store:
             ).fetchone()
             if not row:
                 raise HarnessError("UNAVAILABLE")
-            return str(row[0])
+            body = str(row[0])
+            payload = json.loads(body)
+            if row[1] != hashlib.sha256(body.encode()).hexdigest():
+                raise HarnessError("UNAVAILABLE")
+            if payload["schema_version"] == 2:
+                refs = tuple(Citation(**item) for item in payload["sources"])
+                revalidate(identity, refs, self.lookup, self.rails, self.policy)
+                for segment in payload["answer_segments"]:
+                    self.rails.check(segment["text"])
+            return body
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:
@@ -122,6 +148,7 @@ class Store:
         outcome: Outcome | None = None,
         *,
         response: PublishableResponse | None = None,
+        context: Context | None = None,
     ) -> Run:
         """Serialize version checks and event insertion across local workers."""
         if (
@@ -178,10 +205,45 @@ class Store:
                     raise HarnessError("INVALID_OUTCOME")
                 if response is None:
                     response = PublishableResponse(build(run, outcome))
+                if type(response) is not PublishableResponse:
+                    raise HarnessError("INVALID_RESPONSE")
+                if (
+                    self.lookup is not None
+                    and response.envelope.schema_version == 1
+                    and outcome in (Outcome.VERIFIED, Outcome.PARTIAL)
+                ):
+                    raise HarnessError("FIXTURE_DISABLED")
                 body = response.serialize(run, outcome)
+                if response.envelope.schema_version == 2:
+                    if (
+                        context is None
+                        or not db.execute(
+                            "SELECT 1 FROM runs WHERE id=? AND tenant=? AND user=? AND fingerprint=?",
+                            (
+                                run.run_id,
+                                context.identity.tenant_id,
+                                context.identity.user_id,
+                                fingerprint_for(context.identity, context.request),
+                            ),
+                        ).fetchone()
+                    ):
+                        raise HarnessError("INVALID_CONTEXT")
+                    revalidate(
+                        context.identity,
+                        response.envelope.sources,
+                        self.lookup,
+                        self.rails,
+                        self.policy,
+                    )
+                    if context.controls:
+                        context.controls.check()
                 db.execute(
                     "INSERT INTO responses VALUES(?,?,?)",
                     (run.run_id, response.envelope.receipt_id, body),
+                )
+                db.execute(
+                    "INSERT INTO seals VALUES(?,?)",
+                    (run.run_id, hashlib.sha256(body.encode()).hexdigest()),
                 )
             elif NEXT.get(run.stage) != target and (run.stage, target) not in {
                 (Stage.ASSESSING, Stage.REFINING),
