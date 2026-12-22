@@ -173,3 +173,59 @@ class GroundingTests(TestCase):
             )
             with self.assertRaises(HarnessError):
                 PublishableResponse(forged).serialize(run, Outcome.VERIFIED)
+
+    def test_dependent_answer_without_exception(self) -> None:
+        package = replace(
+            self.package,
+            requirements=(
+                replace(self.req, depends_on=("exceptions",)),
+                Requirement("exceptions", "missing"),
+            ),
+        )
+        self.d.assess.return_value = Assessment("sufficient", package=package)
+        result = execute(self.store, self.user, self.request, self.c, self.d)
+        self.assertEqual(result.outcome, Outcome.ABSTAINED)
+
+    def test_multisource_correction(self) -> None:
+        other = replace(self.source, chunk="second", text="Staff work remotely.")
+        second = replace(
+            self.ref, chunk="second", digest=other.digest, end=len(other.text)
+        )
+        self.lookup.side_effect = lambda identity, key: (
+            other if key == "second" else self.source
+        )
+        self.c.retrieve.return_value = Retrieval("completed", ("leave", "second"))
+        req = replace(self.req, synthesize=True, citations=(self.ref, second))
+        self.d.assess.return_value = Assessment(
+            "sufficient", package=Package("rev", (req,))
+        )
+        provider = AsyncMock()
+
+        def result(text: str) -> Generation:
+            return Generation(
+                json.dumps(
+                    {"key": "annual", "text": text, "chunks": ["leave", "second"]}
+                ),
+                Usage(10, 5, 1, 1, 1),
+            )
+
+        provider.generate.side_effect = [result("Staff receive 30 days."), result(TEXT)]
+        policy = Policy(providers=frozenset({"test"}))
+        gateway = Gateway({"m": Model("test", provider, 500)}, policy)
+        run = execute(
+            self.store,
+            self.user,
+            self.request,
+            self.c,
+            self.d,
+            policy=policy,
+            gateway=gateway,
+            route=("m",),
+            judge=lambda *_: "entailed",
+            escalate=lambda *_: "neutral",
+        )
+        self.assertEqual(provider.generate.await_count, 2)
+        self.assertEqual(run.outcome, Outcome.ABSTAINED)
+        self.assertEqual(
+            sum(r.stage == Stage.VERIFYING for r in self.store.history(run.run_id)), 2
+        )

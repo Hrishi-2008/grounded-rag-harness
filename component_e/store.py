@@ -177,6 +177,13 @@ class Store:
                 if row[1] != fingerprint:
                     raise HarnessError("IDEMPOTENCY_CONFLICT")
                 return Context(identity, request, self._history(db, row[0])[-1]), False
+            active = db.execute(
+                """SELECT COUNT(*) FROM runs WHERE tenant=? AND deadline>? AND NOT EXISTS
+                (SELECT 1 FROM events WHERE events.id=runs.id AND stage='TERMINAL')""",
+                (identity.tenant_id, now),
+            ).fetchone()[0]
+            if active >= self.config.tenant_limit:
+                raise HarnessError("TENANT_QUOTA")
             run = Run(uuid4().hex, uuid4().hex, deadline)
             db.execute(
                 "INSERT INTO runs VALUES(?,?,?,?,?,?,?)",

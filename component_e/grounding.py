@@ -21,6 +21,7 @@ class Requirement:
     citations: tuple[Citation, ...] = ()
     synthesize: bool = False
     high_risk: bool = False
+    depends_on: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -152,7 +153,7 @@ def parse(raw: str) -> Claim:
 
 
 _FACTS = re.compile(
-    r"\d+(?:[.,:/-]\d+)*%?|[₹$€]|\b(?:no|not|never|only|all|every|must|may|after|before|unless|if|except|without|until|exactly|more|less|least|most|none|cannot|shall|should|always|provided|eligible|ineligible|days?|years?|months?|kg|inr|usd)\b",
+    r"\d+(?:[.,:/-]\d+)*%?|[₹$€]|\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|may|june|july|august|september|october|november|december|no|not|never|only|all|every|must|may|after|before|unless|if|except|without|until|exactly|more|less|least|most|none|cannot|shall|should|always|provided|eligible|ineligible|days?|years?|months?|kg|inr|usd)\b",
     re.IGNORECASE,
 )
 
@@ -173,12 +174,15 @@ def defect(
         r"[.!?।]\s+\S|[;\n]|\b(?:and|but|or)\b", claim.text, re.IGNORECASE
     ):
         return "ATOMICITY"
-    if item.texts == (claim.text,):
+    if item.texts == (claim.text,) and not item.requirement.high_risk:
         return None
     if _FACTS.findall(" ".join(item.texts).lower()) != _FACTS.findall(
         claim.text.lower()
     ):
         return "FACT_MISMATCH"
+    entities = re.findall(r"(?<!^)(?<![.!?] )[A-Z][a-z]+|[A-Z]{2,}", claim.text)
+    if any(entity not in " ".join(item.texts) for entity in entities):
+        return "ENTITY_MISMATCH"
     if not judge or judge(item.texts, claim.text) != "entailed":
         return "UNSUPPORTED"
     if (item.requirement.high_risk or len(item.texts) > 1) and (
@@ -211,6 +215,15 @@ def check(
             defects.append((key, reason))
         else:
             accepted.append(claim)
+    # Only publish dependency chains rooted in independently supported claims.
+    ready: set[str] = set()
+    for _ in items:
+        for premise in items:
+            req = premise.requirement
+            if set(req.depends_on) <= ready and any(c.key == req.key for c in accepted):
+                ready.add(req.key)
+    defects.extend((c.key, "DEPENDENCY") for c in accepted if c.key not in ready)
+    accepted = [c for c in accepted if c.key in ready]
     report = Report(package.revision, uuid4().hex, tuple(accepted), tuple(defects))
     object.__setattr__(report, "_package", package)
     return report

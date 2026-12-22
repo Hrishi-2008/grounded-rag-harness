@@ -1,6 +1,7 @@
 import asyncio
 import sqlite3
 from dataclasses import dataclass, replace
+from functools import partial
 from threading import Event
 from time import monotonic
 from typing import Literal, Protocol
@@ -8,6 +9,7 @@ from typing import Literal, Protocol
 from .budget import Ledger, Purpose, Usage
 from .contracts import Context, HarnessError, Identity, Outcome, Request, Run, Stage
 from .controls import Controls, Policy
+from .dispatch import bounded
 from .gateway import Gateway, InferenceRequest
 from .grounding import Claim, Judge, Package, check, extract, parse, prepare, prompt
 from .publication import (
@@ -45,6 +47,18 @@ class Assessor(Protocol):
 
 
 DEFAULT_POLICY = Policy()
+
+
+async def _generate(
+    gateway: Gateway,
+    run: Run,
+    controls: Controls,
+    request: InferenceRequest,
+    operation: str,
+    decision: Decision,
+) -> Claim:
+    result = await gateway.generate(run, controls, operation, request, decision.models)
+    return parse(result.text)
 
 
 def execute(
@@ -125,6 +139,7 @@ def execute(
         run = terminal
         record(outcome.name)
         run = store.advance(terminal, Stage.FINALIZING, "finalize")
+        record(outcome.name)
         return run
 
     try:
@@ -139,7 +154,7 @@ def execute(
             context = replace(
                 context, run=run, attempt=attempt, seen=tuple(sorted(seen))
             )
-            hits = c.retrieve(context)
+            hits = bounded(partial(c.retrieve, context), controls)
             controls.check()
             if hits.status in ("empty", "exhausted"):
                 return finish(Outcome.ABSTAINED)
@@ -151,7 +166,9 @@ def execute(
                 rails.check(ref)
             seen.update(hits.references)
             move(Stage.ASSESSING, Purpose.ASSESS)
-            evidence = d.assess(replace(context, run=run), hits)
+            evidence = bounded(
+                partial(d.assess, replace(context, run=run), hits), controls
+            )
             controls.check()
             if evidence.status == "sufficient":
                 break
@@ -178,6 +195,7 @@ def execute(
             move(Stage.ROUTING)
             move(Stage.GENERATING, Purpose.GENERATE)
             claims: dict[str, Claim] = {}
+            plans: dict[str, Decision] = {}
             for item in items:
                 controls.check()
                 key = item.requirement.key
@@ -204,6 +222,7 @@ def execute(
                 if decision.method == "extract":
                     claims[key] = extract(item)
                 elif gateway and judge and decision.models:
+                    plans[key] = decision
                     data = prompt(item)
                     store.rails.check(data)
                     call = InferenceRequest(
@@ -214,19 +233,10 @@ def execute(
                         reserve_ms=1000,
                     )
 
-                    async def generate(
-                        request: InferenceRequest, operation: str, decision: Decision
-                    ) -> Claim:
-                        async with asyncio.timeout(
-                            (controls.ledger.remaining_ms() - 1000) / 1000
-                        ):
-                            result = await gateway.generate(
-                                run, controls, operation, request, decision.models
-                            )
-                            return parse(result.text)
-
                     try:
-                        claims[key] = asyncio.run(generate(call, key, decision))
+                        claims[key] = asyncio.run(
+                            _generate(gateway, run, controls, call, key, decision)
+                        )
                     except HarnessError:
                         raise
                     except (ValueError, TimeoutError):
@@ -242,8 +252,47 @@ def execute(
                     and len(i.texts) == 1
                     and i.requirement.synthesize
                 }
-                if fixes:
+                target = next(
+                    (
+                        i
+                        for i in items
+                        if i.requirement.key in rejected
+                        and i.requirement.key in plans
+                        and len(i.texts) > 1
+                        and escalate is not None
+                    ),
+                    None,
+                )
+                if fixes or (target and controls.ledger.remaining_ms() > 1000):
                     move(Stage.CORRECTING, Purpose.CORRECT)
+                    if target and gateway and controls.ledger.remaining_ms() > 1000:
+                        key = target.requirement.key
+                        data = (
+                            prompt(target)
+                            + "\nRepair only this requirement. Previous defect: "
+                            + dict(report.defects)[key]
+                        )
+                        store.rails.check(data)
+                        repair = InferenceRequest(
+                            data,
+                            target.classification,
+                            Purpose.CORRECT,
+                            Usage(len(data.encode()) + 128, 256, 1, 10000, 1),
+                            reserve_ms=1000,
+                        )
+                        try:
+                            fixes[key] = asyncio.run(
+                                _generate(
+                                    gateway,
+                                    run,
+                                    controls,
+                                    repair,
+                                    "repair:" + key,
+                                    plans[key],
+                                )
+                            )
+                        except (ValueError, TimeoutError):
+                            controls.check()
                     claims.update(fixes)
                     move(Stage.VERIFYING, Purpose.VERIFY)
                     report = check(package, items, claims, store.rails, judge, escalate)

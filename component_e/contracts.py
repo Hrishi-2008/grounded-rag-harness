@@ -21,8 +21,11 @@ def require_text(*values: str) -> None:
 class Config:
     database: Path
     timeout_ms: int = 30000
+    tenant_limit: int = 64
 
     def __post_init__(self) -> None:
+        if type(self.tenant_limit) is not int or self.tenant_limit < 1:
+            raise HarnessError("INVALID_QUOTA")
         if type(self.timeout_ms) is not int or not 0 < self.timeout_ms <= 2**62:
             raise HarnessError("INVALID_TIMEOUT")
 

@@ -75,7 +75,7 @@ class Ledger:
         )
         self._limits = {
             Purpose.RETRIEVE: Usage(8192, 2048, 8, 100000, 3),
-            Purpose.CORRECT: Usage(8192, 2048, 8, 100000, 1),
+            Purpose.CORRECT: Usage(4096, 512, 1, 20000, 2),
         }
         self._limits.update(limits or {})
         self._entries: dict[str, Entry] = {}
