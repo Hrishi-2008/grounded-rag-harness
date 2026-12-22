@@ -60,11 +60,11 @@ omits prompts, request keys, identity and generated text.
 
 Read JSON with store.committed(identity, request, run.run_id). The receipt
 and terminal event commit together. Reads require the original scope and
-request fingerprint. Only the fixed public fixture answer and canonical
-citation can pass the output check. The envelope supports partial results,
-though this single-claim fixture cannot produce one. General document
-publication requires source revalidation, current authorization and output
-scanning before enabling it. No hosted models or telemetry services are wired.
+request fingerprint. For evidence-backed runs configure Store with a trusted lookup function.
+The color fixture is disabled when a resolver is present. Reads of grounded
+answers verify the body digest and recheck access and source versions.
+Earlier receipts without a stored digest fail closed. Use a fresh database
+for evaluation.
 
 ### Hosted inference
 
@@ -81,3 +81,31 @@ Telemetry reports elapsed and queue times locally. Per-attempt usage and
 cache hits come from adapters. TTFT and TPOT remain absent for buffered
 responses. Group events by iteration and reason for fallback and error rates.
 Tests exercise an HTTP double without sending traffic to a hosted model.
+
+## Evidence-backed runs
+
+Use ComponentC(kb) from component_e.retrieval with the team's c_retrieval
+package on PYTHONPATH. D receives the original result via Retrieval.upstream.
+Until D ships its schema, an injected assessor returns Assessment with a
+Package of independent requirements. See tests/test_grounding.py for a
+complete example. Each citation refers to an entire atomic source record,
+including context and table headers. Arbitrary partial spans are refused.
+D owns relevance and sufficiency. Return ambiguous requirements for
+clarification and mark conflicts explicitly. A trusted resolver must supply
+current tenant, subjects, classification and canonical text at each lookup.
+
+Run execute in a synchronous worker. Exact quotations retain all qualifiers.
+Synthesis requires a gateway, ordered model names and an injected local
+entailment judge. Unsupported requirements stay out of prompts. A second
+independent judge is mandatory for multi-source or high-risk paraphrases.
+The default accepts no paraphrases. No trained model or threshold has been
+validated. If possible a defective claim is replaced with a full quotation
+and checked again. Read only Store.committed after execution.
+
+Run python3 -m component_e.evaluation for synthetic claim checks and local
+latency versus a number-matching decision baseline. These cases are regression
+checks, not a production accuracy measurement. The C integration test skips
+when its package is absent. For monitoring, aggregate Observation events by
+stage and outcome for latency, abstention and failure rates. Live dashboards,
+durable reservation recovery and hosted model calibration remain deployment
+work. Keep database access private because committed text is persisted.
