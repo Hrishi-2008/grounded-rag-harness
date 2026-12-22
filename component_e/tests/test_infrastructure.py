@@ -2,11 +2,12 @@ import asyncio
 import json
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 from unittest import IsolatedAsyncioTestCase, TestCase
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 from component_e.budget import Ledger, Purpose, Usage
 from component_e.contracts import Config, HarnessError, Identity, Request, Run, Stage
@@ -20,6 +21,8 @@ from component_e.gateway import (
     ProviderError,
     RateLimited,
 )
+from component_e.gemini import Gemini
+from component_e.routing import choose
 from component_e.store import Store
 from component_e.telemetry import Observation
 
@@ -114,5 +117,83 @@ class GatewayTests(IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(HarnessError, "DENIED"):
             await gateway.generate(
                 self.snapshot, self.controls, "three", self.request, ("first",)
+            )
+        self.first.generate.assert_not_called()
+
+    async def test_hosted_accounting(self) -> None:
+        client = AsyncMock()
+        client.post.return_value = Mock(status_code=200)
+        client.post.return_value.json.return_value = {
+            "candidates": [
+                {"content": {"parts": [{"text": "[]"}]}, "finishReason": "STOP"}
+            ],
+            "usageMetadata": {
+                "promptTokenCount": 6,
+                "totalTokenCount": 9,
+                "cachedContentTokenCount": 2,
+            },
+        }
+        adapter = Gemini(client, "gemini-example", 1000000, 2000000)
+        gateway = Gateway(
+            {"host": Model("allowed", adapter, 500, 1)},
+            self.gateway.policy,
+            sink=self.events.append,
+        )
+        result = await gateway.generate(
+            self.snapshot, self.controls, "first", self.request, ("host",)
+        )
+        self.assertEqual(result.usage, Usage(6, 3, 1, 12, 1))
+        self.assertEqual(self.events[-1].cached_inputs, 2)
+        self.assertIsNone(self.events[-1].ttft_ms)
+        with self.assertRaisesRegex(ProviderError, "LOCAL_RATE_LIMIT"):
+            await gateway.generate(
+                self.snapshot, self.controls, "second", self.request, ("host",)
+            )
+        client.post.assert_awaited_once()
+
+    async def test_permanent_failure_stops_fallback(self) -> None:
+        self.first.generate.side_effect = ProviderError("PROVIDER_REJECTED")
+        with self.assertRaisesRegex(ProviderError, "PROVIDER_REJECTED"):
+            await self.gateway.generate(
+                self.snapshot,
+                self.controls,
+                "denied",
+                self.request,
+                ("first", "second"),
+            )
+        self.second.generate.assert_not_called()
+
+    def test_route_priority(self) -> None:
+        models = {
+            "general": Model("allowed", self.first, 100),
+            "expert": Model("allowed", self.second, 100, method="specialized"),
+        }
+
+        def route(exact: bool, supported: bool = True) -> str:
+            return choose(
+                self.controls,
+                self.gateway.policy,
+                models,
+                supported=supported,
+                exact_span=exact,
+                classification="public",
+                task="synthesis",
+                verification_ms=100,
+            ).method
+
+        self.assertEqual(route(True), "extract")
+        self.assertEqual(route(True, False), "abstain")
+        self.assertEqual(route(False), "specialized")
+        del models["expert"]
+        self.assertEqual(route(False), "generate")
+
+    async def test_time_reserve(self) -> None:
+        with self.assertRaisesRegex(ProviderError, "DEADLINE_RESERVE"):
+            await self.gateway.generate(
+                self.snapshot,
+                self.controls,
+                "late",
+                replace(self.request, reserve_ms=1000),
+                ("first",),
             )
         self.first.generate.assert_not_called()

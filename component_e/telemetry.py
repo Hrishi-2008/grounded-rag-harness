@@ -15,6 +15,12 @@ class Observation:
     model: str | None = None
     reason: str | None = None
     evidence: tuple[str, ...] = ()
+    queue_ms: float | None = None
+    actual: Usage | None = None
+    cached_inputs: int | None = None
+    ttft_ms: float | None = None
+    tpot_ms: float | None = None
+    tokens_per_second: float | None = None
 
 
 class Sink(Protocol):
