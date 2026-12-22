@@ -8,6 +8,7 @@ from .budget import Ledger, Purpose
 from .contracts import Context, HarnessError, Identity, Outcome, Request, Run, Stage
 from .controls import Controls, Policy
 from .publication import QUESTION, REFERENCE, PublishableResponse, build, verify
+from .rails import DEFAULT_RAILS, Rails
 from .store import Store
 from .telemetry import Observation, Sink, emit, log_event
 
@@ -72,6 +73,8 @@ def execute(
     cancellation: Event | None = None,
     policy: Policy = DEFAULT_POLICY,
     sink: Sink = log_event,
+    rails: Rails = DEFAULT_RAILS,
+    dialog_allowed: bool = True,
 ) -> Run:
     context, created = store.admit(identity, request)
     run = context.run
@@ -122,6 +125,9 @@ def execute(
         return run
 
     try:
+        if dialog_allowed is not True:
+            return finish(Outcome.ABSTAINED)
+        rails.check(request.query)
         seen: set[str] = set()
         for attempt in range(1, 4):
             move(Stage.RETRIEVING, Purpose.RETRIEVE)
@@ -136,6 +142,8 @@ def execute(
                 return finish(Outcome.FAILED)
             if not set(hits.references).difference(seen):
                 return finish(Outcome.ABSTAINED)
+            for ref in hits.references:
+                rails.check(ref)
             seen.update(hits.references)
             move(Stage.ASSESSING, Purpose.ASSESS)
             evidence = d.assess(replace(context, run=run), hits)
@@ -146,6 +154,8 @@ def execute(
                 return finish(Outcome.FAILED)
             if not evidence.missing or attempt == 3:
                 return finish(Outcome.ABSTAINED)
+            for gap in evidence.missing:
+                rails.check(gap)
             context = replace(context, missing=evidence.missing)
             move(Stage.REFINING)
         move(Stage.EVIDENCE_READY)
@@ -153,6 +163,7 @@ def execute(
         if request.query != QUESTION:
             return finish(Outcome.ABSTAINED)
         move(Stage.GENERATING, Purpose.GENERATE)
+        rails.check(evidence.value)
         candidate = evidence.value
         move(Stage.VERIFYING, Purpose.VERIFY)
         if candidate != candidate.strip():

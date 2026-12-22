@@ -1,10 +1,9 @@
-"""Closed output vocabulary for the public color fixture."""
-
 import json
 from dataclasses import asdict, dataclass, replace
 from uuid import UUID, uuid4
 
 from .contracts import HarnessError, Outcome, Run
+from .rails import DEFAULT_RAILS
 
 QUESTION = "What is the fixture color?"
 REFERENCE = "fixture:color:v1"
@@ -86,4 +85,6 @@ class PublishableResponse:
             raise HarnessError("INVALID_RECEIPT")
         if replace(self.envelope, receipt_id=expected.receipt_id) != expected:
             raise HarnessError("OUTPUT_REJECTED")
+        for segment in self.envelope.answer_segments:
+            DEFAULT_RAILS.check(segment.text)
         return json.dumps(asdict(self.envelope), sort_keys=True)
