@@ -1,3 +1,7 @@
+from time import monotonic
+
+from .runtime import Runtime
+
 """Private HTTP entrypoint. Bind only behind an authenticated platform in production."""
 
 import json
@@ -95,11 +99,19 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    if os.environ.get("COMPONENT_E_MODE") != "demo":
-        raise SystemExit(
-            "Demo server requires COMPONENT_E_MODE=demo. Use the authenticated platform for production."
+    mode = os.environ.get("COMPONENT_E_MODE")
+    path = Path(os.environ["COMPONENT_E_DB"])
+    app: Demo | Runtime
+    if mode == "demo":
+        app = Demo(path)
+    elif mode == "synthetic-live":
+        app = Runtime(
+            path, Path(os.environ["NLI_ROOT"]), Path(os.environ["GEMINI_KEY_FILE"])
         )
-    Handler.app = Demo(Path(os.environ["COMPONENT_E_DB"]))
+    else:
+        raise SystemExit("Explicit demo or synthetic-live mode required")
+    Handler.app = app
+    maintenance = monotonic()
     with HTTPServer(
         (os.environ.get("COMPONENT_E_BIND", "127.0.0.1"), 8080), Handler
     ) as server:
@@ -113,6 +125,9 @@ def main() -> None:
         signal.signal(signal.SIGTERM, stop)
         while not stopping:
             server.handle_request()
+            if monotonic() - maintenance >= 30:
+                app.store.recover()
+                maintenance = monotonic()
 
 
 if __name__ == "__main__":

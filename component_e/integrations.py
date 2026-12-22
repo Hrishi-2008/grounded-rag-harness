@@ -11,8 +11,18 @@ def privacy() -> Rails:
     recognizers = import_module("presidio_analyzer.predefined_recognizers")
     detectors = [
         getattr(recognizers, name)()
-        for name in ("EmailRecognizer", "InPanRecognizer", "InAadhaarRecognizer")
+        for name in ("InPanRecognizer", "InAadhaarRecognizer", "CreditCardRecognizer")
     ]
+
+    api = import_module("presidio_analyzer")
+    detectors.append(
+        api.PatternRecognizer(
+            supported_entity="EMAIL",
+            patterns=[
+                api.Pattern(name="local email", regex=r"[\w.+-]+@[\w.-]+", score=0.9)
+            ],
+        )
+    )
 
     def detected(text: str) -> bool:
         return any(
@@ -64,6 +74,12 @@ def telemetry() -> Callable[[Observation], None]:
         ) as span:
             span.set_attribute("run.id", event.run.run_id)
             span.set_attribute("trace.id", event.run.trace_id)
+            span.set_attribute("iteration", event.iteration)
+            if event.model:
+                span.set_attribute("model", event.model)
+                span.set_attribute("prompt.version", "claim-v1")
+            span.set_attribute("tokens.input", event.usage.inputs)
+            span.set_attribute("tokens.output", event.usage.outputs)
             span.set_attribute("usage.calls", event.usage.calls)
             span.set_attribute("usage.micro_usd", event.usage.micro_usd)
 

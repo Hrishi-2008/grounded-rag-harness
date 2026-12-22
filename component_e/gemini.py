@@ -56,6 +56,15 @@ class Gemini:
                 "generationConfig": {
                     "maxOutputTokens": cap.outputs,
                     "responseMimeType": "application/json",
+                    "responseSchema": {
+                        "type": "OBJECT",
+                        "required": ["key", "text", "chunks"],
+                        "properties": {
+                            "key": {"type": "STRING"},
+                            "text": {"type": "STRING"},
+                            "chunks": {"type": "ARRAY", "items": {"type": "STRING"}},
+                        },
+                    },
                 },
             },
             timeout=timeout_ms / 1000,

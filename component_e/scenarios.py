@@ -55,7 +55,7 @@ class Scenario:
             ref = replace(ref, version="v1")
         if self.name == "citation":
             ref = replace(ref, page=9)
-        req = Requirement("leave", "supported", (ref,))
+        req = Requirement("leave", "supported", (ref,), synthesize=self.name == "live")
         items: tuple[Requirement, ...] = (req,)
         if self.name == "ambiguous":
             items = (Requirement("leave", "ambiguous"),)
