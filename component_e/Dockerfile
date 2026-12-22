@@ -1,4 +1,4 @@
-FROM python:3.12-slim@sha256:b625a502129f52b8e91816df3d99fed7cc28d263d1a293b5dfa565c148c7547c
+FROM python:3.12-slim
 WORKDIR /app
 RUN mkdir /data && chown 10001:10001 /data
 COPY *.py /app/component_e/
