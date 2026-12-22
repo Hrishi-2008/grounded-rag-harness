@@ -1,0 +1,119 @@
+"""Private HTTP entrypoint. Bind only behind an authenticated platform in production."""
+
+import json
+import os
+import signal
+import sqlite3
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from typing import Protocol
+from uuid import uuid4
+
+from .contracts import Config, HarnessError, Identity, Request
+from .controller import execute
+from .store import Store
+from .synthetic import MockC, MockD, lookup
+
+
+class Application(Protocol):
+    def ready(self) -> bool: ...
+    def answer(self, query: str, key: str) -> str: ...
+
+
+class Demo:
+    def __init__(self, path: Path):
+        self.store = Store(Config(path), lookup=lookup)
+        self.store.recover()
+
+    def ready(self) -> bool:
+        with self.store._transaction() as db:
+            return db.execute("SELECT 1 FROM runs LIMIT 1").fetchall() is not None
+
+    def answer(self, query: str, key: str) -> str:
+        user = Identity("demo", "demo", frozenset({"staff"}))
+        request = Request(key, query)
+        run = execute(self.store, user, request, MockC(), MockD())
+        return self.store.committed(user, request, run.run_id)
+
+
+class Handler(BaseHTTPRequestHandler):
+    app: Application
+    timeout = 5
+
+    def log_message(self, format: str, *args: object) -> None:
+        pass
+
+    def reply(self, status: int, body: str = "{}") -> None:
+        data = body.encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:
+        if self.path == "/health":
+            self.reply(200)
+        elif self.path == "/ready":
+            try:
+                self.reply(200 if self.app.ready() else 503)
+            except sqlite3.Error:
+                self.reply(503)
+        else:
+            self.reply(404)
+
+    def do_POST(self) -> None:
+        if self.path != "/query":
+            self.reply(404)
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 16384 or self.headers.get("Transfer-Encoding"):
+                raise ValueError
+            payload = json.loads(self.rfile.read(size))
+            key = self.headers.get("Idempotency-Key", uuid4().hex)
+            if (
+                not isinstance(payload, dict)
+                or set(payload) != {"query"}
+                or len(key) > 128
+            ):
+                raise ValueError
+            body = self.app.answer(payload["query"], key)
+        except HarnessError as exc:
+            self.reply(
+                {"IDEMPOTENCY_CONFLICT": 409, "INVALID_INPUT": 400}.get(exc.code, 503)
+            )
+            return
+        except (ValueError, RecursionError):
+            self.reply(400)
+            return
+        except (sqlite3.Error, OSError):
+            self.reply(503)
+            return
+        self.reply(200, body)
+
+
+def main() -> None:
+    if os.environ.get("COMPONENT_E_MODE") != "demo":
+        raise SystemExit(
+            "Demo server requires COMPONENT_E_MODE=demo. Use the authenticated platform for production."
+        )
+    Handler.app = Demo(Path(os.environ["COMPONENT_E_DB"]))
+    with HTTPServer(
+        (os.environ.get("COMPONENT_E_BIND", "127.0.0.1"), 8080), Handler
+    ) as server:
+        server.timeout = 0.5
+        stopping = False
+
+        def stop(signum: int, frame: object) -> None:
+            nonlocal stopping
+            stopping = True
+
+        signal.signal(signal.SIGTERM, stop)
+        while not stopping:
+            server.handle_request()
+
+
+if __name__ == "__main__":
+    main()

@@ -5,10 +5,11 @@ from unittest import TestCase
 from unittest.mock import Mock
 
 from component_e.contracts import Config, HarnessError, Identity, Outcome, Request
-from component_e.controller import MockC, MockD, execute
+from component_e.controller import execute
 from component_e.rails import DEFAULT_RAILS, mask, valid_aadhaar
 from component_e.sources import Citation, Source, resolve
 from component_e.store import Store
+from component_e.synthetic import MockC, MockD
 
 
 class RailsTests(TestCase):

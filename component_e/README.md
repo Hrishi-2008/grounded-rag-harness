@@ -6,10 +6,11 @@ with Python 3.11+ and SQLite. No credentials or third-party packages are require
 ```python
 from pathlib import Path
 from component_e.contracts import Config, Identity, Request
-from component_e.controller import MockC, MockD, QUESTION, execute
+from component_e.controller import execute
+from component_e.synthetic import MockC, MockD, QUESTION, lookup
 from component_e.store import Store
 
-store = Store(Config(Path("db.sqlite3")))
+store = Store(Config(Path("db.sqlite3")), lookup=lookup)
 identity = Identity("alice", "demo", frozenset({"staff"}))  # fixture only
 run = execute(store, identity, Request("example", QUESTION), MockC(), MockD())
 print(run.outcome, [event.stage.value for event in store.history(run.run_id)])
@@ -19,9 +20,7 @@ Supply identity separately from trusted middleware. The provisional C interface
 uses the user, tenant and subjects from C's integration guide. It reduces mock
 hits to references. The D fixture provides one value and citation. Adapters
 should represent processing failures as error statuses. Empty retrieval or
-insufficient evidence leads to abstention. Only the fixed color question,
-value and matching source pass the fixture check. Verified here describes
-that local comparison only. Semantic verification and the API writer remain pending.
+insufficient evidence leads to abstention. The demo passes synthetic spans through the ordinary verification path.
 
 Use a local file for SQLite. Admission scopes keys by tenant and user and
 fingerprints the exact query, optional absolute Unix expiry in milliseconds
@@ -36,10 +35,10 @@ decision. The store retains identifiers and fingerprints, without query text.
 Each synchronous run shares a thread-safe ledger through context.controls.
 Reserve worst-case usage before dispatch. Commit observed usage or release
 unused holds. Keep uncertain calls reserved until reconciliation. The ledger
-is in memory and does not survive process exit. Costs use millionths of USD.
+uses an in-process lock and journals changes to SQLite. Store.recover() closes expired runs and marks outstanding holds uncertain. Costs use millionths of USD.
 
 C receives the deadline, attempt, seen references and D's missing requirements.
-Refinement stops at three attempts or repeated evidence. Whitespace repair
+Refinement stops at three attempts or repeated evidence. Targeted extractive repair
 gets one pass and requires verification again. Cancellation uses a threading.Event
 checked between stages. Blocking adapters must honor the remaining deadline.
 The public fixture policy permits no external providers. Tool registrations
@@ -61,7 +60,7 @@ omits prompts, request keys, identity and generated text.
 Read JSON with store.committed(identity, request, run.run_id). The receipt
 and terminal event commit together. Reads require the original scope and
 request fingerprint. For evidence-backed runs configure Store with a trusted lookup function.
-The color fixture is disabled when a resolver is present. Reads of grounded
+Reads of grounded
 answers verify the body digest and recheck access and source versions.
 Earlier receipts without a stored digest fail closed. Use a fresh database
 for evaluation.
@@ -107,5 +106,30 @@ latency versus a number-matching decision baseline. These cases are regression
 checks, not a production accuracy measurement. The C integration test skips
 when its package is absent. For monitoring, aggregate Observation events by
 stage and outcome for latency, abstention and failure rates. Live dashboards,
-durable reservation recovery and hosted model calibration remain deployment
+external usage reconciliation and hosted model calibration remain deployment
 work. Keep database access private because committed text is persisted.
+
+## Independent deployment
+
+From the repository root run:
+
+```sh
+docker build -t component-e:local component_e
+docker run --rm --read-only --cpus=1 --memory=256m -v component-e-data:/data -p 127.0.0.1:8080:8080 -e COMPONENT_E_MODE=demo component-e:local
+```
+
+GET /health and /ready check process and SQLite access. POST /query accepts
+`{"query":"What is the fixture color?"}` and an optional Idempotency-Key header.
+Only expose this single-identity demonstration on loopback. SIGTERM ends
+the server after the active request. SQLite initializes missing tables at
+startup. Back up the database before upgrading.
+
+For testing run `python3 -m component_e.benchmark` and the unit suite above.
+Optional checks run with
+`uv run --no-project --python 3.12 --with-requirements component_e/optional.lock python -m component_e.check_optional`.
+See AUDIT.md before enabling optional packages. For production use the
+authenticated platform with explicit Store lookup, controls and provider
+configuration. The standalone server refuses non-demo startup. Pass
+privacy() as Store rails, dialog()(query) as dialog_allowed and telemetry()
+as the sink to enable the optional adapters. Keep secrets in the calling
+platform's environment.

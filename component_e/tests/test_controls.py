@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
@@ -16,23 +17,20 @@ from component_e.contracts import (
     Stage,
 )
 from component_e.controller import (
-    QUESTION,
-    REFERENCE,
     Assessment,
-    MockC,
-    MockD,
     Retrieval,
     execute,
 )
 from component_e.controls import Controls, Policy, Tool, call_tool
 from component_e.store import Store
+from component_e.synthetic import QUESTION, MockC, MockD, lookup
 
 
 class ControlTests(TestCase):
     def setUp(self) -> None:
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.store = Store(Config(Path(tmp.name) / "run"), lambda: 1)
+        self.store = Store(Config(Path(tmp.name) / "run"), lambda: 1, lookup=lookup)
         self.identity = Identity("u", "t", frozenset({"staff"}))
         self.request = Request("key", QUESTION)
 
@@ -79,7 +77,19 @@ class ControlTests(TestCase):
 
     def test_recheck(self) -> None:
         d = Mock(spec=MockD)
-        d.assess.return_value = Assessment("sufficient", REFERENCE, " blue ")
+
+        def assess(ctx: Context, hits: Retrieval) -> Assessment:
+            package = MockD().assess(ctx, hits).package
+            assert package
+            return Assessment(
+                "sufficient",
+                package=replace(
+                    package,
+                    requirements=(replace(package.requirements[0], synthesize=True),),
+                ),
+            )
+
+        d.assess.side_effect = assess
         run = execute(self.store, self.identity, self.request, MockC(), d)
         self.assertEqual(run.outcome, Outcome.VERIFIED)
         self.assertEqual(

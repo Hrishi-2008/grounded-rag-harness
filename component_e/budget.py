@@ -2,6 +2,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import astuple, dataclass
 from enum import StrEnum
 from threading import Lock
+from time import monotonic
 
 from .contracts import HarnessError, require_text
 
@@ -57,9 +58,12 @@ class Ledger:
         total: Usage = DEFAULT_TOTAL,
         protected: Mapping[Purpose, Usage] | None = None,
         limits: Mapping[Purpose, Usage] | None = None,
+        journal: Callable[[str, Entry], None] | None = None,
     ):
         self.deadline_ms = deadline_ms
         self.clock = clock
+        self._end = monotonic() + max(0, deadline_ms - clock()) / 1000
+        self._journal = journal
         self.total = total
         self._protected = (
             dict(protected)
@@ -78,7 +82,12 @@ class Ledger:
         self._lock = Lock()
 
     def remaining_ms(self) -> int:
-        return max(0, self.deadline_ms - self.clock())
+        return max(
+            0,
+            min(
+                self.deadline_ms - self.clock(), round((self._end - monotonic()) * 1000)
+            ),
+        )
 
     def _used(self, purpose: Purpose | None) -> Usage:
         return sum(
@@ -121,7 +130,10 @@ class Ledger:
                 )
             if not required.fits(self.total):
                 raise HarnessError("BUDGET_EXHAUSTED")
-            self._entries[key] = Entry(purpose, estimate)
+            entry = Entry(purpose, estimate)
+            if self._journal:
+                self._journal(key, entry)
+            self._entries[key] = entry
             return True
 
     def commit(self, key: str, actual: Usage) -> None:
@@ -134,6 +146,8 @@ class Ledger:
             ):
                 raise HarnessError("INVALID_COMMIT")
             entry.actual = actual
+            if self._journal:
+                self._journal(key, entry)
             if not actual.fits(entry.estimate):
                 raise HarnessError("OVER_ESTIMATE")
 
@@ -143,3 +157,5 @@ class Ledger:
             if not entry or entry.actual is not None:
                 raise HarnessError("INVALID_RELEASE")
             entry.released = True
+            if self._journal:
+                self._journal(key, entry)

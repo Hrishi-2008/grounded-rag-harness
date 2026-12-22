@@ -9,28 +9,6 @@ from .grounding import Package, Report
 from .rails import DEFAULT_RAILS, Rails
 from .sources import Citation, Resolver, resolve
 
-QUESTION = "What is the fixture color?"
-REFERENCE = "fixture:color:v1"
-
-
-@dataclass(frozen=True)
-class VerifiedAnswer:
-    value: str
-    citation: str
-
-
-def verify(
-    query: str, value: str, reference: str, sources: tuple[str, ...]
-) -> VerifiedAnswer | None:
-    if (
-        query == QUESTION
-        and value == "blue"
-        and reference == REFERENCE
-        and REFERENCE in sources
-    ):
-        return VerifiedAnswer("blue", REFERENCE)
-    return None
-
 
 @dataclass(frozen=True)
 class Segment:
@@ -58,20 +36,18 @@ class Envelope:
     revision: str | None = None
 
 
-def build(run: Run, status: Outcome, answer: VerifiedAnswer | None = None) -> Envelope:
-    if (status in (Outcome.VERIFIED, Outcome.PARTIAL)) != (answer is not None):
+def build(run: Run, status: Outcome) -> Envelope:
+    if status in (Outcome.PARTIAL, Outcome.VERIFIED):
         raise HarnessError("UNSUPPORTED_RESPONSE")
     return Envelope(
         1,
         status,
-        (Segment("s1", answer.value, "c1", answer.citation),) if answer else (),
-        (answer.citation,) if answer else (),
-        ("Insufficient evidence.",)
-        if status in (Outcome.ABSTAINED, Outcome.PARTIAL)
-        else (),
+        (),
+        (),
+        ("Insufficient evidence.",) if status is Outcome.ABSTAINED else (),
         ("Clarify your question.",) if status is Outcome.CLARIFICATION_REQUIRED else (),
-        (("c1", "verified"),) if answer else (),
-        "FIXTURE_VERIFIED" if answer else status.name,
+        (),
+        status.name,
         run.trace_id,
         uuid4().hex,
     )
@@ -162,13 +138,7 @@ class PublishableResponse:
             ):
                 raise HarnessError("OUTPUT_REJECTED")
             return json.dumps(asdict(self.envelope), sort_keys=True)
-        expected = build(
-            run,
-            status,
-            VerifiedAnswer("blue", REFERENCE)
-            if status in (Outcome.VERIFIED, Outcome.PARTIAL)
-            else None,
-        )
+        expected = build(run, status)
         if UUID(self.envelope.receipt_id).hex != self.envelope.receipt_id:
             raise HarnessError("INVALID_RECEIPT")
         if replace(self.envelope, receipt_id=expected.receipt_id) != expected:

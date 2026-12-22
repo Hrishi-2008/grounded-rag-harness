@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock
 
+from component_e.budget import Entry, Purpose, Usage
 from component_e.contracts import (
     Config,
     HarnessError,
@@ -13,14 +14,11 @@ from component_e.contracts import (
     Stage,
 )
 from component_e.controller import (
-    QUESTION,
-    REFERENCE,
     Assessment,
-    MockC,
-    MockD,
     execute,
 )
 from component_e.store import Store
+from component_e.synthetic import QUESTION, REFERENCE, MockC, MockD, lookup
 
 
 class StoreTests(TestCase):
@@ -28,7 +26,7 @@ class StoreTests(TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.config = Config(Path(tmp.name) / "runs.db", 100)
-        self.store = Store(self.config, lambda: 10)
+        self.store = Store(self.config, lambda: 10, lookup=lookup)
         self.identity = Identity("alice", "org", frozenset({"staff"}))
         self.request = Request("key", "question", 80)
 
@@ -98,7 +96,11 @@ class StoreTests(TestCase):
         self.assertEqual(run.outcome, Outcome.VERIFIED)
         self.assertEqual(
             execute(
-                Store(self.config, lambda: 20), self.identity, request, MockC(), MockD()
+                Store(self.config, lambda: 20, lookup=lookup),
+                self.identity,
+                request,
+                MockC(),
+                MockD(),
             ),
             run,
         )
@@ -123,3 +125,19 @@ class StoreTests(TestCase):
                 assessor,
             )
             self.assertEqual(run.outcome, expected)
+
+    def test_recover_expired(self) -> None:
+        ctx, _ = self.store.admit(self.identity, self.request)
+        self.store.account(
+            ctx.run.run_id, "pending", Entry(Purpose.GENERATE, Usage(calls=1))
+        )
+        restarted = Store(self.config, lambda: 1000)
+        restarted.recover()
+        restarted.recover()
+        rows = restarted.history(ctx.run.run_id)
+        self.assertEqual(rows[-1].outcome, Outcome.FAILED)
+        self.assertEqual(sum(row.stage == Stage.TERMINAL for row in rows), 1)
+        with restarted._transaction() as db:
+            self.assertEqual(
+                db.execute("SELECT state FROM reservations").fetchone()[0], "uncertain"
+            )
