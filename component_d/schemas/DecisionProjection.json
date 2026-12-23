@@ -1,0 +1,216 @@
+{
+  "$defs": {
+    "CitationRef": {
+      "additionalProperties": false,
+      "description": "Traceable citation reference attached to the packaged evidence.",
+      "properties": {
+        "authority_level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Authority Level"
+        },
+        "chunk_id": {
+          "minLength": 1,
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "document_version": {
+          "default": "unknown",
+          "minLength": 1,
+          "title": "Document Version",
+          "type": "string"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "section_path": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Path",
+          "type": "array"
+        }
+      },
+      "required": [
+        "chunk_id",
+        "document_id",
+        "document_version",
+        "page_number",
+        "section_path",
+        "authority_level"
+      ],
+      "title": "CitationRef",
+      "type": "object"
+    },
+    "EvidenceStatus": {
+      "description": "Consistent evidence-sufficiency vocabulary from the D architecture.",
+      "enum": [
+        "sufficient",
+        "conditionally_sufficient",
+        "insufficient"
+      ],
+      "title": "EvidenceStatus",
+      "type": "string"
+    },
+    "ProcessingError": {
+      "additionalProperties": false,
+      "description": "Structured representation of a processing or upstream failure.",
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "stage": {
+          "minLength": 1,
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "stage",
+        "retryable"
+      ],
+      "title": "ProcessingError",
+      "type": "object"
+    },
+    "ProcessingStatus": {
+      "description": "Execution status of Component D — always separate from EvidenceStatus.",
+      "enum": [
+        "ok",
+        "error"
+      ],
+      "title": "ProcessingStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Orchestration view. Resolve context_ref to the full assessment envelope.",
+  "properties": {
+    "analysis_incomplete": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Analysis Incomplete"
+    },
+    "assessment_id": {
+      "minLength": 1,
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "citations": {
+      "items": {
+        "$ref": "#/$defs/CitationRef"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "context_ref": {
+      "minLength": 1,
+      "title": "Context Ref",
+      "type": "string"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProcessingError"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "evidence_status": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "missing_information": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Information",
+      "type": "array"
+    },
+    "processing_status": {
+      "$ref": "#/$defs/ProcessingStatus"
+    },
+    "request_id": {
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "component-d.decision.v1",
+      "default": "component-d.decision.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "assessment_id",
+    "request_id",
+    "processing_status",
+    "evidence_status",
+    "error",
+    "context_ref",
+    "citations",
+    "missing_information",
+    "warnings",
+    "analysis_incomplete"
+  ],
+  "title": "DecisionProjection",
+  "type": "object"
+}
