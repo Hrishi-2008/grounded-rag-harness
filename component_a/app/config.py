@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     ocr_dpi: int = 300
     ocr_languages: str = "eng"
     ocr_timeout_per_page_seconds: int = 30
+    ocr_min_confidence: int = 60                  # mean word confidence (0-100) under which a page gets LOW_OCR_CONFIDENCE
     scanner_timeout_seconds: float = 60
     mixed_page_min_extra_words: int = 3
     max_attempts: int = 3
@@ -29,7 +30,8 @@ class Settings(BaseSettings):
     spacy_model: str = "en_core_web_lg"
     yara_rules_dir: str = "rules"
     pii_categories: list[str] = ["PERSON", "EMAIL", "PHONE", "GOV_ID"]   # ADDRESS once a tested recognizer passes
+    pii_min_score: float = 0.3           # Presidio findings scored lower are ignored (phones score 0.4)
     security_policy_version: str = "sec-v1"
     redaction_policy_version: str = "redact-v1"
-    pipeline_version: str = "component-a/0.1.0"
+    pipeline_version: str = "component-a/1.0.0"
     dev_mode: bool = True                          # synthetic files only; real uploads stay off

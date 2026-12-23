@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261221-81507571",
-  "trace_id": "TRACE-19158337b4e2",
+  "ingestion_id": "ING-20261223-b9179ce0",
+  "trace_id": "TRACE-04082e599d5c",
   "document_id": "DOC005",
   "document_version": "v1",
   "version_action": "new",
@@ -16,8 +16,8 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/handbook_html",
-    "ingested_at": "2026-12-21T12:03:40.529866Z",
-    "pipeline_version": "component-a/0.1.0",
+    "ingested_at": "2026-12-23T15:30:59.501062Z",
+    "pipeline_version": "component-a/1.0.0",
     "extractors": {
       "html": "beautifulsoup4-4.15.0"
     },

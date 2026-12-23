@@ -32,6 +32,13 @@ LABEL_ENTITIES = {                         # policy label -> Presidio entities
 ENTITY_LABELS = {entity: label for label, entities in LABEL_ENTITIES.items() for entity in entities}
 
 
+def _pan_recognizer() -> InPanRecognizer:
+    """Presidio's PAN recognizer without its catch-all pattern (score 0.01). That pattern matched any
+    10-character token with four digits, such as the date 2026-12-23, and its regular expression takes
+    seconds per page on long text. The formats a real PAN uses are kept."""
+    return InPanRecognizer(patterns=[p for p in InPanRecognizer.PATTERNS if p.score >= 0.1])
+
+
 @lru_cache(maxsize=2)
 def _analyzer(model: str) -> AnalyzerEngine:
     nlp = NlpEngineProvider(nlp_configuration={
@@ -39,7 +46,7 @@ def _analyzer(model: str) -> AnalyzerEngine:
     }).create_engine()
     registry = RecognizerRegistry()
     registry.load_predefined_recognizers(nlp_engine=nlp)
-    for recognizer in (InPanRecognizer(), InAadhaarRecognizer(), InPassportRecognizer(), InVoterRecognizer()):
+    for recognizer in (_pan_recognizer(), InAadhaarRecognizer(), InPassportRecognizer(), InVoterRecognizer()):
         registry.add_recognizer(recognizer)
     return AnalyzerEngine(nlp_engine=nlp, registry=registry)
 
@@ -61,9 +68,28 @@ def entities_for(labels: list[str]) -> list[str]:
     return [entity for label in labels for entity in LABEL_ENTITIES.get(label, [])]
 
 
-def pii_spans(analyzer: AnalyzerEngine, text: str, entities: list[str]) -> list[tuple[int, int, str]]:
-    """(start, end, label) for every finding, possibly overlapping."""
+# spaCy refuses text over 1,000,000 characters and needs a lot of memory for long text, so long text is
+# read in windows. Neighbouring windows share WINDOW_OVERLAP characters, so a value that crosses a
+# window boundary is still found whole in one of them.
+MAX_ANALYSIS_CHARS = 100_000
+WINDOW_OVERLAP = 200
+
+
+def _windows(length: int) -> list[tuple[int, int]]:
+    if length <= MAX_ANALYSIS_CHARS:
+        return [(0, length)]
+    step = MAX_ANALYSIS_CHARS - WINDOW_OVERLAP
+    return [(start, min(start + MAX_ANALYSIS_CHARS, length)) for start in range(0, length - WINDOW_OVERLAP, step)]
+
+
+def pii_spans(analyzer: AnalyzerEngine, text: str, entities: list[str],
+              min_score: float = 0.3) -> list[tuple[int, int, str]]:
+    """(start, end, label) for every finding scored at least min_score, possibly overlapping."""
     if not text.strip() or not entities:
         return []
-    return [(r.start, r.end, ENTITY_LABELS[r.entity_type])
-            for r in analyzer.analyze(text=text, language="en", entities=entities)]
+    spans = []
+    for start, end in _windows(len(text)):
+        spans += [(start + r.start, start + r.end, ENTITY_LABELS[r.entity_type])
+                  for r in analyzer.analyze(text=text[start:end], language="en", entities=entities,
+                                            score_threshold=min_score)]
+    return spans

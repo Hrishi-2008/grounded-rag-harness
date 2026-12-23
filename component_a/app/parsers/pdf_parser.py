@@ -2,8 +2,11 @@
 
 One entry in pages[] per physical page, with the real page number. A line noticeably larger than the
 body text (pdf_heading_ratio) is a heading; heading levels follow the sizes used, largest first. Tables
-are found from their ruling lines and kept with headers and rows. Pages that have no usable text layer
-are recorded for OCR, which arrives in Phase 5; until then they are marked failed, never left out.
+are found from their ruling lines and kept with headers and rows.
+
+A page with no usable text layer (a scan, text that cannot be decoded, or a page that could not be read)
+is marked failed and listed in needs_ocr; a page with text and an image is listed in image_pages. Stage
+05 then runs OCR on both lists (app/parsers/ocr.py). On its own, this parser never drops a page.
 """
 import io
 import re
@@ -46,11 +49,12 @@ def _read_page(page) -> dict:
     boxes = [t.bbox for t in tables]
     lines = [dict(line, size=_size(line)) for line in page.extract_text_lines(return_chars=True, strip=True)
              if line["text"].strip() and not any(_inside(line, b) for b in boxes)]
-    if lines and _unreadable(" ".join(line["text"] for line in lines)):
+    unreadable = bool(lines) and _unreadable(" ".join(line["text"] for line in lines))
+    if unreadable:
         lines = []
     links = [link.get("uri") or "" for link in page.hyperlinks]
     return {"lines": lines, "tables": [(t.bbox[1], t.extract()) for t in tables],
-            "images": bool(page.images),
+            "images": bool(page.images), "unreadable": unreadable,
             "external": any(urlparse(u).scheme in ("http", "https", "ftp") for u in links)}
 
 
@@ -99,6 +103,7 @@ def parse_pdf(data: bytes, settings: Settings) -> ParseResult:
     for number, r in enumerate(read, start=1):
         location = Location(kind="page", start=number, end=number)
         if r is None:
+            needs_ocr.append(number)                           # OCR may still read what the parser could not
             pages.append(Page(page_number=number, page_label=str(number), location=location, status="failed",
                               extraction_method="none", text="", blocks=[]))
             errors.append(PageError(code=ErrorCode.PARTIAL_EXTRACTION, page_number=number, message=UNREADABLE_PAGE))
@@ -121,11 +126,11 @@ def parse_pdf(data: bytes, settings: Settings) -> ParseResult:
                                         message=EXTERNAL_LINK_MESSAGE))
         if blocks:
             if r["images"]:
-                image_pages.append(number)                     # Phase 5 checks these for text in images
+                image_pages.append(number)                     # OCR checks these for text inside images
             pages.append(Page(page_number=number, page_label=str(number), location=location, status="ok",
                               extraction_method="native", text="\n\n".join(b.text for b in blocks), blocks=blocks))
-        elif r["images"]:
-            needs_ocr.append(number)                           # Phase 5 runs OCR on these
+        elif r["images"] or r["unreadable"]:
+            needs_ocr.append(number)                           # OCR reads these
             pages.append(Page(page_number=number, page_label=str(number), location=location, status="failed",
                               extraction_method="none", text="", blocks=[]))
             errors.append(PageError(code=ErrorCode.PARTIAL_EXTRACTION, page_number=number, message=NO_TEXT_LAYER))

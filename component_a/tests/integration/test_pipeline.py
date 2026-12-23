@@ -5,6 +5,7 @@ ingest() returns a NormalizedDocument (released to B), a HeldRecord (kept in A) 
 """
 import json
 import logging
+import time
 
 import pytest
 
@@ -86,13 +87,32 @@ def test_16_masks_keep_locations(tracker):
 
 
 # --- 17 Scanner timeout -----------------------------------------------------------------------
-def test_17_scanner_timeout_withholds_release(tracker, monkeypatch):
-    monkeypatch.setattr(malware_scanner, "find_risks", lambda *a: __import__("time").sleep(2) or [])
-    result = run(tracker, f.handbook_pdf(), "h.pdf", scanner_timeout_seconds=0.2)
+def test_17_scanner_timeout_withholds_release(tracker, monkeypatch, caplog):
+    calls = []
+    monkeypatch.setattr(malware_scanner, "find_risks", lambda *a: calls.append(1) or time.sleep(2) or [])
+    with caplog.at_level(logging.INFO, logger="component_a"):
+        result = run(tracker, f.handbook_pdf(), "h.pdf", scanner_timeout_seconds=0.2)
     assert isinstance(result, OutcomeRecord)
     assert (result.error_code, result.processing_status, result.retryable) == (ErrorCode.SCAN_FAILED, "failed", True)
+    assert (len(calls), result.attempt, result.max_attempts) == (3, 3, 3)     # tried again, then stopped
+    scans = [json.loads(r.getMessage()) for r in caplog.records if '"stage": "scan"' in r.getMessage()]
+    assert [(e["status"], e["attempt"]) for e in scans] == [("retrying", 1), ("retrying", 2), ("failed", 3)]
     assert tracker.record(result.ingestion_id) is None                          # nothing assembled, nothing sent
-    assert tracker.latest_version(result.document_id).status == "failed"     # so a retry is processed again
+    assert tracker.latest_version(result.document_id).status == "failed"     # so a later upload runs again
+
+
+def test_a_scan_that_breaks_once_is_tried_again(tracker, monkeypatch):
+    real, calls = malware_scanner.find_risks, []
+
+    def flaky(*args):
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("scanner busy")
+        return real(*args)
+
+    monkeypatch.setattr(malware_scanner, "find_risks", flaky)
+    record = run(tracker, f.handbook_pdf(), "h.pdf")
+    assert isinstance(record, NormalizedDocument) and len(calls) == 2
 
 
 # --- Risky files are quarantined -------------------------------------------------------------
@@ -126,20 +146,20 @@ def test_missing_rules_hold_the_job(tracker, tmp_path):
 
 
 # --- Partial records are held ------------------------------------------------------------------
-MIXED = f.join_pdfs(f.text_pdf(["Paid leave is 20 days per year."]), f.image_only_pdf())
+FAILED_PAGE = f.failed_page_pdf()            # page 2 is a scan OCR cannot read
 
 
 def test_partial_record_is_held(tracker):
-    result = run(tracker, MIXED, "mixed.pdf")
+    result = run(tracker, FAILED_PAGE, "three-pages.pdf")
     assert isinstance(result, HeldRecord)
     assert (result.processing_status, result.failed_pages) == ("partial", [2])
     stored, released = tracker.record(result.ingestion_id)
     assert stored.processing_status == "partial" and released is False
-    assert [(e.code, e.page_number) for e in stored.errors] == [(ErrorCode.PARTIAL_EXTRACTION, 2)]
+    assert [(e.code, e.page_number) for e in stored.errors] == [(ErrorCode.OCR_FAILED, 2)]
 
 
 def test_partial_record_is_released_when_allowed(tracker):
-    result = run(tracker, MIXED, "mixed.pdf", allow_partial_delivery=True)
+    result = run(tracker, FAILED_PAGE, "three-pages.pdf", allow_partial_delivery=True)
     assert isinstance(result, NormalizedDocument) and result.processing_status == "partial"
     assert result.failed_pages == [2]
 
@@ -147,8 +167,18 @@ def test_partial_record_is_released_when_allowed(tracker):
 # --- A record that breaks the contract never leaves ---------------------------------------------
 def test_contract_violation_is_schema_invalid(tracker, monkeypatch):
     monkeypatch.setattr(pipeline, "document_status", lambda pages, warnings: "completed")   # a bug
-    result = run(tracker, MIXED, "mixed.pdf")                                   # page 2 failed: not complete
+    result = run(tracker, FAILED_PAGE, "three-pages.pdf")                       # page 2 failed: not complete
     assert isinstance(result, OutcomeRecord) and result.error_code is ErrorCode.SCHEMA_INVALID
+    assert tracker.record(result.ingestion_id) is None
+
+
+def test_masking_that_breaks_releases_nothing(tracker, monkeypatch):
+    def broken(*args):
+        raise RuntimeError("masking engine crashed")
+
+    monkeypatch.setattr(pipeline, "protect", broken)
+    result = run(tracker, f.canary_docx(), "contacts.docx")
+    assert isinstance(result, OutcomeRecord) and result.error_code is ErrorCode.REDACTION_FAILED
     assert tracker.record(result.ingestion_id) is None
 
 
@@ -156,7 +186,15 @@ def test_contract_violation_is_schema_invalid(tracker, monkeypatch):
 def test_exported_pipeline_records_are_valid():
     from scripts.export_pipeline_records import OUT_DIR
     files = sorted(OUT_DIR.glob("*.json"))
-    assert len(files) == 6
+    assert len(files) == 7
     for file in files:
         record = NormalizedDocument.model_validate(json.loads(file.read_text()))
         assert releasable(record, allow_partial_delivery=False), file.name
+
+
+def test_a_passage_traces_back_to_its_page(monkeypatch, capsys):
+    from scripts import trace_passage
+    monkeypatch.setattr("sys.argv", ["trace_passage"])
+    assert trace_passage.main() == 0
+    out = capsys.readouterr().out
+    assert "page 2, block p2-b2" in out and "4 Employee Benefits > 4.2 Leave Policy" in out

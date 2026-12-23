@@ -16,7 +16,7 @@ def _hash(label: str) -> str:
 def _provenance(source_ref: str, extractors: dict) -> dict:
     return {
         "source_id": "hr-portal", "source_ref": source_ref, "ingested_at": WHEN,
-        "pipeline_version": "component-a/0.1.0", "extractors": extractors,
+        "pipeline_version": "component-a/1.0.0", "extractors": extractors,
         "security_policy_version": "sec-v1", "redaction_policy_version": "redact-v1",
     }
 

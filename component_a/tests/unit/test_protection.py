@@ -7,7 +7,7 @@ from app.parsers.base import ParseResult, make_page
 from app.processing.normalizer import normalize
 from app.schemas.errors import ErrorCode, IngestionError
 from app.schemas.output import Block, Location, Table
-from app.security import redactor
+from app.security import pii_detector, redactor
 from app.security.redactor import apply, merge, protect
 from app.security.secret_scanner import secret_spans
 from tests.fixtures import synthetic as f
@@ -27,6 +27,8 @@ def test_normalize_keeps_facts():
     assert normalize("Paid leave is\n20 days.\x00\x0c") == "Paid leave is 20 days."
     assert normalize("4.2 Leave Policy\nPaid leave") == "4.2 Leave Policy\nPaid leave"
     assert normalize("a\n\n\n\nb") == "a\n\nb"
+    assert normalize("co\u00adoperate\u200b with\ufeff HR") == "cooperate with HR"     # invisible marks go
+    assert normalize("\u0915\u094d\u200d\u0937") == "\u0915\u094d\u200d\u0937"   # joiners stay
 
 
 # --- Secret rules -----------------------------------------------------------------------------
@@ -44,6 +46,8 @@ def test_secret_rules():
 def test_overlapping_findings_merge_and_secret_wins():
     assert merge([(0, 5, "PERSON"), (3, 9, "SECRET"), (12, 15, "PHONE")]) == [(0, 9, "SECRET"), (12, 15, "PHONE")]
     assert apply("abcdefghijklmnop", [(0, 9, "SECRET"), (12, 15, "PHONE")]) == "[SECRET]jkl[PHONE]p"
+    # an email the name model also took for a name (OCR read "rahul.mehta" as "rahul mehta")
+    assert merge([(0, 23, "PERSON"), (6, 23, "EMAIL")]) == [(0, 23, "EMAIL")]
 
 
 # --- Masking everywhere -----------------------------------------------------------------------
@@ -96,3 +100,19 @@ def test_missing_language_model_is_policy_unavailable():
     with pytest.raises(IngestionError) as e:
         protect(parsed_with([para]), None, f.settings(spacy_model="en_core_web_missing"))
     assert e.value.code is ErrorCode.POLICY_UNAVAILABLE
+
+
+def test_dates_and_reference_numbers_are_facts_not_ids():
+    text = "Effective from 2026-12-23; see form HR-104 and ticket 4500123456."
+    para = Block(block_id="s1-b1", type="paragraph", text=text, heading_path=[])
+    safe = protect(parsed_with([para]), None, f.settings())
+    assert safe.pages[0].blocks[0].text == text and safe.redaction_status == "not_required"
+
+
+def test_long_text_is_read_in_windows(monkeypatch):
+    monkeypatch.setattr(pii_detector, "MAX_ANALYSIS_CHARS", 60)
+    monkeypatch.setattr(pii_detector, "WINDOW_OVERLAP", 30)
+    text = "Paid leave is 20 days per year. " * 4 + "Write to rahul@example.com today. " + "Leave ends. " * 6
+    para = Block(block_id="s1-b1", type="paragraph", text=text, heading_path=[])
+    masked = protect(parsed_with([para]), None, f.settings()).pages[0].blocks[0].text
+    assert "rahul@example.com" not in masked and "Write to [EMAIL] today." in masked

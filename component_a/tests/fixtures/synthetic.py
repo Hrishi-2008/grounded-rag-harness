@@ -7,8 +7,8 @@ import io
 import zipfile
 
 from docx import Document
-from PIL import Image
-from pypdf import PdfWriter
+from PIL import Image, ImageDraw, ImageFont
+from pypdf import PdfReader, PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.config import Settings
@@ -181,7 +181,7 @@ def layout_pdf(pages: list[list[tuple]], title: str | None = None) -> bytes:
 
 
 def image_only_pdf() -> bytes:
-    """One page that is only a picture: what a scanner produces. It has no text layer."""
+    """One page that is only a white picture, with no text layer: a blank scan."""
     out = io.BytesIO()
     Image.new("RGB", (850, 1100), "white").save(out, format="PDF", resolution=100)
     return out.getvalue()
@@ -426,3 +426,60 @@ def canary_docx() -> bytes:
     out = io.BytesIO()
     document.save(out)
     return out.getvalue()
+
+
+# --- Scanned and mixed pages (Phase 5) --------------------------------------------------------
+# Text is drawn with Pillow's built-in font, so every machine draws exactly the same picture.
+SCANNED_SENTENCE = "Paid leave is 20 days per year."
+IMAGE_SENTENCE = "Remote work needs manager approval."
+
+
+def _picture(lines: list[str], size: tuple[int, int], top: int, font_size: int):
+    image = Image.new("L", size, 255)
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.load_default(size=font_size)
+    for i, line in enumerate(lines):
+        draw.text((80, top + int(font_size * 1.75) * i), line, fill=0, font=font)
+    return image
+
+
+def _picture_pdf(image, resolution: int) -> bytes:
+    out = io.BytesIO()
+    image.save(out, format="PDF", resolution=resolution)
+    return out.getvalue()
+
+
+def scanned_pdf(lines: list[str] | None = None) -> bytes:
+    """One scanned page: the lines are part of the picture, and there is no text layer."""
+    return _picture_pdf(_picture(lines or [SCANNED_SENTENCE], (1275, 600), 80, 40), resolution=150)
+
+
+def unreadable_scan_pdf() -> bytes:
+    """A scanned page with ink but no readable words, like a badly damaged scan."""
+    image = Image.new("L", (1275, 600), 255)
+    draw = ImageDraw.Draw(image)
+    for i in range(6):
+        draw.rectangle((100 + i * 180, 200, 220 + i * 180, 450), fill=0)
+    return _picture_pdf(image, resolution=150)
+
+
+def mixed_pdf(native: str = SCANNED_SENTENCE, in_image: str = IMAGE_SENTENCE) -> bytes:
+    """One page with a sentence in its text layer and a different sentence inside a picture (scenario 03)."""
+    picture = _picture_pdf(_picture([in_image], (850, 1100), 500, 30), resolution=100)   # a 612 x 792 pt page
+    writer = PdfWriter(clone_from=io.BytesIO(picture))
+    writer.pages[0].merge_page(PdfReader(io.BytesIO(text_pdf([native]))).pages[0])
+    return _write(writer)
+
+
+def pdf_with_hidden_program() -> bytes:
+    """A normal PDF carrying a Windows program in an unused object: only the YARA-X rules can see it."""
+    writer = PdfWriter(clone_from=io.BytesIO(text_pdf(["Paid leave is 20 days per year."])))
+    payload = DecodedStreamObject()
+    payload.set_data(EXE_INSIDE)
+    writer.root_object[NameObject("/Payload")] = writer._add_object(payload)
+    return _write(writer)
+
+
+def failed_page_pdf() -> bytes:
+    """Three pages; the middle one is a scan OCR cannot read (scenario 18)."""
+    return join_pdfs(text_pdf(["Page one is readable."]), unreadable_scan_pdf(), text_pdf(["Page three is readable."]))

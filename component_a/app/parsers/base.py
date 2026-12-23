@@ -12,8 +12,8 @@ class ParseResult:
     extractors: dict[str, str] = field(default_factory=dict)   # library and version, for provenance
     warnings: list[PageWarning] = field(default_factory=list)
     errors: list[PageError] = field(default_factory=list)      # page-level problems only
-    needs_ocr: list[int] = field(default_factory=list)          # PDF pages with images and no text
-    image_pages: list[int] = field(default_factory=list)        # PDF pages with images and text
+    needs_ocr: list[int] = field(default_factory=list)          # PDF pages with no usable text layer
+    image_pages: list[int] = field(default_factory=list)        # PDF pages with text and an image
 
     @property
     def has_content(self) -> bool:

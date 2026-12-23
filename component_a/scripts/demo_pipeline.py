@@ -19,7 +19,7 @@ def main() -> None:
         ("DOCX with a macro", "policy.docx", f.docx_with_macro()),
         ("Antivirus test marker", "notes.txt", f.ANTIVIRUS_TEST_MARKER),
         ("Page too big to render", "poster.pdf", f.oversized_page_pdf()),
-        ("Text page + scanned page", "mixed.pdf", f.join_pdfs(f.text_pdf(["Paid leave is 20 days."]), f.image_only_pdf())),
+        ("Pages 1-3, page 2 unreadable", "three-pages.pdf", f.failed_page_pdf()),
     ]
     print(f"{'Upload':30} {'Goes to B?':11} {'Status':12} Detail")
     contacts = None

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261221-cd927fff",
-  "trace_id": "TRACE-1fd65316c502",
+  "ingestion_id": "ING-20261223-90fe9e5d",
+  "trace_id": "TRACE-025007a8612d",
   "document_id": "DOC003",
   "document_version": "v1",
   "version_action": "new",
@@ -16,8 +16,8 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/pay_txt",
-    "ingested_at": "2026-12-21T12:03:40.303654Z",
-    "pipeline_version": "component-a/0.1.0",
+    "ingested_at": "2026-12-23T15:30:59.432727Z",
+    "pipeline_version": "component-a/1.0.0",
     "extractors": {
       "txt": "python-3.11"
     },

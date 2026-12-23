@@ -3,14 +3,20 @@
 Component A turns uploaded PDF, DOCX, TXT, CSV and HTML files into validated, redacted
 `NormalizedDocument` records (contract v1.0) for Component B. This folder holds all of A's code.
 
-Status: **Phase 4 (protection and delivery)**. Phase 1 added the settings, the contract models, four
-synthetic samples, the exported JSON Schema, contract tests and the setup check. Phase 2 added stages
-01 Receive and 02 Identify: the signed access-context check, the size-limited read, format and structure
-checks, the content hash, the SQLite version tracker, an outcome record for every stopped job, and one
-structured log line per stage. Phase 3 added stages 04 Route and 05 Extract: one parser per format,
-returning pages, blocks with heading paths, tables and real locations. Phase 4 adds stages 03 Scan,
-06 Protect, 07 Assemble and 08 Deliver, so `ingest()` now runs all eight stages and returns a finished
-record. Phase 5 adds OCR for scanned pages.
+Status: **v1.0, all five phases done** (pipeline `component-a/1.0.0`). All 20 test-plan scenarios pass
+end to end; see `reports/test_report.md`.
+
+- Phase 1: the settings, the contract models, four synthetic samples, the exported JSON Schema, contract
+  tests and the setup check.
+- Phase 2: stages 01 Receive and 02 Identify: the signed access-context check, the size-limited read,
+  format and structure checks, the content hash, the SQLite version tracker, an outcome record for every
+  stopped job, and one structured log line per stage.
+- Phase 3: stages 04 Route and 05 Extract: one parser per format, returning pages, blocks with heading
+  paths, tables and real locations.
+- Phase 4: stages 03 Scan, 06 Protect, 07 Assemble and 08 Deliver, so `ingest()` runs all eight stages
+  and returns a finished record.
+- Phase 5: OCR for scanned PDF pages, mixed-page warnings, automatic retries, all 20 scenarios in one
+  run, and the test report.
 
 ## Layout
 
@@ -22,13 +28,14 @@ component_a/
     parsers/
       base.py               ParseResult: pages, tables, title, warnings and page errors
       pdf_parser.py         pdfplumber: text per page, headings from font size, ruled tables
+      ocr.py                pypdfium2 + Tesseract: scanned pages, and the mixed-page check
       docx_parser.py        python-docx: heading styles, lists, tables, paragraph positions
       txt_parser.py         paragraphs, headings and line ranges
       csv_parser.py         one table; row numbers count records from the header
       html_parser.py        Beautiful Soup: sections, element refs; scripts and frames removed
     processing/
       tables.py             heading paths, table cleanup and "Header: value" table blocks
-      normalizer.py         Unicode NFC, control characters, broken lines and spacing
+      normalizer.py         Unicode NFC, control characters, invisible break marks, broken lines, spacing
       provenance.py         which extractors and policy versions produced a record
     security/
       malware_scanner.py    stage 03: YARA-X rules plus PDF and DOCX risk checks, with a time limit
@@ -49,6 +56,8 @@ component_a/
       logger.py             one JSON log line per stage: codes, IDs, counts and timings only
   rules/
     starter.yar             YARA-X rules used by stage 03 (add a test file with every new rule)
+  reports/
+    test_report.md          results of the 20 scenarios and the risky files (generated)
   contracts/
     schema/                 JSON Schema files for B (generated, do not edit by hand)
     samples/                completed.json, redacted.json, partial.json, failed.json (generated)
@@ -60,11 +69,15 @@ component_a/
     demo_intake.py          runs synthetic uploads through intake and prints each result
     demo_extract.py         runs one synthetic file per format through extraction and prints the blocks
     demo_pipeline.py        runs all eight stages: masking, quarantine and a held partial record
+    demo_ocr.py             scanned, blank, damaged and mixed PDF pages through all eight stages
+    run_scenarios.py        runs the 20 scenarios, the risky files and pytest; writes reports/test_report.md
+    trace_passage.py        A's side of the joint check with B and D: where one passage came from
   tests/
     fixtures/synthetic.py   synthetic files and signed requests, built in code
+    scenarios.py            the 20 test-plan scenarios and the risky files, defined once
     contract/               the files B uses are valid and up to date
-    unit/                   every contract guarantee, intake, parser, risk-check and masking rule
-    integration/            test-plan scenarios 01, 04 to 17, 19 and 20 through ingest()
+    unit/                   every contract guarantee, intake, parser, OCR, risk-check and masking rule
+    integration/            the scenarios and the whole pipeline through ingest()
   requirements.txt          pinned versions (Python 3.11)
 ```
 
@@ -154,21 +167,45 @@ Links to outside content add an `EXTERNAL_LINK` warning; the linked content is n
 
 Known limits in v1.0: PDF tables are found from ruling lines; multi-column PDF layouts may interleave;
 DOCX headers, footers, footnotes and text boxes are not read; TXT headings are Markdown (`## Title`),
-numbered (`4.2 Leave Policy`) or a first-line title. PDF pages with no text layer are marked failed and
-listed for OCR, which arrives in Phase 5.
+numbered (`4.2 Leave Policy`) or a first-line title.
+
+## OCR (part of stage 05)
+
+A PDF page with no usable text layer (a scan, text that cannot be decoded, or a page the PDF parser could
+not read) is drawn with pypdfium2 at `ocr_dpi` (300) and read with Tesseract (`ocr_languages`). To see it
+run:
+
+```bash
+python -m scripts.demo_ocr
+```
+
+| What OCR finds | Page status | Record |
+| --- | --- | --- |
+| Words | `ok`, `extraction_method` `ocr` | One paragraph block per paragraph; `LOW_OCR_CONFIDENCE` when the mean word confidence is under `ocr_min_confidence` (60) |
+| No words, no ink | `blank` | Nothing is missing |
+| No words, but ink on the page | `failed` | `OCR_FAILED` for that page; the document is partial, or `OCR_FAILED` for the job when no page is usable |
+| A page with text and an image whose text adds `mixed_page_min_extra_words` (3) or more words | `ok`, `extraction_method` `mixed` | Native text kept once; `IMAGE_TEXT_MAY_BE_MISSING`; the document is partial |
+
+A page whose OCR takes longer than `ocr_timeout_per_page_seconds` is tried again, up to `max_attempts`.
+A missing Tesseract or language pack stops the job with `POLICY_UNAVAILABLE`, since it is a setup problem.
+OCR text is masked in stage 06 like any other text.
+
+Known limits in v1.0: OCR reads whole pages (region-level OCR comes in v1.1); scanned pages give
+paragraphs only, without headings or tables; OCR can misread characters, numbers included.
 
 ## Scan (stage 03)
 
 Before any parser opens a file, stage 03 runs the YARA-X rules in `yara_rules_dir` over the original
 bytes, and checks PDFs for JavaScript, launch actions and attached files, and DOCX files for macros,
 embedded objects and ZIP bombs. Any finding quarantines the job with `SECURITY_BLOCKED`. If the checks
-take longer than `scanner_timeout_seconds` or break, the job stops with `SCAN_FAILED` (retryable); a
-check that did not finish is never treated as clean. Missing or broken rules stop the job with
+take longer than `scanner_timeout_seconds` or break, they run again, up to `max_attempts` (3) in all, and
+then the job stops with `SCAN_FAILED` (retryable); a check that did not finish is never treated as clean. Missing or broken rules stop the job with
 `POLICY_UNAVAILABLE`. A clean scan only means no rule matched; it is not proof that a file is safe.
 
 ## Protect, assemble and deliver (stages 06 to 08)
 
-Stage 06 normalizes the text first (NFC, control characters, broken lines), then masks personal data and
+Stage 06 normalizes the text first (NFC, control characters, invisible break marks such as soft hyphens
+and zero-width spaces, broken lines), then masks personal data and
 secrets with labels such as `[PERSON]`, `[EMAIL]`, `[PHONE]`, `[GOV_ID]` and `[SECRET]`, in block text,
 page text, titles, heading paths and table cells. It then scans the masked record again for emails,
 phones, IDs and secrets. Anything still found stops the job with `REDACTION_FAILED`, and nothing is
@@ -182,7 +219,12 @@ python -m scripts.demo_pipeline
 Decisions in v1.0:
 
 - Personal data is masked, never refused: the record keeps the facts and loses the values.
-- A secret wins when it overlaps personal data, so the whole value is masked.
+- When findings overlap, the whole span is masked under the most specific label: a secret first, then an
+  email, phone or ID, then a name.
+- Findings that Presidio scores under `pii_min_score` (0.3) are ignored, and Presidio's catch-all PAN
+  pattern is left out: it matched any ten-character code, such as the date 2026-12-23.
+- Long text is read in windows of 100,000 characters that overlap, so no text is too long to mask.
+- Masking that breaks for any reason stops the job with `REDACTION_FAILED`.
 - Table headers are checked for secrets, emails, phones and IDs but not names, so a header like
   "Token" or "Manager" stays readable. Cells are checked with their row as context.
 - Presidio runs fully offline: the spaCy model is installed with the requirements, and no address
@@ -195,6 +237,29 @@ Decisions in v1.0:
 
 Known limits in v1.0: addresses are not detected yet; names are found by the spaCy model and can be
 missed, especially single first names; the starter rules are a starting point, not a full antivirus.
+
+## Testing and the test report
+
+```bash
+pytest                              # every test, under a minute
+python -m scripts.run_scenarios     # the 20 scenarios, the risky files and pytest; writes the report
+```
+
+`tests/scenarios.py` defines each scenario once; pytest and the report run the same checks. The report
+lists results, known gaps, deferred work and the Definition of Done, in codes and counts only.
+
+## Adding a format
+
+1. Agree it with B and D first: a new `source_type` changes the contract and raises `schema_version`.
+2. Add the type to `SourceType` in `app/schemas/output.py` and to `allowed_types` in `app/config.py`.
+3. Detect it from its bytes in `app/ingestion/validator.py`, with distinct codes for damaged, encrypted
+   and unsupported files.
+4. If it is a container (a ZIP, an Office file), add its risky parts to `app/security/malware_scanner.py`.
+5. Write `app/parsers/<format>_parser.py` returning a `ParseResult` with real locations, and register it
+   in `PARSERS` in `app/parsers/__init__.py`.
+6. Add synthetic files to `tests/fixtures/synthetic.py`, parser tests, and a scenario in
+   `tests/scenarios.py`; then run `python -m scripts.export_contracts`, `pytest` and
+   `python -m scripts.run_scenarios`.
 
 ## Working on the contract
 
@@ -230,3 +295,6 @@ and how it was tested, and ask B to review any change to the contract files.
   produced by `ingest()`. B can test chunking against exactly what A sends. The contract is unchanged.
   `ingest()` returns a `NormalizedDocument` only when the record may go to B; a `HeldRecord` or an
   `OutcomeRecord` stays in A.
+- Phase 5: `contracts/pipeline/scanned_pdf.json`, a page read with OCR (`extraction_method` `ocr`), and
+  `reports/test_report.md`. For the joint check with B and D, `python -m scripts.trace_passage` prints
+  where a passage in one of these records came from.

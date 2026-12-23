@@ -38,14 +38,19 @@ class Protected:
         return "applied" if self.summary else "not_required"
 
 
+# When findings overlap, the most specific label names the merged span: a secret first, then values
+# found by exact patterns, then names found by the language model.
+LABEL_PRIORITY = {"SECRET": 3, "GOV_ID": 2, "EMAIL": 2, "PHONE": 2, "PERSON": 1}
+
+
 def merge(spans: list[Span]) -> list[Span]:
-    """Overlapping findings become one span; a secret wins over a personal-data label."""
+    """Overlapping findings become one span, labelled by LABEL_PRIORITY."""
     merged: list[list] = []
     for start, end, label in sorted(spans, key=lambda s: (s[0], -(s[1] - s[0]))):
         if merged and start < merged[-1][1]:
             merged[-1][1] = max(merged[-1][1], end)
-            if label == "SECRET":
-                merged[-1][2] = "SECRET"
+            if LABEL_PRIORITY.get(label, 0) > LABEL_PRIORITY.get(merged[-1][2], 0):
+                merged[-1][2] = label
         else:
             merged.append([start, end, label])
     return [tuple(s) for s in merged]
@@ -62,12 +67,13 @@ class Masker:
         self.analyzer = load_analyzer(settings.spacy_model)
         self.entities = entities_for(settings.pii_categories)
         self.rescan_entities = entities_for([c for c in settings.pii_categories if c != "PERSON"])
+        self.min_score = settings.pii_min_score
         self.counts: Counter = Counter()
         self.memo: dict[str, tuple[str, list[str]]] = {}      # clean text -> (masked text, labels found)
 
     def find(self, text: str, names: bool = True) -> list[Span]:
         entities = self.entities if names else self.rescan_entities
-        return merge(pii_spans(self.analyzer, text, entities) + secret_spans(text))
+        return merge(pii_spans(self.analyzer, text, entities, self.min_score) + secret_spans(text))
 
     def text(self, raw: str, count: bool = True) -> str:
         """Normalized and masked; identical text always gives identical output."""
@@ -106,7 +112,7 @@ class Masker:
         return masked
 
     def leftovers(self, text: str) -> bool:
-        return bool(pii_spans(self.analyzer, text, self.rescan_entities) or secret_spans(text))
+        return bool(pii_spans(self.analyzer, text, self.rescan_entities, self.min_score) or secret_spans(text))
 
 
 def _table_texts(table: Table, rows_per_block: int) -> list[str]:

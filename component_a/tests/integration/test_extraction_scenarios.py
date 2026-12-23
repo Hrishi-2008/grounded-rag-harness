@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from app.pipeline import Job, ingest, stages_until
+from app.pipeline import Job, document_status, ingest, stages_until
 from app.schemas.errors import ErrorCode, OutcomeRecord
 from app.schemas.output import NormalizedDocument
 from tests.fixtures import synthetic as f
@@ -92,11 +92,22 @@ def test_sentence_traces_back_to_its_place(tracker, data, filename, sentence, ex
     assert {k: getattr(page if k == "page_number" else where, k) for k in expected} == expected
 
 
-# --- Files with nothing to read stop at stage 05 ---------------------------------------------
-def test_scanned_pdf_waits_for_ocr(tracker):
+# --- Scanned pages and files with nothing to read -------------------------------------------
+def test_scanned_pdf_is_read_with_ocr(tracker):
+    job = run(tracker, f.scanned_pdf(), "scan.pdf")
+    page, block = find(job, f.SCANNED_SENTENCE)
+    assert (page.page_number, page.extraction_method, block.block_id) == (1, "ocr", "p1-b1")
+
+
+def test_blank_scan_is_empty(tracker):
     result = run(tracker, f.image_only_pdf(), "scan.pdf")
+    assert isinstance(result, OutcomeRecord) and result.error_code is ErrorCode.EMPTY_FILE
+
+
+def test_unreadable_scan_is_ocr_failed(tracker):
+    result = run(tracker, f.unreadable_scan_pdf(), "scan.pdf")
     assert isinstance(result, OutcomeRecord)
-    assert (result.error_code, result.failed_pages, result.retryable) == (ErrorCode.PARTIAL_EXTRACTION, [1], True)
+    assert (result.error_code, result.failed_pages, result.retryable) == (ErrorCode.OCR_FAILED, [1], True)
 
 
 def test_blank_pdf_is_empty(tracker):
@@ -113,7 +124,8 @@ def test_broken_docx_xml_is_corrupted(tracker):
 @pytest.mark.parametrize("data,filename", [
     (f.handbook_pdf(), "h.pdf"), (f.handbook_docx(), "h.docx"), (f.UNICODE_TXT, "p.txt"),
     (f.QUOTED_CSV, "l.csv"), (f.HANDBOOK_HTML, "h.html"),
-    (f.join_pdfs(f.text_pdf(["Page one text."]), f.image_only_pdf()), "mixed.pdf"),
+    (f.join_pdfs(f.text_pdf(["Page one text."]), f.scanned_pdf()), "text-and-scan.pdf"),
+    (f.failed_page_pdf(), "failed-page.pdf"), (f.mixed_pdf(), "mixed.pdf"),
 ])
 def test_parser_output_fits_the_contract(tracker, data, filename):
     job = run(tracker, data, filename)
@@ -125,10 +137,10 @@ def test_parser_output_fits_the_contract(tracker, data, filename):
         source_type=job.validated.source_type, mime_type=job.validated.mime_type, title=parsed.title,
         page_count=len(parsed.pages),
         provenance={"source_id": "hr-portal", "source_ref": f.SOURCE_REF, "ingested_at": datetime.now(timezone.utc),
-                    "pipeline_version": "component-a/0.1.0", "extractors": parsed.extractors,
+                    "pipeline_version": "component-a/1.0.0", "extractors": parsed.extractors,
                     "security_policy_version": "sec-v1", "redaction_policy_version": "redact-v1"},
         access_context=f.ACCESS, pages=parsed.pages, tables=parsed.tables,
-        processing_status="partial" if parsed.errors else "completed", security_status="passed",
+        processing_status=document_status(parsed.pages, parsed.warnings), security_status="passed",
         redaction_status="not_required",
         failed_pages=sorted(p.page_number for p in parsed.pages if p.status == "failed" and p.page_number),
         warnings=parsed.warnings, errors=parsed.errors)

@@ -1,7 +1,8 @@
 """Runs synthetic files through the whole pipeline and saves the records B receives.
 
 Run from the component_a folder:  python -m scripts.export_pipeline_records
-Writes contracts/pipeline/*.json: one released record per format, plus one with masked personal data.
+Writes contracts/pipeline/*.json: one released record per format, one with masked personal data, and
+one from a scanned page read with OCR.
 These are produced by the real pipeline (unlike contracts/samples/, which are written by hand), so B can
 test against exactly what A sends. Synthetic files only; IDs and timestamps change on every run.
 """
@@ -20,6 +21,7 @@ FILES = [
     ("leave_csv", "leave.csv", lambda: f.QUOTED_CSV),
     ("handbook_html", "handbook.html", lambda: f.HANDBOOK_HTML),
     ("contacts_redacted_docx", "contacts.docx", f.canary_docx),
+    ("scanned_pdf", "scan.pdf", f.scanned_pdf),
 ]
 
 

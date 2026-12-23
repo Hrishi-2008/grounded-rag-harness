@@ -4,7 +4,7 @@
 02 Identify  hash the original bytes; new, revision, reprocess or duplicate
 03 Scan      YARA-X rules and PDF/DOCX risk checks; quarantine, or hold if a check fails
 04 Route     choose the parser from the detected type
-05 Extract   pages, blocks, heading paths, tables and locations (OCR joins in Phase 5)
+05 Extract   pages, blocks, heading paths, tables and locations; OCR for scanned PDF pages
 06 Protect   normalize, mask personal data and secrets everywhere, re-scan
 07 Assemble  provenance and status; validate the NormalizedDocument against the contract
 08 Deliver   release the record to B, or hold it (partial records while allow_partial_delivery is off)
@@ -13,6 +13,10 @@ A stage either returns None (carry on), returns an OutcomeRecord (stop, for exam
 raises IngestionError (stop with that code). A stopped job leaves its OutcomeRecord in the tracker and
 never reaches Component B. ingest() returns a NormalizedDocument (released), a HeldRecord (kept in A)
 or an OutcomeRecord (stopped).
+
+Automatic retries: a risk check that timed out or broke (SCAN_FAILED) is run again, up to max_attempts
+in all, and a page whose OCR timed out is read again the same way (app/parsers/ocr.py). Other codes stop
+at once: another attempt would give the same answer, or the cause has to be fixed first.
 """
 import time
 import uuid
@@ -27,6 +31,7 @@ from app.ingestion.receiver import read_limited, verify_context
 from app.ingestion.validator import Validated, validate
 from app.ingestion.version_tracker import VersionTracker, decide_version, policy_key
 from app.parsers import PARSERS, ParseResult
+from app.parsers.ocr import apply_ocr
 from app.processing.provenance import build_provenance
 from app.schemas.errors import (
     OUTCOME_RULES, SAFE_MESSAGES, ErrorCode, ExistingDocument, IngestionError, OutcomeRecord, Retry,
@@ -69,7 +74,7 @@ class Job:
     version: int | None = None
     version_action: str | None = None
     previous_version: str | None = None
-    attempt: int = 1                     # automatic retries inside one job raise this (Phase 5)
+    attempt: int = 1                     # raised by each automatic retry inside this job
     parser: Callable | None = None
     parsed: ParseResult | None = None
     protected: Protected | None = None
@@ -149,21 +154,36 @@ def route(job: Job, tracker: VersionTracker) -> None:
 
 # --- 05 Extract ------------------------------------------------------------------------------
 def extract(job: Job, tracker: VersionTracker) -> None:
-    """Read text, headings, tables and locations. A file with no readable content stops here."""
+    """Read text, headings, tables and locations, with OCR for PDF pages that need it.
+
+    A file with no readable content stops here: OCR_FAILED when OCR could not read any page,
+    PARTIAL_EXTRACTION when the parser could not, EMPTY_FILE when every page is blank.
+    """
     job.parsed = job.parser(job.data, job.settings)
+    ocr_pages = apply_ocr(job.data, job.parsed, job.settings) if job.validated.source_type == "pdf" else 0
     pages = job.parsed.pages
-    job.counts = {"page_count": len(pages), "pages_processed": sum(p.status == "ok" for p in pages)}
+    job.counts = {"page_count": len(pages), "pages_processed": sum(p.status == "ok" for p in pages),
+                  "ocr_pages": ocr_pages}
     if not job.parsed.has_content:
         failed = [p.page_number for p in pages if p.status == "failed" and p.page_number]
         if any(p.status == "failed" for p in pages):
-            raise IngestionError(ErrorCode.PARTIAL_EXTRACTION, failed_pages=failed)
+            ocr = any(e.code is ErrorCode.OCR_FAILED for e in job.parsed.errors)
+            raise IngestionError(ErrorCode.OCR_FAILED if ocr else ErrorCode.PARTIAL_EXTRACTION, failed_pages=failed)
         raise IngestionError(ErrorCode.EMPTY_FILE)           # only blank pages: nothing to read
 
 
 # --- 06 Protect ------------------------------------------------------------------------------
 def protect_stage(job: Job, tracker: VersionTracker) -> None:
-    """Normalize and mask everything B could read, including the title, then re-scan."""
-    job.protected = protect(job.parsed, job.request.title or job.parsed.title, job.settings)
+    """Normalize and mask everything B could read, including the title, then re-scan.
+
+    Masking that breaks for any reason stops the job with REDACTION_FAILED: nothing unmasked leaves A.
+    """
+    try:
+        job.protected = protect(job.parsed, job.request.title or job.parsed.title, job.settings)
+    except IngestionError:
+        raise
+    except Exception:
+        raise IngestionError(ErrorCode.REDACTION_FAILED)
 
 
 # --- 07 Assemble -----------------------------------------------------------------------------
@@ -224,20 +244,32 @@ def stages_until(name: str) -> list[tuple[str, Stage]]:
     return STAGES[: names.index(name) + 1]
 
 
+# Codes that may clear on another try inside the same job. Everything else stops at once.
+RETRIED_IN_JOB = {ErrorCode.SCAN_FAILED}
+
+
 def run_stages(job: Job, stages: list[tuple[str, Stage]], tracker: VersionTracker) \
         -> Job | NormalizedDocument | HeldRecord | OutcomeRecord:
     for name, stage in stages:
-        started = time.perf_counter()
-        try:
-            outcome = stage(job, tracker)
-        except IngestionError as err:
-            outcome = job.outcome(err.code, err.failed_pages)
-        counts, job.counts = job.counts or {}, None
-        log_stage(trace_id=job.trace_id, ingestion_id=job.ingestion_id, document_id=job.document_id,
-                  document_version=job.document_version, stage=name,
-                  status=outcome.processing_status if outcome else "ok",
-                  error_code=outcome.error_code.value if outcome else None,
-                  duration_ms=int((time.perf_counter() - started) * 1000), **counts)
+        while True:
+            started, outcome, retry, code = time.perf_counter(), None, False, None
+            try:
+                outcome = stage(job, tracker)
+            except IngestionError as err:
+                code = err.code
+                retry = code in RETRIED_IN_JOB and job.attempt < job.settings.max_attempts
+                if not retry:
+                    outcome = job.outcome(code, err.failed_pages)
+            counts, job.counts = job.counts or {}, None
+            status = "retrying" if retry else (outcome.processing_status if outcome else "ok")
+            log_stage(trace_id=job.trace_id, ingestion_id=job.ingestion_id, document_id=job.document_id,
+                      document_version=job.document_version, stage=name, status=status,
+                      error_code=code.value if code else (outcome.error_code.value if outcome else None),
+                      attempt=job.attempt if job.attempt > 1 or retry else None,
+                      duration_ms=int((time.perf_counter() - started) * 1000), **counts)
+            if not retry:
+                break
+            job.attempt += 1              # the same stage runs again
         if outcome is not None:
             tracker.finish(job.ingestion_id, outcome.processing_status, outcome)
             return outcome                # later stages never run

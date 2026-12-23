@@ -17,7 +17,7 @@
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/5102",
     "ingested_at": "2026-12-20T06:15:00Z",
-    "pipeline_version": "component-a/0.1.0",
+    "pipeline_version": "component-a/1.0.0",
     "extractors": {
       "txt": "python-3.11"
     },
