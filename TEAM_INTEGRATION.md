@@ -13,7 +13,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt        # pytest + hypothesis (for running tests)
 pip install -r requirements-optional.txt   # ONLY needed if using FastAPI or OpenTelemetry wrappers
-python -m pytest -q                        # verifies all 85 tests pass
+python -m pytest -q                        # verifies all 90 tests pass
 ```
 
 ### Component Boundary (What C Owns vs. Does Not Own)
@@ -52,7 +52,10 @@ from c_retrieval.http_app import create_app
 # Or pass your own `identity_provider(fastapi_request) -> Identity | None` callable:
 app = create_app(kb=b_kb, identity_provider=my_gateway_identity_extractor)
 ```
-> **Security Note:** The API Gateway must strip incoming client `X-Platform-*` headers before injecting verified ones. `POST /retrieve` strictly rejects (`HTTP 422`) any JSON body containing `identity`, `user_id`, `tenant_id`, `roles`, or `subjects`.
+> **Security & Vocabulary Alignment Note (Component A ↔ Component B ↔ Platform):**
+> - Component B maps Component A's `access_context.allowed_groups` to `chunk.access_control`.
+> - Because `AccessFilter` performs **exact string equality** on `tenant_id` and **exact set intersection** between `chunk.access_control` and `Identity.subjects`, the Platform / API Gateway **must** emit the exact same `tenant_id` format (e.g. settle `"TENANT_ACME"` vs. `"acme"`) and exact same group/subject names (e.g. settle `"all-employees"` vs. `"staff"`) that upstream ingestion passes into Component A.
+> - In HTTP mode, the API Gateway must strip incoming client `X-Platform-*` headers before injecting verified ones. `POST /retrieve` strictly rejects (`HTTP 422`) any JSON body containing `identity`, `user_id`, `tenant_id`, `roles`, or `subjects`.
 
 ---
 
@@ -63,7 +66,7 @@ Component C talks to Component B through the 3-method `SearchableKB` protocol (`
 ### Required Security Rules Inside Component B
 1. **Filter inside the index before `top_k`:** A chunk is visible **if and only if** `chunk.tenant_id == tenant_id` **AND** `bool(set(chunk.access_control) & set(subjects))`. Never filter post-`top_k` (otherwise high-scoring unauthorized chunks crowd out authorized results).
 2. **Empty `access_control` denies everyone:** A chunk with `access_control = []` must never be visible to any user.
-3. **Preserve provenance & hierarchy from Component A:** Store `document_id`, `document_version`, `page_number`, `parent_id` (if nested), `section_path` (list/tuple of headings), `metadata`, and `provenance`.
+3. **Preserve provenance, non-PDF positions & hierarchy from Component A v1.0:** Store `document_id`, `document_version`, `page_number` (`int >= 1` for PDFs; `None`/`null` for DOCX, TXT, CSV, and HTML—never default missing pages to `1`), `block_id` (`str | None`), `location` (`{"kind": "page" | "lines" | "paragraphs" | "rows" | "html_element", "start": int | None, "end": int | None, "ref": str | None}`), `parent_id` (if nested), `section_path` (list/tuple of headings), `metadata`, and `provenance`. `ComponentBAdapter` preserves `page_number=None` and passes `block_id` and `location` (dict or Pydantic `Location`) straight through to `ResultItem`.
 
 ### Plugging B In via `ComponentBAdapter` (`c_retrieval/adapters/b_adapter.py`)
 All assumptions about B's method names, filter argument shape, search hit format, and chunk record fields live in **one place**: `BAdapterAssumptions`.
@@ -118,6 +121,8 @@ Call `result.to_dict()` (or inspect the `RetrievalResultSet` and `ResultItem` da
       "document_version": "v2",
       "text": "Sick leave: Employees may take up to 10 days of paid sick leave per year with a medical certificate.",
       "page_number": 5,
+      "block_id": "p5-b2",
+      "location": {"kind": "page", "start": 5, "end": 5, "ref": null},
       "parent_id": "L2-P1",
       "section_path": ["Leave Policy", "Leave types", "Sick leave"],
       "sub_query_ids": ["q1"],
@@ -140,9 +145,10 @@ Call `result.to_dict()` (or inspect the `RetrievalResultSet` and `ResultItem` da
   - `"exhausted"` — refinement stopped (`status_reason` is `"deadline"`, `"attempt_limit"`, `"rung_unavailable"`, or `"no_new_evidence"`).
   - `"error"` — `error` is `{"code": str, "message": str, "retryable": bool}` (`missing_identity`, `invalid_query`, `invalid_budget` are non-retryable; `backend_timeout`, `backend_failure` are retryable).
 - **Nullable engine scores:** `vector_score` is `None` when `retrieval_strategy == "keyword"`, when `"degraded:keyword_only"` is in `warnings`, or when only BM25 matched that chunk. `keyword_score` is `None` when only vector search matched or `"degraded:vector_only"` is in `warnings`. Never sum raw `keyword_score` and `vector_score` (different scales).
-- **Multiple versions preserved for conflict detection:** Different `document_version` chunks (e.g., `DOC001` `v1` superseded vs. `v2` approved) have distinct `chunk_id`s and are both returned so Component D can flag or resolve version/source conflicts using `metadata["trust_level"]`.
+- **Optional `page_number` + `block_id` and `location` (Component A v1.0 alignment):** Only PDF chunks carry an integer `page_number >= 1`. DOCX, TXT, CSV, and HTML chunks have `"page_number": null` and carry their citation position in `"block_id"` (e.g. `"s1-b1"`) and `"location"` (`{"kind": "paragraphs" | "lines" | "rows" | "html_element", "start": ..., "end": ..., "ref": ...}`).
 - **Parent ACL safety:** If a chunk's parent is restricted for the requesting user, Component C has already masked `parent_id` to `null` (`None`).
-- **Contract Governance Note:** `query_id`, `retrieval_strategy`, `status`, and core item fields match the Team Guide Section 7.3 example. `original_query`, `status_reason`, `warnings`, `sub_query_ids`, `section_path`, `error`, `document_version`, and `parent_id` are **PROPOSALS pending joint approval by B, D, E, and Role 6** (see `c_retrieval/contract.py`).
+- **Document versions (`Config.latest_version_only`):** By default (`Config(latest_version_only=False)`), Component C returns whatever authorized versions Component B makes searchable (e.g., if B only indexes the latest revision, only the latest is returned; if B retains historical versions, D can inspect `document_version` and `metadata["trust_level"]`). If the team settles on suppressing superseded/older revisions inside C as well, pass `Config(latest_version_only=True)` to filter out `trust_level == "superseded"` and lower `v<N>` versions per `document_id`.
+- **Contract Governance Note:** `query_id`, `retrieval_strategy`, `status`, and core item fields match the Team Guide Section 7.3 example. `original_query`, `status_reason`, `warnings`, `sub_query_ids`, `section_path`, `error`, `document_version`, `parent_id`, `block_id`, and `location` are **PROPOSALS pending joint approval by B, D, E, and Role 6** (see `c_retrieval/contract.py`; note Component D's snapshot schema `RetrievalSnapshot.json` will also need updating to accept `page_number: int | null`, `block_id`, and `location`).
 
 ---
 
@@ -197,6 +203,7 @@ def retrieve_with_refinement(
         d_status, gaps = assess_evidence_fn(query, accumulated)
         if d_status in ("sufficient", "partial"):
             return d_status, accumulated, res
+
 
         # d_status == "insufficient" -> ask C for next bounded refinement rung
         missing_info = tuple(gaps)

@@ -241,6 +241,8 @@ def build_fixed_size_chunks(
                         access_control=acl,
                         metadata=dict(primary.metadata),
                         provenance=dict(primary.provenance),
+                        block_id=primary.block_id,
+                        location=dict(primary.location) if primary.location is not None else None,
                     )
                 )
                 origin_map[fid] = tuple(dict.fromkeys(ch.chunk_id for ch in overlapping))

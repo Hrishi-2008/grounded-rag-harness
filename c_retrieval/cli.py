@@ -49,9 +49,10 @@ def main(argv=None):
     for r in res.results:
         path = " > ".join(r.section_path)
         path = path if len(path) <= 40 else path[:37] + "..."
+        pg = "-" if r.page_number is None else str(r.page_number)
         kw = "-" if r.keyword_score is None else f"{r.keyword_score:.2f}"
         vc = "-" if r.vector_score is None else f"{r.vector_score:.2f}"
-        print(f"{r.fused_rank:>2}  {r.chunk_id:<10} {r.document_id + '/' + r.document_version:<10} {r.page_number:>2}  "
+        print(f"{r.fused_rank:>2}  {r.chunk_id:<10} {r.document_id + '/' + r.document_version:<10} {pg:>2}  "
               f"{path:<40} {kw:>6} {vc:>6}  {','.join(r.sub_query_ids)}")
 
 

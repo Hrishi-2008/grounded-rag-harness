@@ -15,3 +15,4 @@ class Config:
     min_refinement_ms: int = 200
     llm_fallback: bool = False
     tree_search: bool = False
+    latest_version_only: bool = False

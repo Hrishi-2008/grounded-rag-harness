@@ -62,20 +62,21 @@ Wraps `c_retrieval.tracing.emit()` and exports `c_retrieval.retrieve` spans cont
     payload = result.to_dict()              # RetrievalResultSet output dict (see Contract Status below)
 
 ## Output Contract Status (Aligned vs. Proposals)
-- **Aligned with Team Guide (Section 7.3 example):**
+- **Aligned with Team Guide (Section 7.3 example) & Component A v1.0:**
   - Top-level: `query_id`, `retrieval_strategy` (emitted in lowercase: `"hybrid"` or `"keyword"`; internal `RetrievalPlan.strategy` constants stay uppercase `"HYBRID"` / `"KEYWORD"`), `results`, `status`.
-  - Result item: `chunk_id`, `document_id`, `text`, `page_number`, `vector_score`, `keyword_score`, `fused_rank`, `provenance`, `metadata`.
+  - Result item: `chunk_id`, `document_id`, `text`, `page_number` (`int >= 1` for PDFs; `None`/`null` for non-paginated DOCX, TXT, CSV, and HTML—never fabricated as page `1`), `vector_score`, `keyword_score`, `fused_rank`, `provenance`, `metadata`.
 - **PROPOSALS Pending Approval by Components B, D, E, and Role 6 (NOT Final):**
   - Top-level proposed extensions: `original_query`, `status_reason`, `warnings`, `error`.
-  - Result-item proposed extensions: `sub_query_ids`, `section_path` (plus `document_version` and `parent_id`).
+  - Result-item proposed extensions: `sub_query_ids`, `section_path`, `document_version`, `parent_id`, `block_id` (`str | None`), and `location` (`dict | None` matching Component A v1.0 `Location`: `{"kind", "start", "end", "ref"}`).
+  - **Version Filtering Toggle (`Config.latest_version_only`):** Defaults to `False` (returns whatever versions Component B makes searchable); set `Config(latest_version_only=True)` to drop `superseded` / older `v<N>` revisions per `document_id` at query time once settled with B, D, and E.
   - Shared team schema location is not yet finalized; `c_retrieval/contract.py` serves as the local contract check until Role 6 / Role 9 publishes the shared schema package.
 
 ## Plug in Component B (`ComponentBAdapter` & Conformance Suite)
-Component B's real Python API is currently **UNKNOWN**. Wrap B's backend object with `ComponentBAdapter` (`c_retrieval/adapters/b_adapter.py`), which isolates every assumption in `BAdapterAssumptions` (and the three helper functions directly above it) so any shape change only modifies one file:
+Component B's real Python API is currently **UNKNOWN**. Wrap B's backend object with `ComponentBAdapter` (`c_retrieval/adapters/b_adapter.py`), which isolates every assumption in `BAdapterAssumptions` (and the translation helpers directly above it) so any shape change only modifies one file:
 - **Assumed call model:** Synchronous `keyword_search(query, filter_dict, top_k)`, `vector_search(query, filter_dict, top_k)`, and `get_chunks(chunk_ids, filter_dict)`.
 - **Assumed search return shape:** Best-first sequence of `(chunk_id, score)` 2-tuples, `{"chunk_id": ..., "score": ...}` dicts, or objects with `.chunk_id` and `.score`.
-- **Permission pushdown:** B must apply `tenant_id` + `subjects` (`access_control`) filtering inside the index before `top-k`; `ComponentBAdapter.get_chunks` also applies `is_visible` as a fail-closed defense-in-depth check (missing/empty `access_control` is visible to nobody).
-- **Assumed hierarchy fields:** `parent_id` (defaults to `None` if absent) and `section_path` (defaults to `()` if absent).
+- **Permission pushdown & group vocabulary:** B maps Component A's `access_context.allowed_groups` to `access_control` and applies `tenant_id` + `subjects` (`access_control`) filtering inside the index before `top-k` (note: A's `tenant_id` and `allowed_groups` strings MUST exactly match Platform `Identity.tenant_id` and `Identity.subjects`). `ComponentBAdapter.get_chunks` also applies `is_visible` as a fail-closed defense-in-depth check (missing/empty `access_control` is visible to nobody).
+- **Non-PDF positions & hierarchy fields:** Missing/`None` `page_number` stays `None` (never defaulted to `1`); `block_id`, `location` (dict or Pydantic `Location`), `parent_id` (`None` default), and `section_path` (`()` default) are preserved.
 
 Usage:
 
@@ -95,4 +96,4 @@ Run the conformance suite against Component B's live factory:
     evaluation/            run_eval.py (--dataset runner comparing Variants A, B, C), smoke_dataset.json (SMOKE TEST ONLY)
     mocks/                 mock_kb.json (26 chunks), identities.json (5 users)
     examples/              controller_loop.py (sketch of Component E calling C)
-    tests/                 85 tests across permissions, fusion, planning, refinement, errors/contract, KB conformance, Hypothesis properties, evaluation, and optional wrappers
+    tests/                 90 tests across permissions, fusion, planning, refinement, errors/contract, KB conformance, Hypothesis properties, evaluation, optional wrappers, and Component A v1.0 alignment

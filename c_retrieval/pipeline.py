@@ -1,3 +1,4 @@
+import re
 import time
 
 from . import tracing
@@ -15,6 +16,35 @@ from .security import build_filter
 from .validation import validate
 
 DEFAULT_CONFIG = Config()
+_VERSION_RE = re.compile(r"^v([1-9][0-9]*)$")
+
+
+def _version_key(ver: str) -> tuple:
+    """Parses Component A's `v<int>` version strings numerically (`v10 > v2 > v1`)."""
+    m = _VERSION_RE.match(ver or "")
+    if m:
+        return (1, int(m.group(1)), ver)
+    return (0, 0, ver or "")
+
+
+def _filter_latest_chunks(chunks: dict) -> dict:
+    """Drops chunks marked `superseded` and older `document_version`s per `document_id`."""
+    non_superseded = {
+        cid: c
+        for cid, c in chunks.items()
+        if str(c.metadata.get("trust_level", "")).lower() != "superseded"
+    }
+    latest_by_doc: dict[str, tuple] = {}
+    for c in non_superseded.values():
+        key = _version_key(c.document_version)
+        prev = latest_by_doc.get(c.document_id)
+        if prev is None or key > prev:
+            latest_by_doc[c.document_id] = key
+    return {
+        cid: c
+        for cid, c in non_superseded.items()
+        if _version_key(c.document_version) == latest_by_doc.get(c.document_id)
+    }
 
 
 def retrieve(request: RetrievalRequest, kb, config: Config = DEFAULT_CONFIG) -> RetrievalResultSet:
@@ -52,15 +82,29 @@ def retrieve(request: RetrievalRequest, kb, config: Config = DEFAULT_CONFIG) -> 
         per_sub = {sid: fuse(l.get("keyword"), l.get("vector"), config.rrf_k, plan.final_top_k) for sid, l in lists.items()}
         merged = merge_sub_queries(per_sub, request.budget.max_chunks)
         counts["fused"] = len(merged)
-        if ref:
-            merged = [m for m in merged if m.chunk_id not in ref.seen_chunk_ids]
-            if not merged:
-                result = RetrievalResultSet(request.request_id, request.query, strategy.lower(), "exhausted", "no_new_evidence",
-                                            list(plan.warnings) + warnings)
-                return _done(request, profile, plan, filt, timings, counts, result, t0)
-        t = lap("fuse_ms", t)
 
-        chunks = kb.get_chunks([m.chunk_id for m in merged], filt)
+        if config.latest_version_only:
+            t = lap("fuse_ms", t)
+            all_chunks = kb.get_chunks([m.chunk_id for m in merged], filt)
+            chunks = _filter_latest_chunks(all_chunks)
+            merged = [m for m in merged if m.chunk_id in chunks]
+            if ref:
+                merged = [m for m in merged if m.chunk_id not in ref.seen_chunk_ids]
+                if not merged:
+                    result = RetrievalResultSet(request.request_id, request.query, strategy.lower(), "exhausted",
+                                                "no_new_evidence", list(plan.warnings) + warnings)
+                    return _done(request, profile, plan, filt, timings, counts, result, t0)
+                chunks = {cid: c for cid, c in chunks.items() if cid in {m.chunk_id for m in merged}}
+        else:
+            if ref:
+                merged = [m for m in merged if m.chunk_id not in ref.seen_chunk_ids]
+                if not merged:
+                    result = RetrievalResultSet(request.request_id, request.query, strategy.lower(), "exhausted",
+                                                "no_new_evidence", list(plan.warnings) + warnings)
+                    return _done(request, profile, plan, filt, timings, counts, result, t0)
+            t = lap("fuse_ms", t)
+            chunks = kb.get_chunks([m.chunk_id for m in merged], filt)
+
         parent_ids = [c.parent_id for c in chunks.values() if c.parent_id]
         visible_parents = set(kb.get_chunks(parent_ids, filt)) if parent_ids else set()
         items = build_items(merged, chunks, visible_parents)

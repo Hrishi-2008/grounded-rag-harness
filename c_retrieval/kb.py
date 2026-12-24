@@ -27,10 +27,12 @@ def load_chunks(path: str) -> list:
     with open(path, encoding="utf-8") as f:
         raw = json.load(f)
     return [Chunk(chunk_id=r["chunk_id"], document_id=r["document_id"], document_version=r["document_version"],
-                  text=r["text"], page_number=r["page_number"], parent_id=r.get("parent_id"),
-                  section_path=tuple(r["section_path"]), tenant_id=r["tenant_id"],
+                  text=r["text"], page_number=r.get("page_number"), parent_id=r.get("parent_id"),
+                  section_path=tuple(r.get("section_path", ())), tenant_id=r["tenant_id"],
                   access_control=frozenset(r["access_control"]), metadata=r.get("metadata", {}),
-                  provenance=r.get("provenance", {"source_type": "pdf"})) for r in raw]
+                  provenance=r.get("provenance", {"source_type": "pdf"}),
+                  block_id=r.get("block_id"),
+                  location=dict(r["location"]) if r.get("location") is not None else None) for r in raw]
 
 
 SYNONYMS = {"holiday": "leave", "holidays": "leave", "vacation": "leave", "wage": "salary", "pay": "salary"}

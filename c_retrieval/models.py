@@ -50,18 +50,20 @@ class RankedChunk:
 
 @dataclass(frozen=True)
 class Chunk:
-    """ChunkRecord owned by Component B."""
+    """ChunkRecord owned by Component B (derived from Component A's NormalizedDocument)."""
     chunk_id: str
     document_id: str
     document_version: str
     text: str
-    page_number: int
+    page_number: Optional[int]
     parent_id: Optional[str]
     section_path: tuple
     tenant_id: str
     access_control: frozenset
     metadata: dict = field(default_factory=dict, compare=False, hash=False)
     provenance: dict = field(default_factory=dict, compare=False, hash=False)
+    block_id: Optional[str] = None
+    location: Optional[dict] = field(default=None, compare=False, hash=False)
 
 
 @dataclass(frozen=True)
@@ -99,14 +101,17 @@ class ErrorInfo:
 class ResultItem:
     """Single authorized candidate chunk returned to Component D.
 
-    Note: `section_path`, `sub_query_ids`, `document_version`, and `parent_id` are PROPOSALS
-    pending approval by Components B, D, E, and Role 6 (not final team contracts).
+    `page_number` is `int >= 1` for PDFs and `None` for non-paginated formats (DOCX, TXT, CSV, HTML),
+    whose position is carried in `block_id` and `location` (from Component A v1.0).
+
+    Note: `section_path`, `sub_query_ids`, `document_version`, `parent_id`, `block_id`, and `location`
+    are PROPOSALS pending approval by Components B, D, E, and Role 6 (not final team contracts).
     """
     chunk_id: str
     document_id: str
     document_version: str
     text: str
-    page_number: int
+    page_number: Optional[int]
     parent_id: Optional[str]
     section_path: list
     sub_query_ids: list
@@ -115,6 +120,8 @@ class ResultItem:
     fused_rank: int
     provenance: dict
     metadata: dict
+    block_id: Optional[str] = None
+    location: Optional[dict] = None
 
 
 @dataclass
