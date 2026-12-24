@@ -1,5 +1,6 @@
 import asyncio
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import partial
 from threading import Event
@@ -18,6 +19,7 @@ from .publication import (
 )
 from .rails import DEFAULT_RAILS, Rails
 from .routing import Decision, choose
+from .sources import Citation, resolve
 from .store import Store
 from .telemetry import Observation, Sink, emit, log_event
 
@@ -56,8 +58,11 @@ async def _generate(
     request: InferenceRequest,
     operation: str,
     decision: Decision,
+    refresh: Callable[[], None],
 ) -> Claim:
-    result = await gateway.generate(run, controls, operation, request, decision.models)
+    result = await gateway.generate(
+        run, controls, operation, request, decision.models, refresh
+    )
     return parse(result.text)
 
 
@@ -75,6 +80,7 @@ def execute(
     dialog_allowed: bool = True,
     gateway: Gateway | None = None,
     route: tuple[str, ...] = (),
+    repack: Callable[[Context, Retrieval, Package, int], Package] | None = None,
     judge: Judge | None = None,
     escalate: Judge | None = None,
 ) -> Run:
@@ -118,12 +124,21 @@ def execute(
         )
         started = now
 
+    def refresh(refs: tuple[Citation, ...], purpose: Purpose) -> None:
+        if store.lookup is None:
+            raise HarnessError("SOURCE_UNAVAILABLE")
+        for ref in refs:
+            source = resolve(identity, ref, store.lookup, store.rails)
+            policy.authorize(purpose, source.classification)
+            store.policy.authorize(Purpose.PUBLISH, source.classification)
+
     def move(stage: Stage, purpose: Purpose | None = None) -> None:
         nonlocal run
         controls.check()
         key = f"{stage}:{run.version}"
         if purpose:
-            policy.authorize(purpose, "public")
+            if purpose not in policy.operations:
+                raise HarnessError("DENIED")
             controls.charge(key, purpose)
         record()
         run = store.advance(run, stage, key)
@@ -160,7 +175,12 @@ def execute(
                 return finish(Outcome.ABSTAINED)
             if hits.status != "completed":
                 return finish(Outcome.FAILED)
+            if len(hits.references) > 128 or len(set(hits.references)) != len(
+                hits.references
+            ):
+                raise HarnessError("INVALID_REFERENCES")
             if not set(hits.references).difference(seen):
+                record("NO_NEW_EVIDENCE")
                 return finish(Outcome.ABSTAINED)
             for ref in hits.references:
                 rails.check(ref)
@@ -176,6 +196,8 @@ def execute(
                 return finish(Outcome.FAILED)
             if not evidence.missing or attempt == 3:
                 return finish(Outcome.ABSTAINED)
+            if len(evidence.missing) > 32:
+                raise HarnessError("INVALID_GAPS")
             for gap in evidence.missing:
                 rails.check(gap)
             context = replace(context, missing=evidence.missing)
@@ -187,6 +209,28 @@ def execute(
             items = prepare(
                 package, hits.references, identity, store.lookup, store.rails, policy
             )
+            supported_count = sum(r.status == "supported" for r in package.requirements)
+            if repack and len(items) < supported_count:
+                controls.charge("repack", Purpose.ASSESS)
+                revised = bounded(
+                    partial(repack, replace(context, run=run), hits, package, 4096),
+                    controls,
+                )
+                if revised.revision == package.revision or tuple(
+                    replace(r, citations=()) for r in revised.requirements
+                ) != tuple(replace(r, citations=()) for r in package.requirements):
+                    raise HarnessError("INVALID_REPACK")
+                package = revised
+                items = prepare(
+                    package,
+                    hits.references,
+                    identity,
+                    store.lookup,
+                    store.rails,
+                    policy,
+                )
+            if len(items) < supported_count:
+                record("EVIDENCE_WITHHELD")
             if not items:
                 if any(r.status == "ambiguous" for r in package.requirements):
                     return finish(Outcome.CLARIFICATION_REQUIRED)
@@ -196,18 +240,16 @@ def execute(
             move(Stage.GENERATING, Purpose.GENERATE)
             claims: dict[str, Claim] = {}
             plans: dict[str, Decision] = {}
+            registry = (
+                {name: gateway.models[name] for name in route if name in gateway.models}
+                if gateway
+                else {}
+            )
             for item in items:
                 controls.check()
+                for classification in item.classes:
+                    policy.authorize(Purpose.GENERATE, classification)
                 key = item.requirement.key
-                registry = (
-                    {
-                        name: gateway.models[name]
-                        for name in route
-                        if name in gateway.models
-                    }
-                    if gateway
-                    else {}
-                )
                 decision = choose(
                     controls,
                     policy,
@@ -218,33 +260,64 @@ def execute(
                     task="synthesis",
                     verification_ms=1000,
                     high_risk=item.requirement.high_risk,
+                    classes=item.classes,
                 )
+                record("ROUTE_" + decision.method.upper())
                 if decision.method == "extract":
                     claims[key] = extract(item)
                 elif gateway and judge and decision.models:
                     plans[key] = decision
-                    data = prompt(item)
-                    store.rails.check(data)
+                    data = prompt(item, request.query)
+                    store.rails.evidence(data)
                     call = InferenceRequest(
                         data,
                         item.classification,
                         Purpose.GENERATE,
                         Usage(len(data.encode()) + 128, 256, 1, 10000, 1),
                         reserve_ms=1000,
+                        evidence_prompt=True,
+                        classes=item.classes,
                     )
 
                     try:
                         claims[key] = asyncio.run(
-                            _generate(gateway, run, controls, call, key, decision)
+                            _generate(
+                                gateway,
+                                run,
+                                controls,
+                                call,
+                                key,
+                                decision,
+                                partial(
+                                    refresh,
+                                    item.requirement.citations,
+                                    Purpose.GENERATE,
+                                ),
+                            )
                         )
                     except HarnessError:
                         raise
                     except (ValueError, TimeoutError):
                         controls.check()
             move(Stage.VERIFYING, Purpose.VERIFY)
+            for item in items:
+                if item.requirement.key in plans:
+                    refresh(item.requirement.citations, Purpose.VERIFY)
             report = check(package, items, claims, store.rails, judge, escalate)
             if report.defects:
-                rejected = {k for k, _ in report.defects}
+                for _, reason in report.defects:
+                    record("VERIFY_" + reason)
+                rejected = {
+                    k
+                    for k, reason in report.defects
+                    if reason
+                    not in (
+                        "CONFLICT",
+                        "DEPENDENCY",
+                        "PROTECTED_CONTEXT",
+                        "ESCALATION_REQUIRED",
+                    )
+                }
                 fixes = {
                     i.requirement.key: extract(i)
                     for i in items
@@ -268,17 +341,19 @@ def execute(
                     if target and gateway and controls.ledger.remaining_ms() > 1000:
                         key = target.requirement.key
                         data = (
-                            prompt(target)
+                            prompt(target, request.query)
                             + "\nRepair only this requirement. Previous defect: "
                             + dict(report.defects)[key]
                         )
-                        store.rails.check(data)
+                        store.rails.evidence(data)
                         repair = InferenceRequest(
                             data,
                             target.classification,
                             Purpose.CORRECT,
                             Usage(len(data.encode()) + 128, 256, 1, 10000, 1),
                             reserve_ms=1000,
+                            evidence_prompt=True,
+                            classes=target.classes,
                         )
                         try:
                             fixes[key] = asyncio.run(
@@ -289,13 +364,28 @@ def execute(
                                     repair,
                                     "repair:" + key,
                                     plans[key],
+                                    partial(
+                                        refresh,
+                                        target.requirement.citations,
+                                        Purpose.CORRECT,
+                                    ),
                                 )
                             )
+                        except HarnessError:
+                            raise
                         except (ValueError, TimeoutError):
                             controls.check()
                     claims.update(fixes)
                     move(Stage.VERIFYING, Purpose.VERIFY)
+                    for item in items:
+                        if item.requirement.key in fixes:
+                            refresh(item.requirement.citations, Purpose.VERIFY)
                     report = check(package, items, claims, store.rails, judge, escalate)
+                    record(
+                        "REPAIR_ACCEPTED"
+                        if any(c.key in fixes for c in report.approved)
+                        else "REPAIR_REJECTED"
+                    )
             if not report.approved:
                 return finish(Outcome.ABSTAINED)
             published = PublishableResponse._from_report(
@@ -318,6 +408,21 @@ def execute(
         AttributeError,
         KeyError,
     ) as exc:
+        if isinstance(exc, HarnessError):
+            record(
+                exc.code
+                if exc.code
+                in {
+                    "DENIED",
+                    "SOURCE_UNAVAILABLE",
+                    "INVALID_REFERENCE",
+                    "UNSAFE_EVIDENCE",
+                    "PRIVATE_EVIDENCE",
+                    "EXPIRED",
+                    "CANCELLED",
+                }
+                else "CONTROL_FAILURE"
+            )
         if isinstance(exc, HarnessError) and exc.code == "CANCELLED":
             return finish(Outcome.CANCELLED)
         return finish(Outcome.FAILED)

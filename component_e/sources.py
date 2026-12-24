@@ -1,10 +1,54 @@
+"""Resolve citations against a trusted, current registry, never the model's copy."""
+
 import hashlib
+import json
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from time import time
+from typing import Any
 
 from .contracts import HarnessError, Identity
 from .rails import Rails
+
+KINDS = {
+    "pdf": "page",
+    "txt": "lines",
+    "docx": "paragraphs",
+    "csv": "rows",
+    "html": "html_element",
+}
+
+
+@dataclass(frozen=True)
+class Anchor:
+    block_id: str
+    kind: str
+    start: int | None = None
+    end: int | None = None
+    ref: str | None = None
+    heading_path: tuple[str, ...] = ()
+
+    def validate(self, format_name: str, page: int | None, rails: Rails) -> None:
+        if self.kind != KINDS.get(format_name) or not re.fullmatch(
+            r"[\w.:-]{1,128}", self.block_id
+        ):
+            raise HarnessError("INVALID_LOCATION")
+        rails.check(self.block_id)
+        for title in self.heading_path:
+            rails.check(title)
+        if self.kind == "html_element":
+            if self.start is not None or self.end is not None or not self.ref:
+                raise HarnessError("INVALID_LOCATION")
+            rails.check(self.ref)
+        elif (
+            type(self.start) is not int
+            or type(self.end) is not int
+            or not 1 <= self.start <= self.end
+            or self.ref is not None
+            or (self.kind == "page" and not self.start == self.end == page)
+        ):
+            raise HarnessError("INVALID_LOCATION")
 
 
 @dataclass(frozen=True)
@@ -12,16 +56,65 @@ class Source:
     chunk: str
     document: str
     version: str
-    page: int
+    page: int | None
     text: str
     tenant: str
     subjects: frozenset[str]
     classification: str
     cell: str | None = None
+    source_type: str = "pdf"
+    anchors: tuple[Anchor, ...] = ()
+    representation_id: str | None = None
+    content_hash: str | None = None
+    policy_version: str | None = None
+    visibility: str | None = None
+    extraction_method: str = "native"
+    warnings: tuple[str, ...] = ()
+    complete: bool = True
+    active: bool = True
+    expires_at: float | None = None
+    provenance: str | None = None
 
     @property
     def digest(self) -> str:
         return hashlib.sha256(self.text.encode()).hexdigest()
+
+    def citation(self) -> "Citation":
+        # Legacy PDF records have no representation or policy fields.
+        binding = None
+        if (
+            self.anchors
+            or self.representation_id
+            or self.policy_version
+            or self.cell
+            or self.provenance
+            or self.content_hash
+            or self.visibility
+            or self.warnings
+            or self.extraction_method != "native"
+            or not self.complete
+            or self.classification != "public"
+        ):
+            data = asdict(self)
+            data.pop("expires_at")
+            data["subjects"] = sorted(self.subjects)
+            binding = hashlib.sha256(
+                json.dumps(data, sort_keys=True).encode()
+            ).hexdigest()
+        return Citation(
+            self.chunk,
+            self.document,
+            self.version,
+            self.page,
+            self.digest,
+            0,
+            len(self.text),
+            self.cell,
+            self.source_type,
+            self.anchors,
+            self.representation_id,
+            binding,
+        )
 
 
 @dataclass(frozen=True)
@@ -29,11 +122,27 @@ class Citation:
     chunk: str
     document: str
     version: str
-    page: int
+    page: int | None
     digest: str
     start: int
     end: int
     cell: str | None = None
+    source_type: str = "pdf"
+    anchors: tuple[Anchor, ...] = ()
+    representation_id: str | None = None
+    binding: str | None = None
+
+    @classmethod
+    def read(cls, data: dict[str, Any]) -> "Citation":
+        return cls(
+            **{
+                **data,
+                "anchors": tuple(
+                    Anchor(**{**a, "heading_path": tuple(a["heading_path"])})
+                    for a in data.get("anchors", ())
+                ),
+            }
+        )
 
 
 Resolver = Callable[[Identity, str], Source | None]
@@ -47,30 +156,63 @@ def resolve(
         ref.document,
         ref.version,
         ref.cell if ref.cell is not None else "none",
+        ref.representation_id if ref.representation_id is not None else "none",
     ):
         if not re.fullmatch(r"[\w.:-]{1,128}", field):
             raise HarnessError("INVALID_REFERENCE")
         rails.check(field)
-    source = lookup(identity, ref.chunk)
+    try:
+        source = lookup(identity, ref.chunk)
+    except Exception:  # noqa: BLE001 - registry failures always deny access
+        raise HarnessError("SOURCE_UNAVAILABLE") from None
     if (
-        source is None
+        not source
+        or source.active is not True
         or source.tenant != identity.tenant_id
         or not identity.subjects.intersection(source.subjects)
+        or not isinstance(source.classification, str)
+        or not source.classification.strip()
+        or (source.anchors and (source.expires_at is None or not source.content_hash))
+        or (source.source_type == "csv" and not source.cell)
         or (
-            source.chunk,
-            source.document,
-            source.version,
-            source.page,
-            source.digest,
-            source.cell,
+            source.content_hash is not None
+            and not re.fullmatch("sha256:[0-9a-f]{64}", source.content_hash)
         )
-        != (ref.chunk, ref.document, ref.version, ref.page, ref.digest, ref.cell)
-        or type(ref.page) is not int
-        or ref.page < 1
+        or (
+            source.expires_at is not None
+            and not time() < source.expires_at < float("inf")
+        )
+        or source.extraction_method not in ("native", "ocr", "mixed")
+        or source.source_type not in KINDS
+        or (
+            source.source_type == "pdf"
+            and (type(source.page) is not int or source.page < 1)
+        )
+        or (source.source_type != "pdf" and source.page is not None)
+        or (source.source_type != "pdf" and not source.anchors)
+        or (
+            source.anchors
+            and (not source.representation_id or not source.policy_version)
+        )
+        or (
+            source.cell is not None
+            and (
+                not source.anchors
+                or not source.provenance
+                or not re.fullmatch(r"[\w.-]+:r[1-9]\d*:c[1-9]\d*", source.cell)
+            )
+        )
+        or type(ref.page) is not type(source.page)
         or type(ref.start) is not int
         or type(ref.end) is not int
-        or not 0 <= ref.start < ref.end <= len(source.text)
+        or not isinstance(source.text, str)
+        or len(source.text) > 131072
+        or ref != source.citation()
     ):
         raise HarnessError("SOURCE_UNAVAILABLE")
-    rails.check(source.text)
+    if len({a.block_id for a in ref.anchors}) != len(ref.anchors):
+        raise HarnessError("INVALID_LOCATION")
+    for anchor in ref.anchors:
+        anchor.validate(ref.source_type, ref.page, rails)
+    rails.evidence(source.text)
     return source

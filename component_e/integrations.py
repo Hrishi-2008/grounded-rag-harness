@@ -75,9 +75,19 @@ def telemetry() -> Callable[[Observation], None]:
             span.set_attribute("run.id", event.run.run_id)
             span.set_attribute("trace.id", event.run.trace_id)
             span.set_attribute("iteration", event.iteration)
+            if event.evidence:
+                span.set_attribute("evidence.digests", event.evidence)
+            for metric, value in (
+                ("queue.ms", event.queue_ms),
+                ("ttft.ms", event.ttft_ms),
+                ("tpot.ms", event.tpot_ms),
+                ("tokens.per_second", event.tokens_per_second),
+            ):
+                if value is not None:
+                    span.set_attribute(metric, value)
             if event.model:
                 span.set_attribute("model", event.model)
-                span.set_attribute("prompt.version", "claim-v1")
+                span.set_attribute("prompt.version", "claim-v2")
             span.set_attribute("tokens.input", event.usage.inputs)
             span.set_attribute("tokens.output", event.usage.outputs)
             span.set_attribute("usage.calls", event.usage.calls)

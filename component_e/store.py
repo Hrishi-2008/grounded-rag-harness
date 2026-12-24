@@ -138,7 +138,7 @@ class Store:
             if payload["schema_version"] != 2 and payload["answer_segments"]:
                 raise HarnessError("UNAVAILABLE")
             if payload["schema_version"] == 2:
-                refs = tuple(Citation(**item) for item in payload["sources"])
+                refs = tuple(Citation.read(item) for item in payload["sources"])
                 revalidate(identity, refs, self.lookup, self.rails, self.policy)
                 for segment in payload["answer_segments"]:
                     self.rails.check(segment["text"])
@@ -187,11 +187,17 @@ class Store:
                 if row[1] != fingerprint:
                     raise HarnessError("IDEMPOTENCY_CONFLICT")
                 return Context(identity, request, self._history(db, row[0])[-1]), False
-            active = db.execute(
-                """SELECT COUNT(*) FROM runs WHERE tenant=? AND deadline>? AND NOT EXISTS
+            total, active, personal = db.execute(
+                """SELECT COUNT(*),COUNT(CASE WHEN tenant=? THEN 1 END),
+                COUNT(CASE WHEN tenant=? AND user=? THEN 1 END)
+                FROM runs WHERE deadline>? AND NOT EXISTS
                 (SELECT 1 FROM events WHERE events.id=runs.id AND stage='TERMINAL')""",
-                (identity.tenant_id, now),
-            ).fetchone()[0]
+                (identity.tenant_id, identity.tenant_id, identity.user_id, now),
+            ).fetchone()
+            if total >= self.config.global_limit:
+                raise HarnessError("GLOBAL_QUOTA")
+            if personal >= self.config.user_limit:
+                raise HarnessError("USER_QUOTA")
             if active >= self.config.tenant_limit:
                 raise HarnessError("TENANT_QUOTA")
             run = Run(uuid4().hex, uuid4().hex, deadline)

@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from .contracts import Context, Identity
 from .controller import Assessment, Retrieval
 from .grounding import Package, Requirement
-from .sources import Citation, Source
+from .sources import Anchor, Source
 
 
 @dataclass(frozen=True)
@@ -25,7 +25,7 @@ class Scenario:
     def lookup(self, identity: Identity, chunk: str) -> Source | None:
         if chunk != "policy":
             return None
-        return Source(
+        src = Source(
             chunk,
             "leave",
             "v2",
@@ -34,23 +34,25 @@ class Scenario:
             "demo",
             frozenset({"hr" if self.name == "restricted" else "staff"}),
             "public",
-            "B3" if self.name == "table" else None,
+        )
+        if self.name != "table":
+            return src
+        return replace(
+            src,
+            cell="t1:r1:c2",
+            anchors=(Anchor("b1", "page", 3, 3),),
+            representation_id="demo",
+            policy_version="demo",
+            expires_at=4102444800.0,
+            content_hash="sha256:" + "a" * 64,
+            provenance="fixture",
         )
 
     def assess(self, context: Context, hits: Retrieval) -> Assessment:
         src = self.lookup(context.identity, hits.references[0])
         if not src:
             return Assessment("error")
-        ref = Citation(
-            src.chunk,
-            src.document,
-            src.version,
-            src.page,
-            src.digest,
-            0,
-            len(src.text),
-            src.cell,
-        )
+        ref = src.citation()
         if self.name == "stale":
             ref = replace(ref, version="v1")
         if self.name == "citation":
