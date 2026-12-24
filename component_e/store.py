@@ -117,7 +117,7 @@ class Store:
                     raise
 
     def committed(self, identity: Identity, request: Request, run_id: str) -> str:
-        with self._transaction() as db:
+        with closing(sqlite3.connect(self.config.database)) as db:
             row = db.execute(
                 """SELECT body,digest FROM responses JOIN runs USING(id) LEFT JOIN seals USING(id)
                 WHERE id=? AND tenant=? AND user=? AND key=? AND fingerprint=?""",
@@ -129,20 +129,26 @@ class Store:
                     fingerprint_for(identity, request),
                 ),
             ).fetchone()
-            if not row:
-                raise HarnessError("UNAVAILABLE")
-            body = str(row[0])
-            payload = json.loads(body)
-            if row[1] != hashlib.sha256(body.encode()).hexdigest():
-                raise HarnessError("UNAVAILABLE")
-            if payload["schema_version"] != 2 and payload["answer_segments"]:
-                raise HarnessError("UNAVAILABLE")
-            if payload["schema_version"] == 2:
-                refs = tuple(Citation.read(item) for item in payload["sources"])
-                revalidate(identity, refs, self.lookup, self.rails, self.policy)
-                for segment in payload["answer_segments"]:
-                    self.rails.check(segment["text"])
-            return body
+        if not row:
+            raise HarnessError("UNAVAILABLE")
+        body = str(row[0])
+        payload = json.loads(body)
+        if row[1] != hashlib.sha256(body.encode()).hexdigest():
+            raise HarnessError("UNAVAILABLE")
+        if payload["schema_version"] != 2 and payload["answer_segments"]:
+            raise HarnessError("UNAVAILABLE")
+        if payload["schema_version"] == 2:
+            refs = tuple(Citation.read(item) for item in payload["sources"])
+            expiry = revalidate(identity, refs, self.lookup, self.rails, self.policy)
+            for segment in payload["answer_segments"]:
+                (
+                    self.rails.quotation
+                    if segment.get("quotation")
+                    else self.rails.check
+                )(segment["text"])
+            if time.time() >= expiry:
+                raise HarnessError("AUTHORIZATION_EXPIRED")
+        return body
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:
@@ -231,6 +237,22 @@ class Store:
             outcome is not None and not isinstance(outcome, Outcome)
         ):
             raise HarnessError("INVALID_TRANSITION")
+        expiry = float("inf")
+        if (
+            response is not None
+            and type(response) is PublishableResponse
+            and response.envelope.schema_version == 2
+        ):
+            if context is None:
+                raise HarnessError("INVALID_CONTEXT")
+            response.serialize(run, outcome or Outcome.FAILED)
+            expiry = revalidate(
+                context.identity,
+                response.envelope.sources,
+                self.lookup,
+                self.rails,
+                self.policy,
+            )
         with self._transaction() as db:
             history = self._history(db, run.run_id)
             if (
@@ -298,13 +320,8 @@ class Store:
                         ).fetchone()
                     ):
                         raise HarnessError("INVALID_CONTEXT")
-                    revalidate(
-                        context.identity,
-                        response.envelope.sources,
-                        self.lookup,
-                        self.rails,
-                        self.policy,
-                    )
+                    if time.time() >= expiry:
+                        raise HarnessError("AUTHORIZATION_EXPIRED")
                     if context.controls:
                         context.controls.check()
                 db.execute(

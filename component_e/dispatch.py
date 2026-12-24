@@ -13,8 +13,9 @@ T = TypeVar("T")
 _slots = BoundedSemaphore(16)
 
 
-def bounded(fn: Callable[[], T], controls: Controls, limit_ms: int = 5000) -> T:
-    controls.check()
+def bounded(fn: Callable[[], T], controls: Controls | None, limit_ms: int = 5000) -> T:
+    if controls:
+        controls.check()
     if not _slots.acquire(blocking=False):
         raise HarnessError("UPSTREAM_BUSY")
     result: Future[T] = Future()
@@ -27,10 +28,15 @@ def bounded(fn: Callable[[], T], controls: Controls, limit_ms: int = 5000) -> T:
         finally:
             _slots.release()
 
-    end = monotonic() + min(limit_ms, controls.ledger.remaining_ms()) / 1000
+    end = (
+        monotonic()
+        + (min(limit_ms, controls.ledger.remaining_ms()) if controls else limit_ms)
+        / 1000
+    )
     Thread(target=invoke, daemon=True).start()
     while not result.done():
-        controls.check()
+        if controls:
+            controls.check()
         remaining = end - monotonic()
         if remaining <= 0:
             raise HarnessError("STAGE_TIMEOUT")

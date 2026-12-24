@@ -129,6 +129,12 @@ def execute(
             raise HarnessError("SOURCE_UNAVAILABLE")
         for ref in refs:
             source = resolve(identity, ref, store.lookup, store.rails)
+            policy.snapshot(
+                source.policy_version,
+                source.authorization_revision,
+                source.principal,
+                source.expires_at,
+            )
             policy.authorize(purpose, source.classification)
             store.policy.authorize(Purpose.PUBLISH, source.classification)
 
@@ -207,7 +213,13 @@ def execute(
             if store.lookup is None:
                 return finish(Outcome.FAILED)
             items = prepare(
-                package, hits.references, identity, store.lookup, store.rails, policy
+                package,
+                hits.references,
+                identity,
+                store.lookup,
+                store.rails,
+                policy,
+                record,
             )
             supported_count = sum(r.status == "supported" for r in package.requirements)
             if repack and len(items) < supported_count:
@@ -255,13 +267,26 @@ def execute(
                     policy,
                     registry,
                     supported=True,
-                    exact_span=not item.requirement.synthesize and len(item.texts) == 1,
+                    exact_span=bool(item.rendering)
+                    or (not item.requirement.synthesize and len(item.texts) == 1),
                     classification=item.classification,
                     task="synthesis",
                     verification_ms=1000,
                     high_risk=item.requirement.high_risk,
                     classes=item.classes,
                 )
+                if (
+                    decision.method == "abstain"
+                    and registry
+                    and not any(
+                        all(
+                            policy.permits(m.provider, c, m.region, m.retention)
+                            for c in item.classes
+                        )
+                        for m in registry.values()
+                    )
+                ):
+                    record("PROVIDER_DENIED")
                 record("ROUTE_" + decision.method.upper())
                 if decision.method == "extract":
                     claims[key] = extract(item)
@@ -301,7 +326,7 @@ def execute(
                         controls.check()
             move(Stage.VERIFYING, Purpose.VERIFY)
             for item in items:
-                if item.requirement.key in plans:
+                if item.requirement.key in plans or item.requirement.high_risk:
                     refresh(item.requirement.citations, Purpose.VERIFY)
             report = check(package, items, claims, store.rails, judge, escalate)
             if report.defects:
@@ -413,6 +438,16 @@ def execute(
                 exc.code
                 if exc.code
                 in {
+                    "INVALID_LOCATION",
+                    "INVALID_OFFSET",
+                    "STALE_REPRESENTATION",
+                    "AMBIGUOUS_CELL",
+                    "AUTHORIZATION_CHANGED",
+                    "AUTHORIZATION_EXPIRED",
+                    "POLICY_CHANGED",
+                    "UNSAFE_RENDER",
+                    "CLASSIFICATION_DENIED",
+                    "PROVIDER_DENIED",
                     "DENIED",
                     "SOURCE_UNAVAILABLE",
                     "INVALID_REFERENCE",

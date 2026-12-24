@@ -1,3 +1,4 @@
+import hashlib
 import json
 from dataclasses import asdict, dataclass, field, replace
 from uuid import UUID, uuid4
@@ -17,6 +18,7 @@ class Segment:
     claim_id: str
     evidence_id: str
     evidence_ids: tuple[str, ...] = ()
+    quotation: bool = False
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,16 @@ def assemble(run: Run, package: Package, report: Report) -> Envelope:
         ):
             raise HarnessError("INVALID_VERIFICATION")
         segments.append(
-            Segment(f"s{i}", claim.text, f"c{i}", claim.chunks[0], claim.chunks)
+            Segment(
+                f"s{i}",
+                claim.text,
+                f"c{i}",
+                claim.chunks[0],
+                claim.chunks,
+                len(req.citations) == 1
+                and hashlib.sha256(claim.text.encode()).hexdigest()
+                == (req.citations[0].span_digest or req.citations[0].digest),
+            )
         )
         sources.extend(req.citations)
     if any(req.status == "conflicting" for req in package.requirements):
@@ -104,12 +115,22 @@ def revalidate(
     lookup: Resolver | None,
     rails: Rails,
     policy: Policy,
-) -> None:
+) -> float:
+    expiry = float("inf")
     if not lookup or not sources:
         raise HarnessError("SOURCE_UNAVAILABLE")
-    for ref in sources:
+    for ref in dict.fromkeys(sources):
         source = resolve(identity, ref, lookup, rails)
+        policy.snapshot(
+            source.policy_version,
+            source.authorization_revision,
+            source.principal,
+            source.expires_at,
+        )
         policy.authorize(Purpose.PUBLISH, source.classification)
+        if source.expires_at is not None:
+            expiry = min(expiry, source.expires_at)
+    return expiry
 
 
 @dataclass(frozen=True)
@@ -123,7 +144,7 @@ class PublishableResponse:
     ) -> "PublishableResponse":
         envelope = assemble(run, package, report)
         for segment in envelope.answer_segments:
-            rails.check(segment.text)
+            (rails.quotation if segment.quotation else rails.check)(segment.text)
         rails.check(package.revision)
         response = cls(envelope)
         object.__setattr__(response, "_approved", envelope)
@@ -137,7 +158,11 @@ class PublishableResponse:
                 or self.envelope.status != status
             ):
                 raise HarnessError("OUTPUT_REJECTED")
-            return json.dumps(asdict(self.envelope), sort_keys=True)
+            return (
+                json.dumps(asdict(self.envelope), sort_keys=True)
+                .replace("<", "\\u003c")
+                .replace(">", "\\u003e")
+            )
         expected = build(run, status)
         if UUID(self.envelope.receipt_id).hex != self.envelope.receipt_id:
             raise HarnessError("INVALID_RECEIPT")
@@ -145,4 +170,8 @@ class PublishableResponse:
             raise HarnessError("OUTPUT_REJECTED")
         for segment in self.envelope.answer_segments:
             DEFAULT_RAILS.check(segment.text)
-        return json.dumps(asdict(self.envelope), sort_keys=True)
+        return (
+            json.dumps(asdict(self.envelope), sort_keys=True)
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+        )
