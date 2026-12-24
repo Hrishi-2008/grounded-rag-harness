@@ -245,7 +245,7 @@ class Store:
         ):
             if context is None:
                 raise HarnessError("INVALID_CONTEXT")
-            response.serialize(run, outcome or Outcome.FAILED)
+            verified_body = response.serialize(run, outcome or Outcome.FAILED)
             expiry = revalidate(
                 context.identity,
                 response.envelope.sources,
@@ -305,7 +305,11 @@ class Store:
                     and outcome in (Outcome.VERIFIED, Outcome.PARTIAL)
                 ):
                     raise HarnessError("FIXTURE_DISABLED")
-                body = response.serialize(run, outcome)
+                body = (
+                    verified_body
+                    if response.envelope.schema_version == 2
+                    else response.serialize(run, outcome)
+                )
                 if response.envelope.schema_version == 2:
                     if (
                         context is None

@@ -10,9 +10,9 @@ from uuid import uuid4
 
 from .budget import Purpose
 from .contracts import HarnessError, Identity
-from .controls import Policy
+from .controls import Controls, Policy
 from .rails import Rails
-from .sources import Citation, Resolver, resolve
+from .sources import Citation, Resolver, batch, resolve
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,8 @@ class Report:
         return self._package is package
 
 
+Relevance = Callable[[str, Requirement, tuple[str, ...], str], bool]
+
 Judge = Callable[
     [tuple[str, ...], str], Literal["entailed", "neutral", "contradiction", "unknown"]
 ]
@@ -76,6 +78,7 @@ def prepare(
     rails: Rails,
     policy: Policy,
     reason: Callable[[str], None] | None = None,
+    controls: Controls | None = None,
 ) -> tuple[Premise, ...]:
     if (
         not package.requirements
@@ -112,10 +115,11 @@ def prepare(
         texts = []
         classes = set()
         sources = []
+        if any(ref.chunk not in hits for ref in req.citations):
+            raise HarnessError("UNRETRIEVED_SOURCE")
+        rows = batch(identity, req.citations, lookup, controls)
         for ref in req.citations:
-            if ref.chunk not in hits:
-                raise HarnessError("UNRETRIEVED_SOURCE")
-            source = resolve(identity, ref, lookup, rails)
+            source = resolve(identity, ref, lookup, rails, controls, rows)
             policy.snapshot(
                 source.policy_version,
                 source.authorization_revision,
@@ -145,18 +149,15 @@ def prepare(
                 and req.descriptive_ocr is True
                 and not req.high_risk
                 and not sources[0].cell
-                and re.fullmatch(
-                    r"(?i)(?:the )?[\w ]+ (?:is (?:red|blue|green|yellow|white|black|grey)|has (?:a |an )?(?:garden|courtyard|lobby))\.?",
-                    texts[0],
-                )
                 and not re.search(
-                    r"(?i)\d|salary|eligible|policy|legal|deadline|financial|payment|rate|amount|tax|must|shall",
+                    r"(?i)\d|[%₹$€£]|salary|eligib|policy|legal|deadline|financ|payment|rate|amount|tax|must|shall|entitl|penalty|contract|benefit|liabil|obligat|(?:one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million)\b",
                     texts[0],
                 )
+                and len(texts[0]) <= 512
             ):
                 rendering = "Uncertain OCR reading: " + texts[0]
             elif (
-                len(set(texts)) == 1
+                len({" ".join(t.split()) for t in texts}) == 1
                 and all(s.origin and s.content_hash for s in sources)
                 and any(
                     s.extraction_method == "native"
@@ -258,7 +259,7 @@ def defect(
     escalate: Judge | None,
 ) -> str | None:
     if item.rendering:
-        if claim.text != item.rendering:
+        if claim.text != item.rendering and item.texts != (claim.text,):
             return "PROTECTED_CONTEXT"
         rails.check(claim.text)
     elif item.texts == (claim.text,):
@@ -270,7 +271,11 @@ def defect(
     ):
         return "CITATION"
     if len(claim.text) > 1024 or re.search(
-        r"[.!?।]\s+\S|[;\n]|\b(?:and|but|or)\b", claim.text, re.IGNORECASE
+        r"[.!?।]\s+\S|[;\n]|\b(?:and|but|or)\b",
+        " ".join(claim.text.splitlines())
+        if item.texts == (claim.text,)
+        else claim.text,
+        re.IGNORECASE,
     ):
         return "ATOMICITY"
     if any(
@@ -280,6 +285,8 @@ def defect(
         for term in item.requirement.required_terms
     ):
         return "SCOPE"
+    if item.rendering and claim.text != item.rendering:
+        return "PROTECTED_CONTEXT"
     if item.rendering and not item.requirement.high_risk:
         return None
     if item.texts != (claim.text,) and (
@@ -316,6 +323,8 @@ def check(
     rails: Rails,
     judge: Judge | None = None,
     escalate: Judge | None = None,
+    question: str = "",
+    relevant: Relevance | None = None,
 ) -> Report:
     if len({i.requirement.key for i in items}) != len(items):
         raise HarnessError("DUPLICATE_CLAIM")
@@ -340,6 +349,12 @@ def check(
             defects.append((key, "MISSING"))
             continue
         reason = defect(item, claim, rails, judge, escalate)
+        if (
+            not reason
+            and relevant is not None
+            and relevant(question, item.requirement, item.texts, claim.text) is not True
+        ):
+            reason = "IRRELEVANT"
         if reason:
             defects.append((key, reason))
         else:

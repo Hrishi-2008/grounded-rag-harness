@@ -12,14 +12,24 @@ from .contracts import Context, HarnessError, Identity, Outcome, Request, Run, S
 from .controls import Controls, Policy
 from .dispatch import bounded
 from .gateway import Gateway, InferenceRequest
-from .grounding import Claim, Judge, Package, check, extract, parse, prepare, prompt
+from .grounding import (
+    Claim,
+    Judge,
+    Package,
+    Relevance,
+    check,
+    extract,
+    parse,
+    prepare,
+    prompt,
+)
 from .publication import (
     PublishableResponse,
     revalidate,
 )
 from .rails import DEFAULT_RAILS, Rails
 from .routing import Decision, choose
-from .sources import Citation, resolve
+from .sources import Citation, batch, resolve
 from .store import Store
 from .telemetry import Observation, Sink, emit, log_event
 
@@ -83,7 +93,19 @@ def execute(
     repack: Callable[[Context, Retrieval, Package, int], Package] | None = None,
     judge: Judge | None = None,
     escalate: Judge | None = None,
+    relevant: Relevance | None = None,
 ) -> Run:
+    if policy.require_snapshot:
+        from .assessment import MappedAssessor
+
+        if not isinstance(d, MappedAssessor) or not relevant or not judge or repack:
+            raise HarnessError("MISSING_EVIDENCE_MAP")
+    if (store.policy.require_snapshot or policy.require_snapshot) and (
+        store.policy != policy
+        or store.rails is not rails
+        or (gateway is not None and gateway.policy != policy)
+    ):
+        raise HarnessError("POLICY_MISMATCH")
     try:
         context, created = store.admit(identity, request)
     except sqlite3.Error:
@@ -127,8 +149,9 @@ def execute(
     def refresh(refs: tuple[Citation, ...], purpose: Purpose) -> None:
         if store.lookup is None:
             raise HarnessError("SOURCE_UNAVAILABLE")
+        rows = batch(identity, refs, store.lookup, controls)
         for ref in refs:
-            source = resolve(identity, ref, store.lookup, store.rails)
+            source = resolve(identity, ref, store.lookup, store.rails, controls, rows)
             policy.snapshot(
                 source.policy_version,
                 source.authorization_revision,
@@ -220,6 +243,7 @@ def execute(
                 store.rails,
                 policy,
                 record,
+                controls,
             )
             supported_count = sum(r.status == "supported" for r in package.requirements)
             if repack and len(items) < supported_count:
@@ -240,6 +264,7 @@ def execute(
                     store.lookup,
                     store.rails,
                     policy,
+                    controls=controls,
                 )
             if len(items) < supported_count:
                 record("EVIDENCE_WITHHELD")
@@ -328,7 +353,16 @@ def execute(
             for item in items:
                 if item.requirement.key in plans or item.requirement.high_risk:
                     refresh(item.requirement.citations, Purpose.VERIFY)
-            report = check(package, items, claims, store.rails, judge, escalate)
+            report = check(
+                package,
+                items,
+                claims,
+                store.rails,
+                judge,
+                escalate,
+                request.query,
+                relevant,
+            )
             if report.defects:
                 for _, reason in report.defects:
                     record("VERIFY_" + reason)
@@ -337,6 +371,7 @@ def execute(
                     for k, reason in report.defects
                     if reason
                     not in (
+                        "IRRELEVANT",
                         "CONFLICT",
                         "DEPENDENCY",
                         "PROTECTED_CONTEXT",
@@ -405,7 +440,16 @@ def execute(
                     for item in items:
                         if item.requirement.key in fixes:
                             refresh(item.requirement.citations, Purpose.VERIFY)
-                    report = check(package, items, claims, store.rails, judge, escalate)
+                    report = check(
+                        package,
+                        items,
+                        claims,
+                        store.rails,
+                        judge,
+                        escalate,
+                        request.query,
+                        relevant,
+                    )
                     record(
                         "REPAIR_ACCEPTED"
                         if any(c.key in fixes for c in report.approved)

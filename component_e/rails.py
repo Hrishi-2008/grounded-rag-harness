@@ -73,14 +73,14 @@ class Rails:
             if (
                 contextual
                 and re.fullmatch(r"[6-9]\d{9}", match[0])
-                and re.search(
-                    r"(?i)\b(?:invoice|order|reference|sku|batch)\s*(?:id|number)?[: #]*$",
-                    view[max(0, match.start() - 32) : match.start()],
+                and re.fullmatch(
+                    r"(?i)\s*(?:invoice|order|reference|sku|batch)\s*(?:id|number)?[: #]*\d{10}\.?\s*",
+                    view,
                 )
             ):
                 continue
             raise HarnessError("PRIVATE_EVIDENCE")
-        if self.extra_pii and self.extra_pii(view):
+        if self.extra_pii and self.extra_pii(view) is not False:
             raise HarnessError("PRIVATE_EVIDENCE")
 
     def quotation(self, text: str) -> None:
@@ -94,11 +94,13 @@ class Rails:
         ):
             raise HarnessError("UNSAFE_RENDER")
         if len(text) > 1024 or any(
-            unicodedata.category(c) in {"Cf", "Cc"} for c in view
+            unicodedata.category(c) in {"Cf", "Cc"} and c not in "\n\r\t" for c in view
         ):
             raise HarnessError("UNSAFE_RENDER")
         # Only numeric comparisons and inert HTTPS references in plain text.
-        view = re.sub(r"[<>]=?\s*(?=[₹$€+-]?\d)", " ", view)
+        view = re.sub(
+            r"(?<=\w)\s+[<>]=?\s+(?=[₹$€+-]?[\w(])|[<>]=?\s*(?=[₹$€+-]?\d)", " ", view
+        )
         view = re.sub(
             r"(?i)\bhttps://[a-z0-9.-]+(?:/[\w./-]*)?(?=\s|[.,]?$)", " URL ", view
         )

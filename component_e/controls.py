@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from threading import Event
+from time import time
 
 from .budget import Ledger, Purpose, Usage
 from .contracts import HarnessError, Identity
@@ -44,7 +45,14 @@ class Policy:
         if self.revision is not None and self.revision != policy_version:
             raise HarnessError("POLICY_CHANGED")
         if self.require_snapshot and not (
-            self.revision and revision and principal and expires
+            self.revision
+            and self.revision.strip()
+            and revision
+            and revision.strip()
+            and principal
+            and principal.strip()
+            and expires
+            and time() < expires < float("inf")
         ):
             raise HarnessError("AUTHORIZATION_CHANGED")
 
@@ -58,7 +66,11 @@ class Policy:
             provider in self.providers
             and classification in self.classifications
             and (
-                (classification == "public" and not self.processing)
+                (
+                    classification == "public"
+                    and not self.processing
+                    and not self.require_snapshot
+                )
                 or (
                     bool(region and retention)
                     and (provider, classification, region, retention) in self.processing

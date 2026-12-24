@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from .contracts import HarnessError
 from .sources import Anchor, Source
@@ -39,33 +39,105 @@ class Grant:
         )
 
 
-def _row(table: dict[str, Any], row: int, column: int, block: dict[str, Any]) -> str:
+@dataclass(frozen=True)
+class TableSchema:
+    """Trusted one-based columns. Every remaining field is preserved as context."""
+
+    identity: int
+    kind: Literal["text", "number", "quantity", "currency", "percent"] = "text"
+    unit: str = ""
+
+
+def _row(
+    table: dict[str, Any],
+    row: int,
+    column: int,
+    block: dict[str, Any],
+    schema: TableSchema | None,
+) -> tuple[str, str]:
     headers, rows = table["headers"], table["rows"]
     if (
         type(row) is not int
         or type(column) is not int
         or not 1 <= row <= len(rows)
-        or not 2 <= column <= len(headers)
+        or not 1 <= column <= len(headers)
         or table.get("merged_cells")
+        or table.get("merged")
         or table.get("incomplete")
         or len({h.strip().casefold() for h in headers}) != len(headers)
+        or any(not h.strip() for h in headers)
         or any(len(r) != len(headers) for r in rows)
     ):
         raise HarnessError("INVALID_CELL")
     values = rows[row - 1]
-    if (
-        not values[0].strip()
-        or not values[column - 1].strip()
-        or sum(r[0].strip().casefold() == values[0].strip().casefold() for r in rows)
-        != 1
-        or any(not h.strip() for h in headers)
-        or any(any(c in v for c in "|\r\n") for v in [*headers, *values])
+
+    def unique(i: int) -> bool:
+        labels = {r[i].strip().casefold() for r in rows}
+        return "" not in labels and len(labels) == len(rows)
+
+    if schema:
+        if (
+            type(schema.identity) is not int
+            or not 1 <= schema.identity <= len(headers)
+            or schema.identity == column
+            or not unique(schema.identity - 1)
+        ):
+            raise HarnessError("AMBIGUOUS_CELL")
+        key = schema.identity - 1
+    else:
+        candidates = [
+            i
+            for i in range(len(headers))
+            if i != column - 1
+            and unique(i)
+            and all(re.match(r"[^\W\d_]", r[i].strip()) for r in rows)
+        ]
+        if len(candidates) != 1:
+            raise HarnessError("AMBIGUOUS_CELL")
+        key = candidates[0]
+    value = values[column - 1]
+    if not value.strip() or any(
+        any(c in v for c in "|\r\n") for v in [*headers, *values]
+    ):
+        raise HarnessError("INVALID_CELL")
+    if schema:
+        number = r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
+        unit = re.escape(schema.unit)
+        patterns = {
+            "text": r".+",
+            "number": number,
+            "percent": number + r"\s*%",
+            "quantity": number + r"\s*" + unit,
+            "currency": unit + r"\s*" + number,
+        }
+        if (
+            schema.kind not in patterns
+            or (schema.kind in ("currency", "quantity") and not schema.unit.strip())
+            or not re.fullmatch(patterns[schema.kind], value)
+        ):
+            raise HarnessError("INVALID_VALUE")
+    pairs = list(zip(headers, values, strict=True))
+    text = " | ".join(f"{h}: {v}" for h, v in pairs if v)
+    if block["text"].split("\n").count(text) != 1:
+        raise HarnessError("WRONG_TABLE_BLOCK")
+    context = [
+        f"{h}: {v}"
+        for i, (h, v) in enumerate(pairs)
+        if i not in (key, column - 1) and v
+    ]
+    notes = table.get("footnotes", [])
+    if not isinstance(notes, list) or not all(
+        isinstance(n, str) and n.strip() for n in notes
     ):
         raise HarnessError("AMBIGUOUS_CELL")
-    text = " | ".join(f"{h}: {v}" for h, v in zip(headers, values, strict=True) if v)
-    if text not in block["text"].split("\n"):
-        raise HarnessError("WRONG_TABLE_BLOCK")
-    return text
+    if table.get("caption"):
+        context.append(table["caption"])
+    context.extend(notes)
+    suffix = " (" + ", ".join(context) + ")" if context else ""
+    return (
+        text,
+        f"For {headers[key]} {values[key]}, {headers[column - 1]} is {value}{suffix}.",
+    )
 
 
 def from_document(
@@ -75,6 +147,7 @@ def from_document(
     block_ids: tuple[str, ...],
     *,
     cell: tuple[int, int] | None = None,
+    schema: TableSchema | None = None,
     chunk_hash: str | None = None,
     approved_spans: tuple[tuple[int, int], ...] = (),
     protected_hash: str | None = None,
@@ -131,27 +204,9 @@ def from_document(
         ):
             raise HarnessError("WRONG_TABLE")
         table = tables[0]
-        text = _row(table, *cell, blocks[0])
-        headers = table["headers"]
-        values = table["rows"][cell[0] - 1]
-        attr = headers[cell[1] - 1]
-        value = values[cell[1] - 1]
-        if (
-            table.get("footnotes")
-            or table.get("caption")
-            or table.get("merged")
-            or any("MERGED" in w["code"] for w in doc.get("warnings", []))
-        ):
+        if any("MERGED" in w["code"] for w in doc.get("warnings", [])):
             raise HarnessError("AMBIGUOUS_CELL")
-        if (
-            headers[0].casefold() == "employee type"
-            and attr.casefold() in ("sick leave", "annual leave")
-            and all(h.casefold() in {"annual leave", "sick leave"} for h in headers[1:])
-            and re.fullmatch(r"\d+(?:\.\d+)? days?", value)
-        ):
-            answer = f"{values[0]} employees receive {value} of {attr.lower()}."
-        elif len(headers) == 2:
-            answer = f"For {headers[0]} {values[0]}, {attr} is {value}."
+        text, answer = _row(table, *cell, blocks[0], schema)
         cell_id = f"{table['table_id']}:r{cell[0]}:c{cell[1]}"
     provenance = hashlib.sha256(
         json.dumps(
