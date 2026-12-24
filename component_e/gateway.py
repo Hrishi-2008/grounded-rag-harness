@@ -1,6 +1,8 @@
 import asyncio
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
+from threading import BoundedSemaphore, Lock
 from time import monotonic
 from typing import Protocol
 
@@ -18,6 +20,8 @@ class InferenceRequest:
     purpose: Purpose
     estimate: Usage
     reserve_ms: int = 0
+    evidence_prompt: bool = False
+    classes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -52,6 +56,8 @@ class Model:
     method: str = "generate"
     tasks: frozenset[str] = frozenset({"synthesis"})
     high_risk: bool = False
+    region: str = ""
+    retention: str = ""
 
 
 class Gateway:
@@ -66,7 +72,8 @@ class Gateway:
             raise HarnessError("INVALID_CONCURRENCY")
         self.models = dict(models)
         self.policy = policy
-        self.slots = asyncio.Semaphore(concurrency)
+        self.slots = BoundedSemaphore(concurrency)
+        self._rate_lock = Lock()
         self.sink = sink
         self._starts: dict[str, deque[float]] = {}
 
@@ -84,9 +91,13 @@ class Gateway:
         key: str,
         request: InferenceRequest,
         route: tuple[str, ...],
+        refresh: Callable[[], None] | None = None,
     ) -> Generation:
         require_text(key, request.prompt)
-        DEFAULT_RAILS.check(request.prompt)
+        if request.evidence_prompt:
+            DEFAULT_RAILS.evidence(request.prompt)
+        else:
+            DEFAULT_RAILS.check(request.prompt)
         if (
             type(request.reserve_ms) is not int
             or request.reserve_ms < 0
@@ -105,6 +116,11 @@ class Gateway:
             self.policy.authorize(
                 request.purpose, request.classification, model.provider
             )
+            if not all(
+                self.policy.permits(model.provider, c, model.region, model.retention)
+                for c in (request.classification, *request.classes)
+            ):
+                raise ProviderError("DENIED")
             op = f"inference:{key}:{index}"
             usable = ledger.remaining_ms() - request.reserve_ms
             if usable <= 0:
@@ -115,15 +131,33 @@ class Gateway:
             reason = "CANCELLED"
             try:
                 async with asyncio.timeout(min(model.timeout_ms, usable) / 1000):
-                    async with self.slots:
+                    # execute() may use a different event loop in each worker.
+                    if not self.slots.acquire(blocking=False):
+                        reason = "LOCAL_BUSY"
+                        continue
+                    try:
                         queued = (monotonic() - started) * 1000
                         controls.check()
-                        if not self._allow(name, model):
-                            reason = "LOCAL_RATE_LIMIT"
-                            continue
-                        if not ledger.reserve(op, request.purpose, request.estimate):
-                            raise ProviderError("DUPLICATE_OPERATION")
-                        self._starts[name].append(monotonic())
+                        if request.evidence_prompt:
+                            if refresh is None:
+                                raise ProviderError("MISSING_AUTHORIZATION")
+                            refresh()
+                            controls.check()
+                            if ledger.remaining_ms() <= request.reserve_ms:
+                                raise ProviderError("DEADLINE_RESERVE")
+                        with self._rate_lock:
+                            if not self._allow(name, model):
+                                reason = "LOCAL_RATE_LIMIT"
+                                continue
+                            if not ledger.reserve(
+                                op, request.purpose, request.estimate
+                            ):
+                                raise ProviderError("DUPLICATE_OPERATION")
+                            self._starts[name].append(monotonic())
+                        usable = ledger.remaining_ms() - request.reserve_ms
+                        if usable <= 0:
+                            ledger.commit(op, Usage())
+                            raise ProviderError("DEADLINE_RESERVE")
                         try:
                             task = asyncio.ensure_future(
                                 model.adapter.generate(
@@ -159,6 +193,8 @@ class Gateway:
                         DEFAULT_RAILS.check(result.text)
                         reason = "COMPLETED"
                         return result
+                    finally:
+                        self.slots.release()
             except HarnessError as exc:
                 reason = "CANCELLED" if exc.code == "CANCELLED" else "REJECTED"
                 raise

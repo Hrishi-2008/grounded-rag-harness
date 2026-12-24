@@ -41,6 +41,36 @@ def run(root: Path) -> None:
         )
         if i < 50:
             rows.append((premise, f"Branch {i} opens on Fridays.", False))
+    # Held out from threshold selection. Each tuple is source, changed claim.
+    mutations = [
+        ("Full-time staff may claim ₹500.", "Full-time staff must claim ₹500."),
+        ("Travel claims close after 14 days.", "Travel claims close before 14 days."),
+        ("Reimbursement is capped at 80%.", "Reimbursement is capped at 90%."),
+        ("Only residents are eligible.", "Residents are eligible."),
+        ("Applications open on June 1.", "Applications open on July 1."),
+        ("Contractors cannot vote.", "Contractors can vote."),
+        ("A refund requires 3 weeks.", "A refund requires 3 days."),
+        ("The limit is USD 500.", "The limit is INR 500."),
+        ("Leave starts after probation.", "Leave starts immediately."),
+        ("Approval is required unless exempt.", "Approval is required."),
+        ("Coverage ends on 2027-04-01.", "Coverage ends on 2027-01-04."),
+        ("Minimum service is 6 months.", "Maximum service is 6 months."),
+        ("Employees receive 12 days.", "Employees receive 21 days."),
+        (
+            "The invoice is payable within 30 days.",
+            "The invoice is payable after 30 days.",
+        ),
+        ("No exceptions apply.", "Exceptions apply."),
+    ]
+    for premise, changed in mutations:
+        rows.extend(
+            [
+                (premise, premise, True),
+                (premise, changed, False),
+                (premise, "All " + premise, False),
+                (premise, premise.rstrip(".") + " for 2 years.", False),
+            ]
+        )
     times = []
     false_accept = false_refusal = raw = 0
     for p, c, label in rows:
@@ -73,12 +103,13 @@ def run(root: Path) -> None:
         {
             "threshold": threshold,
             "n": len(rows),
+            "supported": sum(label for _, _, label in rows),
             "raw_false_accept": raw,
             "false_accept": false_accept,
             "false_refusal": false_refusal,
             "blocked": blocked,
             "median_ms": median(times),
-            "p95_ms": sorted(times)[427],
+            "p95_ms": sorted(times)[int(0.95 * len(times))],
         }
     )
 

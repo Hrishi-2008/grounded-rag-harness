@@ -22,9 +22,14 @@ class Config:
     database: Path
     timeout_ms: int = 30000
     tenant_limit: int = 64
+    global_limit: int = 512
+    user_limit: int = 64
 
     def __post_init__(self) -> None:
-        if type(self.tenant_limit) is not int or self.tenant_limit < 1:
+        if any(
+            type(n) is not int or n < 1
+            for n in (self.tenant_limit, self.global_limit, self.user_limit)
+        ):
             raise HarnessError("INVALID_QUOTA")
         if type(self.timeout_ms) is not int or not 0 < self.timeout_ms <= 2**62:
             raise HarnessError("INVALID_TIMEOUT")
@@ -50,6 +55,8 @@ class Request:
 
     def __post_init__(self) -> None:
         require_text(self.key, self.query)
+        if len(self.key) > 256 or len(self.query) > 16384:
+            raise HarnessError("REQUEST_TOO_LARGE")
         if self.expires_ms is not None and type(self.expires_ms) is not int:
             raise HarnessError("INVALID_EXPIRY")
 

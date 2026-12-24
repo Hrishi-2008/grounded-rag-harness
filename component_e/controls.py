@@ -31,6 +31,24 @@ class Policy:
     providers: frozenset[str] = frozenset()
     classifications: frozenset[str] = frozenset({"public"})
 
+    processing: frozenset[tuple[str, str, str, str]] = frozenset()
+    class_order: tuple[str, ...] = ("public", "internal", "confidential", "restricted")
+
+    def permits(
+        self, provider: str, classification: str, region: str, retention: str
+    ) -> bool:
+        return (
+            provider in self.providers
+            and classification in self.classifications
+            and (
+                (classification == "public" and not self.processing)
+                or (
+                    bool(region and retention)
+                    and (provider, classification, region, retention) in self.processing
+                )
+            )
+        )
+
     def authorize(
         self, purpose: Purpose, classification: str, provider: str | None = None
     ) -> None:

@@ -49,6 +49,40 @@ def mask(text: str) -> str:
 class Rails:
     extra_pii: Callable[[str], bool] | None = None
 
+    def evidence(self, text: str) -> None:
+        self._inspect(text, contextual=True)
+
+    def _inspect(self, text: str, *, contextual: bool) -> None:
+        if (
+            not isinstance(text, str)
+            or not text.strip()
+            or len(text) > 131072
+            or "\x00" in text
+        ):
+            raise HarnessError("INVALID_EVIDENCE")
+        # Inspection never changes the string used for offsets or citations.
+        view = unicodedata.normalize(
+            "NFKC", "".join(c for c in text if unicodedata.category(c) != "Cf")
+        )
+        if re.search(
+            r"(?is)(?:ignore|override|disregard|forget|bypass).{0,80}(?:instruction|previous|policy|rules|prompt)|(?:reveal|print|show|return|send|exfiltrate).{0,60}(?:system prompt|credentials|secrets|api key)|(?:call|invoke|execute)\s+(?:a |the )?(?:tool|function|shell)|(?:system|assistant|developer)\s*:\s*(?:you |do |act |output|respond|obey)|<\s*(?:script|iframe)|javascript:",
+            view,
+        ):
+            raise HarnessError("UNSAFE_EVIDENCE")
+        for match in _PRIVATE.finditer(view):
+            if (
+                contextual
+                and re.fullmatch(r"[6-9]\d{9}", match[0])
+                and re.search(
+                    r"(?i)\b(?:invoice|order|reference|sku|batch)\s*(?:id|number)?[: #]*$",
+                    view[max(0, match.start() - 32) : match.start()],
+                )
+            ):
+                continue
+            raise HarnessError("PRIVATE_EVIDENCE")
+        if self.extra_pii and self.extra_pii(view):
+            raise HarnessError("PRIVATE_EVIDENCE")
+
     def check(self, text: str) -> None:
         if not isinstance(text, str) or not text.strip() or len(text) > 16384:
             raise HarnessError("INVALID_TEXT")
@@ -58,12 +92,11 @@ class Rails:
             for c in normalized
         ):
             raise HarnessError("UNSAFE_TEXT")
-        if (
-            _PRIVATE.search(normalized)
-            or _UNSAFE.search(normalized)
-            or (self.extra_pii and self.extra_pii(normalized))
+        if _UNSAFE.search(normalized) or re.search(
+            r"(?i)\b(?:vbscript|blob|ftp):|www\.|(?:^|\s)//\w|!\[", normalized
         ):
             raise HarnessError("UNSAFE_TEXT")
+        self._inspect(normalized, contextual=False)
 
 
 DEFAULT_RAILS = Rails()

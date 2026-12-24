@@ -25,6 +25,7 @@ def choose(
     task: str,
     verification_ms: int,
     high_risk: bool = False,
+    classes: tuple[str, ...] = (),
 ) -> Decision:
     controls.check()
     policy.authorize(Purpose.GENERATE, classification)
@@ -40,7 +41,10 @@ def choose(
             for name, model in registry.items()
             if model.method == method
             and task in model.tasks
-            and model.provider in policy.providers
+            and all(
+                policy.permits(model.provider, c, model.region, model.retention)
+                for c in (classification, *classes)
+            )
             and (not high_risk or model.high_risk)
             and model.timeout_ms > 0
             and model.requests_per_minute > 0
