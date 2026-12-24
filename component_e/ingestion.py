@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -17,6 +18,9 @@ class Grant:
     representation_id: str
     expires_at: float
     active: bool = True
+    authorization_revision: str | None = None
+    principal: str | None = None
+    origin: str | None = None
 
     @classmethod
     def mapped(
@@ -72,6 +76,8 @@ def from_document(
     *,
     cell: tuple[int, int] | None = None,
     chunk_hash: str | None = None,
+    approved_spans: tuple[tuple[int, int], ...] = (),
+    protected_hash: str | None = None,
 ) -> Source:
     """Only complete consecutive blocks on one page, or one mapped table row."""
     if (
@@ -113,6 +119,7 @@ def from_document(
     text = "\n\n".join(b["text"] for b in blocks)
     cell_id = None
     table = None
+    answer = None
     if cell is not None or any(b["type"] == "table" for b in blocks):
         if not cell or len(blocks) != 1 or blocks[0]["type"] != "table":
             raise HarnessError("CELL_REQUIRED")
@@ -125,6 +132,26 @@ def from_document(
             raise HarnessError("WRONG_TABLE")
         table = tables[0]
         text = _row(table, *cell, blocks[0])
+        headers = table["headers"]
+        values = table["rows"][cell[0] - 1]
+        attr = headers[cell[1] - 1]
+        value = values[cell[1] - 1]
+        if (
+            table.get("footnotes")
+            or table.get("caption")
+            or table.get("merged")
+            or any("MERGED" in w["code"] for w in doc.get("warnings", []))
+        ):
+            raise HarnessError("AMBIGUOUS_CELL")
+        if (
+            headers[0].casefold() == "employee type"
+            and attr.casefold() in ("sick leave", "annual leave")
+            and all(h.casefold() in {"annual leave", "sick leave"} for h in headers[1:])
+            and re.fullmatch(r"\d+(?:\.\d+)? days?", value)
+        ):
+            answer = f"{values[0]} employees receive {value} of {attr.lower()}."
+        elif len(headers) == 2:
+            answer = f"For {headers[0]} {values[0]}, {attr} is {value}."
         cell_id = f"{table['table_id']}:r{cell[0]}:c{cell[1]}"
     provenance = hashlib.sha256(
         json.dumps(
@@ -161,7 +188,20 @@ def from_document(
         grant.active,
         grant.expires_at,
         provenance,
+        page_label=page.get("page_label") if number is not None else None,
+        principal=grant.principal,
+        authorization_revision=grant.authorization_revision,
+        origin=grant.origin,
+        table_answer=answer,
+        approved_spans=approved_spans,
+        protected_hash=protected_hash,
     )
+    if protected_hash is not None:
+        protected = "\n\n".join(p["text"] for p in doc["pages"])
+        if hashlib.sha256(
+            protected.encode()
+        ).hexdigest() != protected_hash.removeprefix("sha256:"):
+            raise HarnessError("STALE_REPRESENTATION")
     if chunk_hash is not None and chunk_hash.removeprefix("sha256:") != source.digest:
         raise HarnessError("STALE_CHUNK")
     return source

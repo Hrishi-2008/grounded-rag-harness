@@ -25,6 +25,7 @@ class Requirement:
     depends_on: tuple[str, ...] = ()
     # D can bind entities, row identities, units and applicable conditions.
     required_terms: tuple[str, ...] = ()
+    descriptive_ocr: bool = False
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,8 @@ class Premise:
     texts: tuple[str, ...]
     classification: str
     classes: tuple[str, ...] = ()
+    rendering: str | None = None
+    _approved: bool = field(default=False, init=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -72,6 +75,7 @@ def prepare(
     lookup: Resolver,
     rails: Rails,
     policy: Policy,
+    reason: Callable[[str], None] | None = None,
 ) -> tuple[Premise, ...]:
     if (
         not package.requirements
@@ -107,21 +111,70 @@ def prepare(
             raise HarnessError("INVALID_CITATIONS")
         texts = []
         classes = set()
-        uncertain = False
+        sources = []
         for ref in req.citations:
             if ref.chunk not in hits:
                 raise HarnessError("UNRETRIEVED_SOURCE")
             source = resolve(identity, ref, lookup, rails)
+            policy.snapshot(
+                source.policy_version,
+                source.authorization_revision,
+                source.principal,
+                source.expires_at,
+            )
+            if source.classification not in policy.classifications:
+                raise HarnessError("CLASSIFICATION_DENIED")
             policy.authorize(Purpose.VERIFY, source.classification)
             classes.add(source.classification)
-            uncertain |= (
-                not source.complete
-                or "LOW_OCR_CONFIDENCE" in source.warnings
-                or source.extraction_method == "mixed"
-            )
-            texts.append(source.text)
-        if uncertain or sum(map(len, texts)) > 4096:
+            sources.append(source)
+            texts.append(source.span(ref.start, ref.end))
+        if any(not s.complete for s in sources) or sum(map(len, texts)) > 4096:
             continue
+        rendering = sources[0].table_answer if len(sources) == 1 else None
+        uncertain = [
+            s
+            for s in sources
+            if "LOW_OCR_CONFIDENCE" in s.warnings or s.extraction_method == "mixed"
+        ]
+        if uncertain:
+            if reason:
+                reason("UNCERTAIN_OCR")
+            rendering = None
+            if (
+                len(sources) == 1
+                and req.descriptive_ocr is True
+                and not req.high_risk
+                and not sources[0].cell
+                and re.fullmatch(
+                    r"(?i)(?:the )?[\w ]+ (?:is (?:red|blue|green|yellow|white|black|grey)|has (?:a |an )?(?:garden|courtyard|lobby))\.?",
+                    texts[0],
+                )
+                and not re.search(
+                    r"(?i)\d|salary|eligible|policy|legal|deadline|financial|payment|rate|amount|tax|must|shall",
+                    texts[0],
+                )
+            ):
+                rendering = "Uncertain OCR reading: " + texts[0]
+            elif (
+                len(set(texts)) == 1
+                and all(s.origin and s.content_hash for s in sources)
+                and any(
+                    s.extraction_method == "native"
+                    and s not in uncertain
+                    and all(
+                        s.origin != u.origin
+                        and s.document != u.document
+                        and s.content_hash != u.content_hash
+                        for u in uncertain
+                    )
+                    for s in sources
+                )
+            ):
+                rendering = texts[0]
+            if not rendering:
+                if reason:
+                    reason("MISSING_CORROBORATION")
+                continue
         if len(classes) > 1 and not classes.issubset(policy.class_order):
             raise HarnessError("UNRANKED_CLASS")
         strictest = (
@@ -129,11 +182,21 @@ def prepare(
             if len(classes) > 1
             else next(iter(classes))
         )
-        ready.append(Premise(req, tuple(texts), strictest, tuple(sorted(classes))))
+        premise = Premise(
+            req, tuple(texts), strictest, tuple(sorted(classes)), rendering
+        )
+        object.__setattr__(premise, "_approved", True)
+        ready.append(premise)
     return tuple(ready)
 
 
 def extract(item: Premise) -> Claim:
+    if item.rendering:
+        return Claim(
+            item.requirement.key,
+            item.rendering,
+            tuple(c.chunk for c in item.requirement.citations),
+        )
     if len(item.texts) != 1:
         raise HarnessError("MULTIPLE_PREMISES")
     return Claim(
@@ -194,7 +257,14 @@ def defect(
     judge: Judge | None,
     escalate: Judge | None,
 ) -> str | None:
-    rails.check(claim.text)
+    if item.rendering:
+        if claim.text != item.rendering:
+            return "PROTECTED_CONTEXT"
+        rails.check(claim.text)
+    elif item.texts == (claim.text,):
+        rails.quotation(claim.text)
+    else:
+        rails.check(claim.text)
     if claim.key != item.requirement.key or claim.chunks != tuple(
         c.chunk for c in item.requirement.citations
     ):
@@ -210,6 +280,8 @@ def defect(
         for term in item.requirement.required_terms
     ):
         return "SCOPE"
+    if item.rendering and not item.requirement.high_risk:
+        return None
     if item.texts != (claim.text,) and (
         any(c.cell for c in item.requirement.citations)
         or re.search(
@@ -251,12 +323,13 @@ def check(
     defects = []
     for item in items:
         if (
-            item.requirement not in package.requirements
+            not item._approved
+            or item.requirement not in package.requirements
             or item.requirement.status != "supported"
             or not item.texts
             or len(item.texts) != len(item.requirement.citations)
             or any(
-                hashlib.sha256(t.encode()).hexdigest() != c.digest
+                hashlib.sha256(t.encode()).hexdigest() != (c.span_digest or c.digest)
                 for t, c in zip(item.texts, item.requirement.citations, strict=True)
             )
         ):

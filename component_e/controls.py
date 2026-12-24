@@ -31,6 +31,23 @@ class Policy:
     providers: frozenset[str] = frozenset()
     classifications: frozenset[str] = frozenset({"public"})
 
+    revision: str | None = None
+    require_snapshot: bool = False
+
+    def snapshot(
+        self,
+        policy_version: str | None,
+        revision: str | None,
+        principal: str | None,
+        expires: float | None,
+    ) -> None:
+        if self.revision is not None and self.revision != policy_version:
+            raise HarnessError("POLICY_CHANGED")
+        if self.require_snapshot and not (
+            self.revision and revision and principal and expires
+        ):
+            raise HarnessError("AUTHORIZATION_CHANGED")
+
     processing: frozenset[tuple[str, str, str, str]] = frozenset()
     class_order: tuple[str, ...] = ("public", "internal", "confidential", "restricted")
 

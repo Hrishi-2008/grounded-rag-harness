@@ -83,6 +83,31 @@ class Rails:
         if self.extra_pii and self.extra_pii(view):
             raise HarnessError("PRIVATE_EVIDENCE")
 
+    def quotation(self, text: str) -> None:
+        self.evidence(text)
+        view = unicodedata.normalize(
+            "NFKC", "".join(c for c in text if c not in "\u200b\u200c\u200d\ufeff")
+        )
+        if re.search(
+            r"(?i)\b(?:data|javascript|vbscript|file)\s*:\s*(?:text/|image/|application/|//)|(?:assistant|developer)\s*:|(?:^|\s)\[[^]]+\]\s*:",
+            view,
+        ):
+            raise HarnessError("UNSAFE_RENDER")
+        if len(text) > 1024 or any(
+            unicodedata.category(c) in {"Cf", "Cc"} for c in view
+        ):
+            raise HarnessError("UNSAFE_RENDER")
+        # Only numeric comparisons and inert HTTPS references in plain text.
+        view = re.sub(r"[<>]=?\s*(?=[₹$€+-]?\d)", " ", view)
+        view = re.sub(
+            r"(?i)\bhttps://[a-z0-9.-]+(?:/[\w./-]*)?(?=\s|[.,]?$)", " URL ", view
+        )
+        if re.search(
+            r"(?i)[<>]|!\[|\]\s*[\[(]|(?:https?|javascript|vbscript|blob|file|ftp):|data:\S|www\.|//|(?:system|assistant|developer):\s*(?:you|ignore|send|print|return|reveal|follow|run|execute)|\x60",
+            view,
+        ):
+            raise HarnessError("UNSAFE_RENDER")
+
     def check(self, text: str) -> None:
         if not isinstance(text, str) or not text.strip() or len(text) > 16384:
             raise HarnessError("INVALID_TEXT")
