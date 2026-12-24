@@ -1,6 +1,6 @@
 from time import monotonic
 
-from .runtime import Runtime
+from .runtime import Production, Runtime
 
 """Private HTTP entrypoint. Bind only behind an authenticated platform in production."""
 
@@ -41,7 +41,7 @@ class Demo:
 
 
 class Handler(BaseHTTPRequestHandler):
-    app: Application
+    app: Application | Production
     timeout = 5
 
     def log_message(self, format: str, *args: object) -> None:
@@ -83,37 +83,61 @@ class Handler(BaseHTTPRequestHandler):
                 or len(key) > 128
             ):
                 raise ValueError
+            if isinstance(self.app, Production):
+                tokens = self.headers.get_all("Authorization", [])
+                if len(tokens) != 1:
+                    raise HarnessError("UNAUTHENTICATED")
+                self.app.deliver(
+                    tokens[0], payload["query"], key, lambda body: self.reply(200, body)
+                )
+                return
             body = self.app.answer(payload["query"], key)
         except HarnessError as exc:
             self.reply(
-                {"IDEMPOTENCY_CONFLICT": 409, "INVALID_INPUT": 400}.get(exc.code, 503)
+                {
+                    "UNAUTHENTICATED": 401,
+                    "DENIED": 403,
+                    "IDEMPOTENCY_CONFLICT": 409,
+                    "INVALID_INPUT": 400,
+                }.get(exc.code, 503)
             )
             return
         except (ValueError, RecursionError):
             self.reply(400)
             return
-        except (sqlite3.Error, OSError):
+        except Exception:  # noqa: BLE001 - suppress adapter details at HTTP boundary
             self.reply(503)
             return
         self.reply(200, body)
 
 
-def main() -> None:
+def handler_for(app: Application | Production) -> type[Handler]:
+    class BoundHandler(Handler):
+        pass
+
+    BoundHandler.app = app
+    return BoundHandler
+
+
+def main(production: Production | None = None) -> None:
     mode = os.environ.get("COMPONENT_E_MODE")
     path = Path(os.environ["COMPONENT_E_DB"])
-    app: Demo | Runtime
-    if mode == "demo":
+    app: Demo | Runtime | Production
+    if mode == "production" and isinstance(production, Production):
+        app = production
+    elif mode == "demo":
         app = Demo(path)
     elif mode == "synthetic-live":
         app = Runtime(
             path, Path(os.environ["NLI_ROOT"]), Path(os.environ["GEMINI_KEY_FILE"])
         )
     else:
-        raise SystemExit("Explicit demo or synthetic-live mode required")
-    Handler.app = app
+        raise SystemExit(
+            "Select demo, synthetic-live or inject production dependencies"
+        )
     maintenance = monotonic()
     with HTTPServer(
-        (os.environ.get("COMPONENT_E_BIND", "127.0.0.1"), 8080), Handler
+        (os.environ.get("COMPONENT_E_BIND", "127.0.0.1"), 8080), handler_for(app)
     ) as server:
         server.timeout = 0.5
         stopping = False

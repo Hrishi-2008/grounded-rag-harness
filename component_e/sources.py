@@ -9,6 +9,7 @@ from time import time
 from typing import Any
 
 from .contracts import HarnessError, Identity
+from .controls import Controls
 from .dispatch import bounded
 from .rails import Rails
 
@@ -202,8 +203,38 @@ class Citation:
 Resolver = Callable[[Identity, str], Source | None]
 
 
+@dataclass(frozen=True)
+class BatchRegistry:
+    fetch: Callable[[Identity, tuple[str, ...]], dict[str, Source]]
+
+    def __call__(self, identity: Identity, chunk: str) -> Source | None:
+        return self.fetch(identity, (chunk,)).get(chunk)
+
+
+def batch(
+    identity: Identity,
+    refs: tuple[Citation, ...],
+    lookup: Resolver,
+    controls: Controls | None = None,
+) -> dict[str, Source] | None:
+    if not isinstance(lookup, BatchRegistry) or not refs:
+        return None
+    keys = tuple(dict.fromkeys(c.chunk for c in refs))
+    if len(keys) > 128 or any(not re.fullmatch(r"[\w.:-]{1,128}", key) for key in keys):
+        raise HarnessError("INVALID_REFERENCE")
+    result = bounded(lambda: lookup.fetch(identity, keys), controls, 1000)
+    if not isinstance(result, dict) or set(result) != set(keys):
+        raise HarnessError("SOURCE_UNAVAILABLE")
+    return result
+
+
 def resolve(
-    identity: Identity, ref: Citation, lookup: Resolver, rails: Rails
+    identity: Identity,
+    ref: Citation,
+    lookup: Resolver,
+    rails: Rails,
+    controls: Controls | None = None,
+    rows: dict[str, Source] | None = None,
 ) -> Source:
     for field in (
         ref.chunk,
@@ -216,7 +247,13 @@ def resolve(
             raise HarnessError("INVALID_REFERENCE")
         rails.check(field)
     try:
-        source = bounded(lambda: lookup(identity, ref.chunk), None, 1000)
+        source = (
+            rows[ref.chunk]
+            if rows is not None
+            else bounded(lambda: lookup(identity, ref.chunk), controls, 1000)
+        )
+    except HarnessError:
+        raise
     except Exception:  # noqa: BLE001 - registry failures always deny access
         raise HarnessError("SOURCE_UNAVAILABLE") from None
     if source:
@@ -229,6 +266,12 @@ def resolve(
         if source.policy_version != ref.policy_version:
             raise HarnessError("POLICY_CHANGED")
         if source.representation_id != ref.representation_id:
+            raise HarnessError("STALE_REPRESENTATION")
+        if source.authorization_revision is not None and not (
+            source.representation_id
+            and source.representation_id.strip()
+            and source.policy_version
+        ):
             raise HarnessError("STALE_REPRESENTATION")
         if source.page_label is not None:
             if source.page is None:

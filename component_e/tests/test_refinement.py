@@ -106,7 +106,8 @@ class Refinement(TestCase):
         )
         s = from_document(doc, GRANT, "x", ("b1",), cell=(2, 3))
         self.assertEqual(
-            self.answer(s), "Permanent employees receive 12 days of sick leave."
+            self.answer(s),
+            "For Employee Type Permanent, Sick Leave is 12 days (Annual Leave: 20 days).",
         )
         t["rows"][0][0] = "Permanent"
         with self.assertRaises(HarnessError):
@@ -121,6 +122,15 @@ class Refinement(TestCase):
         )
         self.assertEqual(
             self.answer(s, description=True), "Uncertain OCR reading: The roof is blue."
+        )
+        note = replace(s, text="The specimen contains porous basalt.")
+        self.assertEqual(
+            self.answer(note, description=True), "Uncertain OCR reading: " + note.text
+        )
+        self.assertFalse(
+            self.answer(
+                replace(note, text="Filing deadline is tomorrow."), description=True
+            )
         )
         s = replace(s, text="Salary is ₹30,000.")
         self.assertFalse(self.answer(s, description=True))

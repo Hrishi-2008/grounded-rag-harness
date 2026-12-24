@@ -90,6 +90,27 @@ class GatewayTests(IsolatedAsyncioTestCase):
             sink=self.events.append,
         )
 
+    async def test_backpressure_and_missing_grant(self) -> None:
+        gateway = Gateway(self.gateway.models, self.gateway.policy, concurrency=1)
+        gateway.slots.acquire()
+        try:
+            with self.assertRaisesRegex(ProviderError, "LOCAL_BUSY"):
+                await gateway.generate(
+                    self.snapshot, self.controls, "busy", self.request, ("first",)
+                )
+        finally:
+            gateway.slots.release()
+        with self.assertRaisesRegex(ProviderError, "MISSING_AUTHORIZATION"):
+            await gateway.generate(
+                self.snapshot,
+                self.controls,
+                "grant",
+                replace(self.request, evidence_prompt=True),
+                ("first",),
+            )
+        self.first.generate.assert_not_called()
+        self.assertEqual(self.controls.ledger.used(), Usage())
+
     async def test_timeout_keeps_hold(self) -> None:
         async def slow(request: InferenceRequest, timeout_ms: int) -> Generation:
             await asyncio.sleep(2)

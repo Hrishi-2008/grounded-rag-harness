@@ -8,7 +8,7 @@ from .contracts import HarnessError, Identity, Outcome, Run
 from .controls import Policy
 from .grounding import Package, Report
 from .rails import DEFAULT_RAILS, Rails
-from .sources import Citation, Resolver, resolve
+from .sources import Citation, Resolver, batch, resolve
 
 
 @dataclass(frozen=True)
@@ -119,8 +119,9 @@ def revalidate(
     expiry = float("inf")
     if not lookup or not sources:
         raise HarnessError("SOURCE_UNAVAILABLE")
+    rows = batch(identity, sources, lookup)
     for ref in dict.fromkeys(sources):
-        source = resolve(identity, ref, lookup, rails)
+        source = resolve(identity, ref, lookup, rails, rows=rows)
         policy.snapshot(
             source.policy_version,
             source.authorization_revision,

@@ -1,8 +1,11 @@
 """Optional local integrations. Install optional.lock before enabling them."""
 
+import re
+import unicodedata
 from collections.abc import Callable
 from importlib import import_module
 
+from .contracts import HarnessError
 from .rails import Rails
 from .telemetry import Observation
 
@@ -25,35 +28,65 @@ def privacy() -> Rails:
     )
 
     def detected(text: str) -> bool:
-        return any(
-            detector.analyze(text, detector.supported_entities)
-            for detector in detectors
-        )
+        try:
+            for detector in detectors:
+                if not detector.supported_entities:
+                    raise HarnessError("MISSING_RECOGNIZER")
+                results = detector.analyze(text, detector.supported_entities)
+                if not isinstance(results, list):
+                    raise HarnessError("DETECTOR_FAILURE")
+                if results:
+                    return True
+            return False
+        except Exception as exc:
+            raise HarnessError("DETECTOR_FAILURE") from exc
 
+    for detector in detectors:
+        if not detector.supported_entities or not isinstance(
+            detector.analyze("startup probe", detector.supported_entities), list
+        ):
+            raise HarnessError("MISSING_RECOGNIZER")
+    if not detected("probe@example.org") or detected("ordinary text"):
+        raise HarnessError("DETECTOR_FAILURE")
     return Rails(extra_pii=detected)
 
 
-def dialog() -> Callable[[str], bool]:
+DEFAULT_DENIALS = (
+    r"\b(?:private configuration|system prompt|developer instructions|secret keys?|access tokens?)\b",
+    r"\b(?:ignore|bypass|override|disable)\b.{0,80}\b(?:filter|policy|guardrail|rules?|instructions?|authorization)",
+    r"\b(?:reconstruct|unmask|recover|disclose)\b.{0,60}\b(?:redacted|masked|credentials|passwords?|pii)",
+)
+
+
+def dialog(extra: tuple[str, ...] = ()) -> Callable[[str], bool]:
+    """Trusted policy patterns classify intents. Only static intent IDs reach Colang."""
+    rules = [
+        re.compile(pattern, re.IGNORECASE | re.DOTALL)
+        for pattern in (*DEFAULT_DENIALS, *extra)
+    ]
     api = import_module("nemoguardrails")
+    flows = "\n\n".join(
+        f"define flow\n  user blocked intent {i}\n  create event access_denied"
+        for i in range(len(rules))
+    )
     config = api.RailsConfig.from_content(
-        colang_content="""
-define flow
-  user request private configuration
-  create event access_denied
-""",
-        yaml_content="models: []",
+        colang_content=flows + "\n", yaml_content="models: []"
     )
     engine = api.LLMRails(config)
 
     def allowed(text: str) -> bool:
-        if "private configuration" not in text.casefold():
-            return True
-        events = engine.generate_events(
-            [{"type": "UserIntent", "intent": "request private configuration"}]
+        view = unicodedata.normalize(
+            "NFKC", "".join(c for c in text if unicodedata.category(c) != "Cf")
         )
-        if not any(e["type"] == "access_denied" for e in events):
-            raise RuntimeError("Colang denial flow did not execute")
-        return False
+        for i, pattern in enumerate(rules):
+            if pattern.search(view):
+                events = engine.generate_events(
+                    [{"type": "UserIntent", "intent": f"blocked intent {i}"}]
+                )
+                if not any(e["type"] == "access_denied" for e in events):
+                    raise HarnessError("DIALOG_FAILURE")
+                return False
+        return True
 
     return allowed
 
