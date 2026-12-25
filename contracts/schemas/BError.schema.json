@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "DocumentState": {
+      "enum": [
+        "RECEIVED",
+        "ENRICHED",
+        "CHUNKED",
+        "EMBEDDED",
+        "STAGING",
+        "ACTIVE",
+        "SUPERSEDED",
+        "DELETED",
+        "QUARANTINED",
+        "EMBED_FAILED",
+        "INDEX_FAILED"
+      ],
+      "title": "DocumentState",
+      "type": "string"
+    },
+    "ErrorCode": {
+      "enum": [
+        "B_INPUT_INVALID",
+        "B_UPSTREAM_INCOMPLETE",
+        "B_SECURITY_NOT_PASSED",
+        "B_ACL_MISSING",
+        "B_METADATA_INVALID",
+        "B_CHUNK_INVARIANT",
+        "B_EMBED_FAILED",
+        "B_INDEX_WRITE_FAILED",
+        "B_VERSION_CONFLICT",
+        "B_DUPLICATE_VERSION",
+        "B_CONTEXT_REQUIRED",
+        "B_INVALID_REQUEST",
+        "B_TIMEOUT",
+        "B_BACKEND_UNAVAILABLE",
+        "B_EMBEDDING_VERSION_MISMATCH"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "document_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Document Id"
+    },
+    "document_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Document Version"
+    },
+    "error_code": {
+      "$ref": "#/$defs/ErrorCode"
+    },
+    "message": {
+      "title": "Message",
+      "type": "string"
+    },
+    "request_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Request Id"
+    },
+    "resulting_state": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocumentState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "retryable": {
+      "title": "Retryable",
+      "type": "boolean"
+    },
+    "stage": {
+      "description": "Pipeline stage, e.g. 'M1_metadata'.",
+      "title": "Stage",
+      "type": "string"
+    }
+  },
+  "required": [
+    "error_code",
+    "message",
+    "retryable",
+    "stage"
+  ],
+  "title": "BError",
+  "type": "object"
+}

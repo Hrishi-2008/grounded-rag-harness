@@ -1,0 +1,352 @@
+{
+  "$defs": {
+    "ChunkMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "access_control": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Access Control",
+          "type": "array"
+        },
+        "acl_version": {
+          "minimum": 1,
+          "title": "Acl Version",
+          "type": "integer"
+        },
+        "doc_type": {
+          "title": "Doc Type",
+          "type": "string"
+        },
+        "effective_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective Date"
+        },
+        "owner_department": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner Department"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "trace_id": {
+          "description": "A's trace_id, to join logs across A and B.",
+          "minLength": 1,
+          "title": "Trace Id",
+          "type": "string"
+        },
+        "trust_level": {
+          "$ref": "#/$defs/TrustLevel"
+        }
+      },
+      "required": [
+        "doc_type",
+        "title",
+        "trust_level",
+        "access_control",
+        "acl_version",
+        "trace_id"
+      ],
+      "title": "ChunkMetadata",
+      "type": "object"
+    },
+    "ChunkType": {
+      "enum": [
+        "text",
+        "table",
+        "list"
+      ],
+      "title": "ChunkType",
+      "type": "string"
+    },
+    "DocumentState": {
+      "enum": [
+        "RECEIVED",
+        "ENRICHED",
+        "CHUNKED",
+        "EMBEDDED",
+        "STAGING",
+        "ACTIVE",
+        "SUPERSEDED",
+        "DELETED",
+        "QUARANTINED",
+        "EMBED_FAILED",
+        "INDEX_FAILED"
+      ],
+      "title": "DocumentState",
+      "type": "string"
+    },
+    "Locator": {
+      "additionalProperties": false,
+      "description": "Where something sits in the original. For PDF this is the page; for other formats it is\nA's Location (lines, paragraphs, rows or an HTML element).",
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        },
+        "kind": {
+          "enum": [
+            "page",
+            "lines",
+            "paragraphs",
+            "rows",
+            "html_element"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "page_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Label"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Locator",
+      "type": "object"
+    },
+    "TrustLevel": {
+      "enum": [
+        "approved",
+        "draft",
+        "external",
+        "archived"
+      ],
+      "title": "TrustLevel",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What C and D receive. Never carries the vector.",
+  "properties": {
+    "char_end": {
+      "minimum": 0,
+      "title": "Char End",
+      "type": "integer"
+    },
+    "char_start": {
+      "minimum": 0,
+      "title": "Char Start",
+      "type": "integer"
+    },
+    "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+    },
+    "chunk_type": {
+      "$ref": "#/$defs/ChunkType"
+    },
+    "chunker_version": {
+      "title": "Chunker Version",
+      "type": "string"
+    },
+    "context_header": {
+      "title": "Context Header",
+      "type": "string"
+    },
+    "document_id": {
+      "title": "Document Id",
+      "type": "string"
+    },
+    "document_version": {
+      "title": "Document Version",
+      "type": "string"
+    },
+    "duplicate_of": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duplicate Of"
+    },
+    "embedding_version": {
+      "title": "Embedding Version",
+      "type": "string"
+    },
+    "is_latest": {
+      "title": "Is Latest",
+      "type": "boolean"
+    },
+    "locator": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Locator"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "metadata": {
+      "$ref": "#/$defs/ChunkMetadata"
+    },
+    "ordinal": {
+      "minimum": 0,
+      "title": "Ordinal",
+      "type": "integer"
+    },
+    "page_end": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Page End"
+    },
+    "page_start": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Page Start"
+    },
+    "parent_id": {
+      "title": "Parent Id",
+      "type": "string"
+    },
+    "section_path": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Section Path",
+      "type": "array"
+    },
+    "split_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Split Reason"
+    },
+    "status": {
+      "$ref": "#/$defs/DocumentState"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "text_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Text Hash",
+      "type": "string"
+    },
+    "token_count": {
+      "minimum": 1,
+      "title": "Token Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "chunk_id",
+    "parent_id",
+    "document_id",
+    "document_version",
+    "tenant_id",
+    "text",
+    "context_header",
+    "chunk_type",
+    "section_path",
+    "char_start",
+    "char_end",
+    "ordinal",
+    "token_count",
+    "text_hash",
+    "metadata",
+    "chunker_version",
+    "status",
+    "is_latest",
+    "embedding_version"
+  ],
+  "title": "ChunkRecord",
+  "type": "object"
+}

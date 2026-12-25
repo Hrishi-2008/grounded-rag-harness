@@ -1,0 +1,37 @@
+{
+  "additionalProperties": false,
+  "description": "Built from the gateway's verified token. Never from the user's message.",
+  "properties": {
+    "deadline_ms": {
+      "exclusiveMinimum": 0,
+      "title": "Deadline Ms",
+      "type": "integer"
+    },
+    "principals": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Principals",
+      "type": "array"
+    },
+    "request_id": {
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "minLength": 1,
+      "title": "Tenant Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tenant_id",
+    "principals",
+    "request_id",
+    "deadline_ms"
+  ],
+  "title": "SearchContext",
+  "type": "object"
+}
