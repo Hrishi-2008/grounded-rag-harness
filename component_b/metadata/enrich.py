@@ -1,0 +1,56 @@
+"""M1 Metadata Enricher & Validator (docs/component_b.md section 4, M1 and "Integration with
+Component A"). Pure rules, no ML. Input is A's NormalizedDocument plus the manifest."""
+
+from pathlib import PurePosixPath
+
+from component_b.a_schema import NormalizedDocument
+from component_b.adapters import from_component_a
+from component_b.config import DEFAULT_ADAPTER_CONFIG, AdapterConfig
+from component_b.contracts import BInputDocument, EnrichedDocument, IngestionManifest
+
+from .rules import doc_type_from_path
+
+
+def _title(doc: BInputDocument, manifest: IngestionManifest) -> str:
+    if doc.title and doc.title.strip():
+        return doc.title.strip()
+    h1s = sorted(
+        (s for s in doc.sections if s.level == 1), key=lambda s: (s.page_index, s.char_start)
+    )
+    if h1s:
+        return h1s[0].title
+    if manifest.filename:
+        return manifest.filename
+    if manifest.source_path:
+        return PurePosixPath(manifest.source_path.replace("\\", "/")).name
+    return doc.document_id
+
+
+def enrich(
+    record: NormalizedDocument,
+    manifest: IngestionManifest,
+    config: AdapterConfig = DEFAULT_ADAPTER_CONFIG,
+) -> EnrichedDocument:
+    doc = from_component_a(record, manifest, config)
+
+    flags: list[str] = []
+    doc_type = (doc.doc_type or "").strip()
+    if not doc_type and manifest.source_path:
+        doc_type = doc_type_from_path(manifest.source_path) or ""
+    if not doc_type:
+        doc_type = "unknown"
+        flags.append("doc_type_unknown")
+    if doc.effective_date is None:
+        flags.append("effective_date_missing")
+    if doc.processing_status == "partial":
+        flags.append("partial_input")
+
+    data = doc.model_dump()
+    data.update(
+        doc_type=doc_type,
+        title=_title(doc, manifest),
+        page_count=len(doc.pages),
+        section_count=len(doc.sections),
+        flags=flags,
+    )
+    return EnrichedDocument.model_validate(data)

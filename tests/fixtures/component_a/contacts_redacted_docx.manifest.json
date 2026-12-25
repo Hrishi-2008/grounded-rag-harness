@@ -1,0 +1,9 @@
+{
+  "trust_level": "draft",
+  "owner_department": "HR",
+  "effective_date": "2026-01-01",
+  "doc_type": "directory",
+  "access_control": [
+    "group:all-employees"
+  ]
+}

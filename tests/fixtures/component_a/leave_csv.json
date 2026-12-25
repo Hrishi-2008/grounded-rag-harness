@@ -1,0 +1,108 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-20261223-e2787cb4",
+  "trace_id": "TRACE-75cfb10398c0",
+  "document_id": "DOC004",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:1647eecbc014b272ada8e2bd244896a5803ecbc1bd3f7953589e61379462fe04",
+  "tenant_id": "TENANT_ACME",
+  "source_type": "csv",
+  "mime_type": "text/csv",
+  "title": null,
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "hr-portal",
+    "source_ref": "hr-portal://documents/leave_csv",
+    "ingested_at": "2026-12-23T15:30:59.460767Z",
+    "pipeline_version": "component-a/1.0.0",
+    "extractors": {
+      "csv": "python-3.11"
+    },
+    "security_policy_version": "sec-v1",
+    "redaction_policy_version": "redact-v1"
+  },
+  "access_context": {
+    "supplied_by": "hr-portal",
+    "visibility": "internal",
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "rows",
+        "start": 2,
+        "end": 4,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Employee level: Intern | Annual leave: 10 days | Note: Pro-rated, from joining\nEmployee level: Associate | Annual leave: 20 days | Note: Two lines: first, second\nEmployee level: Manager | Annual leave: 25 days | Note: —",
+      "blocks": [
+        {
+          "block_id": "s1-b1",
+          "type": "table",
+          "text": "Employee level: Intern | Annual leave: 10 days | Note: Pro-rated, from joining\nEmployee level: Associate | Annual leave: 20 days | Note: Two lines: first, second\nEmployee level: Manager | Annual leave: 25 days | Note: —",
+          "heading_path": [],
+          "level": null,
+          "table_id": "t1",
+          "location": {
+            "kind": "rows",
+            "start": 2,
+            "end": 4,
+            "ref": null
+          }
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "t1",
+      "page_number": null,
+      "location": {
+        "kind": "rows",
+        "start": 2,
+        "end": 4,
+        "ref": null
+      },
+      "heading_path": [],
+      "caption": null,
+      "headers": [
+        "Employee level",
+        "Annual leave",
+        "Note"
+      ],
+      "rows": [
+        [
+          "Intern",
+          "10 days",
+          "Pro-rated, from joining"
+        ],
+        [
+          "Associate",
+          "20 days",
+          "Two lines: first, second"
+        ],
+        [
+          "Manager",
+          "25 days",
+          "—"
+        ]
+      ]
+    }
+  ],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

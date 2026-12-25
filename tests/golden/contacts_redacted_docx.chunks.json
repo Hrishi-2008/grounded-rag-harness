@@ -1,0 +1,126 @@
+{
+  "parents": [
+    {
+      "parent_id": "b9170c2ec735a36826c5",
+      "document_id": "DOC006",
+      "document_version": "v1",
+      "text": "Contact [PERSON] at [EMAIL] or [PHONE].\n\nHer PAN card number is [GOV_ID] and her Aadhaar number is [GOV_ID].\n\nLogin password: [SECRET] Database postgres://app:[SECRET]@db.internal/hr. Key [SECRET].\n\nPaid leave is 20 days per year.",
+      "section_path": [
+        "Contacts for [PERSON]"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "paragraphs",
+        "start": 2,
+        "end": 5,
+        "ref": null,
+        "page_label": null
+      }
+    },
+    {
+      "parent_id": "672685d7ec3e8cfc1a0a",
+      "document_id": "DOC006",
+      "document_version": "v1",
+      "text": "Name | Phone | Token\n[PERSON] | [PHONE] | [SECRET]",
+      "section_path": [
+        "Contacts for [PERSON]"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "paragraphs",
+        "start": 6,
+        "end": 6,
+        "ref": null,
+        "page_label": null
+      }
+    }
+  ],
+  "children": [
+    {
+      "chunk_id": "4cea33aadbe7de0d963d",
+      "parent_id": "b9170c2ec735a36826c5",
+      "document_id": "DOC006",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Contact [PERSON] at [EMAIL] or [PHONE].\n\nHer PAN card number is [GOV_ID] and her Aadhaar number is [GOV_ID].\n\nLogin password: [SECRET] Database postgres://app:[SECRET]@db.internal/hr. Key [SECRET].\n\nPaid leave is 20 days per year.",
+      "context_header": "Notes by [PERSON] > Contacts for [PERSON]",
+      "chunk_type": "text",
+      "section_path": [
+        "Contacts for [PERSON]"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "paragraphs",
+        "start": 2,
+        "end": 5,
+        "ref": null,
+        "page_label": null
+      },
+      "char_start": 23,
+      "char_end": 253,
+      "ordinal": 0,
+      "token_count": 75,
+      "text_hash": "sha256:f31969c5cddc058f4be415fd9d37cea2f6a8d51d94612a115b7d3e98724ce24d",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "directory",
+        "title": "Notes by [PERSON]",
+        "trust_level": "draft",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-2f86809c3dc6"
+      },
+      "chunker_version": "chunker-1.0.0"
+    },
+    {
+      "chunk_id": "ecf68e0476309ba2bc97",
+      "parent_id": "672685d7ec3e8cfc1a0a",
+      "document_id": "DOC006",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Name | Phone | Token\n[PERSON] | [PHONE] | [SECRET]",
+      "context_header": "Notes by [PERSON] > Contacts for [PERSON]",
+      "chunk_type": "table",
+      "section_path": [
+        "Contacts for [PERSON]"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "paragraphs",
+        "start": 6,
+        "end": 6,
+        "ref": null,
+        "page_label": null
+      },
+      "char_start": 0,
+      "char_end": 0,
+      "ordinal": 1,
+      "token_count": 16,
+      "text_hash": "sha256:93f2757e90698fbf20c81c59c6511bbaee9b25439bd8def254d9a790f8ebb6bc",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "directory",
+        "title": "Notes by [PERSON]",
+        "trust_level": "draft",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-2f86809c3dc6"
+      },
+      "chunker_version": "chunker-1.0.0"
+    }
+  ]
+}

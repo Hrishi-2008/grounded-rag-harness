@@ -1,0 +1,188 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-20261223-cc21618e",
+  "trace_id": "TRACE-2f86809c3dc6",
+  "document_id": "DOC006",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:0f86ba303d93c8360a4a3d88749136916ce9fa8487be9a4354e481a14268b819",
+  "tenant_id": "TENANT_ACME",
+  "source_type": "docx",
+  "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "title": "Notes by [PERSON]",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "hr-portal",
+    "source_ref": "hr-portal://documents/contacts_redacted_docx",
+    "ingested_at": "2026-12-23T15:30:59.563826Z",
+    "pipeline_version": "component-a/1.0.0",
+    "extractors": {
+      "docx": "python-docx-1.2.0"
+    },
+    "security_policy_version": "sec-v1",
+    "redaction_policy_version": "redact-v1"
+  },
+  "access_context": {
+    "supplied_by": "hr-portal",
+    "visibility": "internal",
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "paragraphs",
+        "start": 1,
+        "end": 6,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Contacts for [PERSON]\n\nContact [PERSON] at [EMAIL] or [PHONE].\n\nHer PAN card number is [GOV_ID] and her Aadhaar number is [GOV_ID].\n\nLogin password: [SECRET] Database postgres://app:[SECRET]@db.internal/hr. Key [SECRET].\n\nPaid leave is 20 days per year.\n\nName: [PERSON] | Phone: [PHONE] | Token: [SECRET]",
+      "blocks": [
+        {
+          "block_id": "s1-b1",
+          "type": "heading",
+          "text": "Contacts for [PERSON]",
+          "heading_path": [
+            "Contacts for [PERSON]"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 1,
+            "end": 1,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b2",
+          "type": "paragraph",
+          "text": "Contact [PERSON] at [EMAIL] or [PHONE].",
+          "heading_path": [
+            "Contacts for [PERSON]"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 2,
+            "end": 2,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b3",
+          "type": "paragraph",
+          "text": "Her PAN card number is [GOV_ID] and her Aadhaar number is [GOV_ID].",
+          "heading_path": [
+            "Contacts for [PERSON]"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 3,
+            "end": 3,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b4",
+          "type": "paragraph",
+          "text": "Login password: [SECRET] Database postgres://app:[SECRET]@db.internal/hr. Key [SECRET].",
+          "heading_path": [
+            "Contacts for [PERSON]"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 4,
+            "end": 4,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b5",
+          "type": "paragraph",
+          "text": "Paid leave is 20 days per year.",
+          "heading_path": [
+            "Contacts for [PERSON]"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 5,
+            "end": 5,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b6",
+          "type": "table",
+          "text": "Name: [PERSON] | Phone: [PHONE] | Token: [SECRET]",
+          "heading_path": [
+            "Contacts for [PERSON]"
+          ],
+          "level": null,
+          "table_id": "t1",
+          "location": {
+            "kind": "paragraphs",
+            "start": 6,
+            "end": 6,
+            "ref": null
+          }
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "t1",
+      "page_number": null,
+      "location": {
+        "kind": "paragraphs",
+        "start": 6,
+        "end": 6,
+        "ref": null
+      },
+      "heading_path": [
+        "Contacts for [PERSON]"
+      ],
+      "caption": null,
+      "headers": [
+        "Name",
+        "Phone",
+        "Token"
+      ],
+      "rows": [
+        [
+          "[PERSON]",
+          "[PHONE]",
+          "[SECRET]"
+        ]
+      ]
+    }
+  ],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "applied",
+  "redaction_summary": {
+    "PERSON": 4,
+    "PHONE": 2,
+    "SECRET": 4,
+    "EMAIL": 1,
+    "GOV_ID": 2
+  },
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

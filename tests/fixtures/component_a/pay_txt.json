@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-20261223-90fe9e5d",
+  "trace_id": "TRACE-025007a8612d",
+  "document_id": "DOC003",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:d17efc23d5694acb98a193203ac44cf0110703688dc443f533a1d475d00162ab",
+  "tenant_id": "TENANT_ACME",
+  "source_type": "txt",
+  "mime_type": "text/plain",
+  "title": "Pay and leave",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "hr-portal",
+    "source_ref": "hr-portal://documents/pay_txt",
+    "ingested_at": "2026-12-23T15:30:59.432727Z",
+    "pipeline_version": "component-a/1.0.0",
+    "extractors": {
+      "txt": "python-3.11"
+    },
+    "security_policy_version": "sec-v1",
+    "redaction_policy_version": "redact-v1"
+  },
+  "access_context": {
+    "supplied_by": "hr-portal",
+    "visibility": "internal",
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "lines",
+        "start": 1,
+        "end": 11,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Pay and leave\n\nSalary band: ₹50,000 to ₹80,000 per month. Cold-room limit: −10°C; notice period 10–15 days.\n\nSection 4.2\n\nWater (H₂O) and café rules: café spelt with a combining accent.\n\n- Apply through the HR portal\n- Give two weeks notice",
+      "blocks": [
+        {
+          "block_id": "s1-b1",
+          "type": "heading",
+          "text": "Pay and leave",
+          "heading_path": [
+            "Pay and leave"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": {
+            "kind": "lines",
+            "start": 1,
+            "end": 1,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b2",
+          "type": "paragraph",
+          "text": "Salary band: ₹50,000 to ₹80,000 per month. Cold-room limit: −10°C; notice period 10–15 days.",
+          "heading_path": [
+            "Pay and leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "lines",
+            "start": 3,
+            "end": 4,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b3",
+          "type": "heading",
+          "text": "Section 4.2",
+          "heading_path": [
+            "Pay and leave",
+            "Section 4.2"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": {
+            "kind": "lines",
+            "start": 6,
+            "end": 6,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b4",
+          "type": "paragraph",
+          "text": "Water (H₂O) and café rules: café spelt with a combining accent.",
+          "heading_path": [
+            "Pay and leave",
+            "Section 4.2"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "lines",
+            "start": 8,
+            "end": 8,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s1-b5",
+          "type": "list",
+          "text": "- Apply through the HR portal\n- Give two weeks notice",
+          "heading_path": [
+            "Pay and leave",
+            "Section 4.2"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "lines",
+            "start": 10,
+            "end": 11,
+            "ref": null
+          }
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

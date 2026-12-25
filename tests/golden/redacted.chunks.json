@@ -1,0 +1,190 @@
+{
+  "parents": [
+    {
+      "parent_id": "e2745ba9a969436df904",
+      "document_id": "DOC001",
+      "document_version": "v2",
+      "text": "This section describes leave, insurance and learning benefits.",
+      "section_path": [
+        "4 Employee Benefits"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      }
+    },
+    {
+      "parent_id": "d26ad73427db1e1246b5",
+      "document_id": "DOC001",
+      "document_version": "v2",
+      "text": "Paid leave is 20 days. Contact [PERSON] at [EMAIL].",
+      "section_path": [
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": 2,
+      "page_end": 2,
+      "locator": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null,
+        "page_label": "2"
+      }
+    },
+    {
+      "parent_id": "00a24518ced2ec1704df",
+      "document_id": "DOC001",
+      "document_version": "v2",
+      "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
+      "section_path": [
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": 2,
+      "page_end": 2,
+      "locator": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null,
+        "page_label": "2"
+      }
+    }
+  ],
+  "children": [
+    {
+      "chunk_id": "6e495f6d3007e3730221",
+      "parent_id": "e2745ba9a969436df904",
+      "document_id": "DOC001",
+      "document_version": "v2",
+      "tenant_id": "TENANT_ACME",
+      "text": "This section describes leave, insurance and learning benefits.",
+      "context_header": "Employee Handbook 2026 > 4 Employee Benefits",
+      "chunk_type": "text",
+      "section_path": [
+        "4 Employee Benefits"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      },
+      "char_start": 21,
+      "char_end": 83,
+      "ordinal": 0,
+      "token_count": 10,
+      "text_hash": "sha256:55fbb3838f6c6c3fe7d27756446ac22c31357ef37a378cdff17dbe3bb3414bfe",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "policy",
+        "title": "Employee Handbook 2026",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-0102"
+      },
+      "chunker_version": "chunker-1.0.0"
+    },
+    {
+      "chunk_id": "1b5c5de607dd172e84f0",
+      "parent_id": "d26ad73427db1e1246b5",
+      "document_id": "DOC001",
+      "document_version": "v2",
+      "tenant_id": "TENANT_ACME",
+      "text": "Paid leave is 20 days. Contact [PERSON] at [EMAIL].",
+      "context_header": "Employee Handbook 2026 > 4 Employee Benefits > 4.2 Leave Policy",
+      "chunk_type": "text",
+      "section_path": [
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": 2,
+      "page_end": 2,
+      "locator": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null,
+        "page_label": "2"
+      },
+      "char_start": 18,
+      "char_end": 69,
+      "ordinal": 0,
+      "token_count": 15,
+      "text_hash": "sha256:b9c927481723340f7c3a9b377793e0f7347ccd964f7c1cd766668f699188256c",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "policy",
+        "title": "Employee Handbook 2026",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-0102"
+      },
+      "chunker_version": "chunker-1.0.0"
+    },
+    {
+      "chunk_id": "224945fef1205f220e5a",
+      "parent_id": "00a24518ced2ec1704df",
+      "document_id": "DOC001",
+      "document_version": "v2",
+      "tenant_id": "TENANT_ACME",
+      "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
+      "context_header": "Employee Handbook 2026 > 4 Employee Benefits > 4.2 Leave Policy",
+      "chunk_type": "table",
+      "section_path": [
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": 2,
+      "page_end": 2,
+      "locator": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null,
+        "page_label": "2"
+      },
+      "char_start": 0,
+      "char_end": 0,
+      "ordinal": 1,
+      "token_count": 13,
+      "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "policy",
+        "title": "Employee Handbook 2026",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-0102"
+      },
+      "chunker_version": "chunker-1.0.0"
+    }
+  ]
+}
