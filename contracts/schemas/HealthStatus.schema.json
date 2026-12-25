@@ -1,0 +1,60 @@
+{
+  "additionalProperties": false,
+  "description": "Operational view from `facade.health()`. Aggregate only; contains no document content.",
+  "properties": {
+    "counts_by_status": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts By Status",
+      "type": "object"
+    },
+    "embedding_version": {
+      "title": "Embedding Version",
+      "type": "string"
+    },
+    "indexes": {
+      "additionalProperties": {
+        "enum": [
+          "valid",
+          "invalid",
+          "missing"
+        ],
+        "type": "string"
+      },
+      "title": "Indexes",
+      "type": "object"
+    },
+    "problems": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Problems",
+      "type": "array"
+    },
+    "stale_embedding_chunks": {
+      "description": "Chunks whose embedding_version is not the active one (never searched).",
+      "minimum": 0,
+      "title": "Stale Embedding Chunks",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "degraded",
+        "down"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "embedding_version",
+    "counts_by_status",
+    "stale_embedding_chunks",
+    "indexes"
+  ],
+  "title": "HealthStatus",
+  "type": "object"
+}

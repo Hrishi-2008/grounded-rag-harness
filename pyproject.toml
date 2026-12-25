@@ -20,6 +20,7 @@ dev = [
     "pytest",
     "hypothesis",
     "testcontainers[postgres]",
+    "jsonschema",
     "ruff",
 ]
 

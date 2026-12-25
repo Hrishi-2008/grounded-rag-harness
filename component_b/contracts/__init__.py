@@ -20,6 +20,7 @@ from .enums import (
 )
 from .errors import BError
 from .search import (
+    HealthStatus,
     SearchContext,
     SearchFilters,
     SearchRequest,
@@ -39,6 +40,7 @@ EXPORTED_MODELS = [
     SearchContext,
     SearchRequest,
     SearchResponse,
+    HealthStatus,
     BError,
 ]
 
@@ -61,6 +63,7 @@ __all__ = [
     "InputTable",
     "Locator",
     "ParentChunk",
+    "HealthStatus",
     "SearchContext",
     "SearchFilters",
     "SearchRequest",

@@ -57,3 +57,16 @@ class SearchResponse(Strict):
     took_ms: int = Field(ge=0)
     status: Literal["ok", "error"]
     error: BError | None = None
+
+
+class HealthStatus(Strict):
+    """Operational view from `facade.health()`. Aggregate only; contains no document content."""
+
+    status: Literal["ok", "degraded", "down"]
+    embedding_version: str
+    counts_by_status: dict[str, int]
+    stale_embedding_chunks: int = Field(
+        ge=0, description="Chunks whose embedding_version is not the active one (never searched)."
+    )
+    indexes: dict[str, Literal["valid", "invalid", "missing"]]
+    problems: list[str] = Field(default_factory=list)

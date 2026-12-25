@@ -71,11 +71,18 @@ def check_version(
     return state
 
 
-def _insert_document(cur: psycopg.Cursor, doc: EnrichedDocument, chunker_version: str) -> None:
+def _insert_document(
+    cur: psycopg.Cursor,
+    doc: EnrichedDocument,
+    chunker_version: str,
+    parent_count: int,
+    chunk_count: int,
+) -> None:
     cur.execute(
         "INSERT INTO documents (document_id, document_version, tenant_id, content_hash, state, "
         "is_latest, access_control, acl_version, trust_level, doc_type, title, effective_date, "
-        "chunker_version) VALUES (%s,%s,%s,%s,%s,false,%s,%s,%s,%s,%s,%s,%s) "
+        "chunker_version, parent_count, chunk_count) "
+        "VALUES (%s,%s,%s,%s,%s,false,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
         "ON CONFLICT DO NOTHING",
         (
             doc.document_id,
@@ -90,6 +97,8 @@ def _insert_document(cur: psycopg.Cursor, doc: EnrichedDocument, chunker_version
             doc.title,
             doc.effective_date,
             chunker_version,
+            parent_count,
+            chunk_count,
         ),
     )
 
@@ -189,7 +198,7 @@ def write_staging(
             if state is not None:
                 return WriteResult("duplicate", state, 0, 0)
             with conn.cursor() as cur:
-                _insert_document(cur, doc, chunker_version)
+                _insert_document(cur, doc, chunker_version, len(parents), len(children))
                 _insert_parents(cur, doc, parents)
                 _insert_chunks(cur, doc, children)
     except BException:

@@ -28,6 +28,7 @@
         "B_EMBED_FAILED",
         "B_INDEX_WRITE_FAILED",
         "B_VERSION_CONFLICT",
+        "B_INVALID_TRANSITION",
         "B_DUPLICATE_VERSION",
         "B_CONTEXT_REQUIRED",
         "B_INVALID_REQUEST",

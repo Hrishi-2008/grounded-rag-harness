@@ -972,3 +972,26 @@ drifts from A's file.
 - Indexes on `chunks`: HNSW (`vector_cosine_ops`), BM25 `USING paradedb (chunk_id, context_header, text)`, GIN on `access_control`, btree `(tenant_id, status, is_latest)`.
 - `write_staging(conn, doc, parents, children)`: one transaction, `pg_advisory_xact_lock` on a hash of `document_id`, version check under the lock (same hash: duplicate no-op; different hash: `B_VERSION_CONFLICT`), then `INSERT ... ON CONFLICT DO NOTHING` of the documents row (STAGING) and all parents/children (status STAGING, `is_latest` false). Any other error rolls back and raises `B_INDEX_WRITE_FAILED` (retryable, state INDEX_FAILED). Tenant and ACL come from the enriched document.
 - `ingest(record, manifest, dsn)`: M1 -> M2 -> M3 -> `write_staging`; duplicates return `B_DUPLICATE_VERSION` info without embedding. `PostgresEmbeddingCache` uses its own autocommit connection, so vectors survive a rolled-back write.
+
+## 20. Lifecycle (M5)
+
+- `component_b/lifecycle/states.py` holds `ALLOWED`, the one table of legal transitions; anything else raises `B_INVALID_TRANSITION`. Extra edges beyond section 9: `STAGING -> SUPERSEDED` (stored but older than the ACTIVE version), and retry edges `EMBED_FAILED -> CHUNKED`, `INDEX_FAILED -> EMBEDDED`, `QUARANTINED -> RECEIVED`. `DELETED` is terminal.
+- `activate`, `delete`, `update_acl` and `purge_deleted` each take the per-document advisory lock and change state in one transaction. A partial unique index (`documents_one_latest`) makes two latest versions of a document impossible even if the code were wrong.
+- `activate` runs post-write checks (chunks > 0, equals the count recorded by `write_staging`, every chunk has a vector), then supersedes the previous ACTIVE version and activates the new one. A version with an older `effective_date` than the ACTIVE one is stored SUPERSEDED, not latest, and flagged `effective_date_older_than_active`.
+- `delete` does not promote an older SUPERSEDED version; that is a manual re-activation decision (not allowed by the state machine today).
+- `update_acl` applies to all versions of the document and rewrites the ACL copy inside `chunks.metadata` too. An empty ACL is rejected (`B_ACL_MISSING`).
+- `reconcile()` is read-only and returns mismatches for ACTIVE documents (chunk/parent counts, missing vectors, chunk status/latest flags, ACL drift). BM25 entries are not checked yet.
+- `ingest()` now ends ACTIVE (or SUPERSEDED + flag). A duplicate version stuck in STAGING is activated without re-embedding.
+
+## 21. Search facade (M6)
+
+- `component_b/facade/` is the only read path. Every function takes a `SearchContext` first; a missing or empty context raises `B_CONTEXT_REQUIRED` before any connection is opened.
+- The permission filter is built in one function (`_permission_sql`): `tenant_id = ctx.tenant_id AND access_control && ctx.principals AND status AND (is_latest OR include_superseded) AND embedding_version = active`, parameterised. `include_superseded` adds SUPERSEDED rows (kept old versions) of documents the caller can already read; `status = 'ACTIVE'` alone would make it a no-op because superseded rows have status SUPERSEDED. Filters (`doc_type`, `trust_level`, `effective_on`, `include_superseded`) only add AND conditions; unknown keys such as `access_control` raise `B_INVALID_REQUEST`.
+- Every returned row is re-checked in Python (tenant, ACL, status, latest, embedding version). A failing row is dropped and logged on `component_b.security` as `SECURITY ALERT`; the count goes to the `component_b.audit` log and never to the caller (`filtered_out_by_acl` is always null).
+- `ctx.deadline_ms` becomes `statement_timeout` for the transaction; hitting it raises `B_TIMEOUT` (retryable). Connection failures raise `B_BACKEND_UNAVAILABLE`.
+- Vector search sets `hnsw.iterative_scan = strict_order` (pgvector >= 0.8) and a larger `hnsw.ef_search`. HNSW is approximate, so if it still returns fewer than `k` rows the facade completes the list with an exact scan of the already-filtered rows, within the remaining deadline.
+- `query_vector` of the wrong dimension, or an explicit `embedding_version` that is not the active one, raises `B_EMBEDDING_VERSION_MISMATCH`.
+- Vector and keyword lists are returned separately; RRF is Component C's job.
+- DB role: migration 005 creates `b_facade` (NOLOGIN) with `SELECT` on `chunks` and `parent_chunks` only. Create a login role `IN ROLE b_facade` and point `B_FACADE_DATABASE_URL` at it. Sessions are also opened with `default_transaction_read_only=on`.
+- Not stored in the tables, so not returned: `ChildChunk.split_reason` / `duplicate_of`, and `ParentChunk.locator` (non-PDF parents carry no page or locator).
+- `get_neighbors` means the chunks with adjacent `ordinal` in the same section of the same document version.

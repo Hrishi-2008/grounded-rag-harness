@@ -56,14 +56,14 @@ def test_ingest_handbook_pdf_row_counts_vectors_and_staging(db):
 
     result = ingest(record, manifest, db, model=FakeModel(), cache=InMemoryEmbeddingCache())
 
-    assert result.outcome == "staged" and result.state == DocumentState.STAGING
+    assert result.outcome == "activated" and result.state == DocumentState.ACTIVE
     assert (result.parents, result.chunks) == (len(parents), len(children))
     assert counts(db) == {"documents": 1, "parent_chunks": len(parents), "chunks": len(children)}
     with psycopg.connect(db) as conn:
         no_vector, wrong_status, latest, acl, tenants, versions, state = conn.execute(
             "SELECT count(*) FILTER (WHERE embedding IS NULL), "
-            "count(*) FILTER (WHERE status <> 'STAGING'), "
-            "count(*) FILTER (WHERE is_latest), "
+            "count(*) FILTER (WHERE status <> 'ACTIVE'), "
+            "count(*) FILTER (WHERE NOT is_latest), "
             "count(*) FILTER (WHERE access_control <> %s), "
             "count(DISTINCT tenant_id), count(DISTINCT embedding_version), "
             "(SELECT state FROM documents) FROM chunks",
@@ -72,7 +72,7 @@ def test_ingest_handbook_pdf_row_counts_vectors_and_staging(db):
         dim = conn.execute("SELECT vector_dims(embedding) FROM chunks LIMIT 1").fetchone()[0]
         meta = conn.execute("SELECT metadata FROM chunks LIMIT 1").fetchone()[0]
     assert (no_vector, wrong_status, latest, acl, tenants, versions) == (0, 0, 0, 0, 1, 1)
-    assert state == "STAGING" and dim == 384
+    assert state == "ACTIVE" and dim == 384
     assert meta["source_block_ids"] and meta["trust_level"] == "approved"
 
 
@@ -119,7 +119,7 @@ def test_error_halfway_leaves_zero_rows_and_is_retryable(db, monkeypatch):
     monkeypatch.undo()  # retry succeeds
     assert (
         ingest(record, manifest, db, model=FakeModel(), cache=InMemoryEmbeddingCache()).outcome
-        == "staged"
+        == "activated"
     )
     assert counts(db)["chunks"] > 0
 
@@ -184,7 +184,7 @@ def test_failed_write_keeps_the_embeddings_in_the_cache(db, monkeypatch):
         ingest(record, manifest, db, model=FakeModel())
     monkeypatch.undo()
     model = FakeModel()
-    assert ingest(record, manifest, db, model=model).outcome == "staged"
+    assert ingest(record, manifest, db, model=model).outcome == "activated"
     assert model.calls == []  # retry embedded nothing: all vectors came from the cache table
 
 
