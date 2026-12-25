@@ -53,5 +53,9 @@ def pg_dsn():
 def db(pg_dsn):
     """Empty tables for each test (the embedding cache is kept: it is content-addressed)."""
     with psycopg.connect(pg_dsn, autocommit=True) as conn:
-        conn.execute("TRUNCATE chunks, parent_chunks, documents")
+        conn.execute("TRUNCATE chunks, parent_chunks, documents, search_audit")
+        conn.execute("DELETE FROM index_config")
+    from component_b.facade.active import reset_cache
+
+    reset_cache()
     return pg_dsn

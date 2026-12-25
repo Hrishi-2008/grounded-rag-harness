@@ -62,7 +62,7 @@ def test_every_state_has_a_row_and_the_table_matches_the_documented_flow():
 
 @pytest.mark.parametrize(
     ("src", "dst"),
-    [(S.DELETED, S.ACTIVE), (S.SUPERSEDED, S.ACTIVE), (S.ACTIVE, S.STAGING),
+    [(S.DELETED, S.ACTIVE), (S.SUPERSEDED, S.STAGING), (S.ACTIVE, S.STAGING),
      (S.RECEIVED, S.ACTIVE), (S.QUARANTINED, S.ACTIVE), (S.EMBED_FAILED, S.ACTIVE)],
 )  # fmt: skip
 def test_invalid_transition_raises(src, dst):
@@ -119,7 +119,7 @@ def test_activate_is_idempotent_and_rejects_unknown_versions(db):
             activate(conn, "DOC001", "v9")
 
 
-def test_post_write_check_blocks_activation_and_leaves_staging(db):
+def test_post_write_check_blocks_activation_and_stores_index_failed(db):
     doc = enriched_fixture("handbook_pdf")
     parents, children = chunk(doc)
     embedded = embed_chunks(children, model=FakeModel(), cache=InMemoryEmbeddingCache())
@@ -130,7 +130,15 @@ def test_post_write_check_blocks_activation_and_leaves_staging(db):
         with pytest.raises(BException) as exc:
             activate(conn, "DOC001", "v1")
     assert exc.value.error_code == ErrorCode.B_INDEX_WRITE_FAILED and exc.value.error.retryable
-    assert versions(db)[0][1] == "STAGING"
+    # the failure is a stored state now (error_code, timestamp), not a version stuck in STAGING
+    assert versions(db)[0][1] == "INDEX_FAILED"
+    with psycopg.connect(db) as conn:
+        assert conn.execute(
+            "SELECT error_code, failed_at IS NOT NULL FROM documents"
+        ).fetchone() == (
+            "B_INDEX_WRITE_FAILED",
+            True,
+        )
 
 
 def test_ingest_finishes_a_version_stuck_in_staging(db):

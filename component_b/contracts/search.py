@@ -65,6 +65,11 @@ class HealthStatus(Strict):
     status: Literal["ok", "degraded", "down"]
     embedding_version: str
     counts_by_status: dict[str, int]
+    documents_by_state: dict[str, int] = Field(
+        default_factory=dict,
+        description="Document versions per state, including QUARANTINED, EMBED_FAILED and "
+        "INDEX_FAILED. Failed documents are never searchable; list_failed() names them.",
+    )
     stale_embedding_chunks: int = Field(
         ge=0, description="Chunks whose embedding_version is not the active one (never searched)."
     )

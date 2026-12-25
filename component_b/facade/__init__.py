@@ -1,5 +1,6 @@
 """M6: the only read path into Component B."""
 
+from .active import ActiveEmbedding
 from .db import configure
 from .search import (
     active_embedding_version,
@@ -13,6 +14,7 @@ from .search import (
 )
 
 __all__ = [
+    "ActiveEmbedding",
     "active_embedding_version",
     "configure",
     "embed_query",

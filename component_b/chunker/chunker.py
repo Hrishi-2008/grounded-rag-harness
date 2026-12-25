@@ -274,6 +274,21 @@ def _render_table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def _group_pages(
+    table: InputTable, groups: list[list[list[str]]]
+) -> list[tuple[int | None, int | None]]:
+    """First and last page of each row group (they differ for a table that continues on the next
+    page and a group straddles the break)."""
+    if not table.row_pages:
+        return [(table.page_number, table.page_number)] * len(groups)
+    out, i = [], 0
+    for g in groups:
+        pages = table.row_pages[i : i + len(g)]
+        i += len(g)
+        out.append((min(pages), max(pages)))
+    return out
+
+
 def _table_groups(doc: EnrichedDocument, table: InputTable) -> list[list[list[str]]]:
     """Row groups of up to TABLE_ROWS_PER_CHUNK rows; a group shrinks if header + rows would
     exceed the max. A row is never split."""
@@ -508,27 +523,31 @@ def _table_parents(b: _Builder, doc: EnrichedDocument) -> None:
             cur_tokens += t
         pieces.append(cur)
 
-        block_ids = [
-            b.block_id for page in doc.pages for b in page.blocks if b.table_id == table.table_id
-        ]
+        ids = set(table.table_ids or [table.table_id])
+        block_ids = [b.block_id for page in doc.pages for b in page.blocks if b.table_id in ids]
+        spans = _group_pages(table, groups)  # (first page, last page) per row group
+        g_index = 0
         for piece in pieces:
             rows = [r for g in piece for r in g]
             body = _render_table(table.header_row, rows)
             parent_text = f"{caption}\n{body}" if caption else body
-            pid = b.add_parent(
-                path, parent_text, table.page_number, table.page_number, table.locator
-            )
+            piece_spans = spans[g_index : g_index + len(piece)]
+            g_index += len(piece)
+            first = min((s[0] for s in piece_spans if s[0] is not None), default=None)
+            last = max((s[1] for s in piece_spans if s[1] is not None), default=None)
+            pid = b.add_parent(path, parent_text, first, last, table.locator)
             drafts = [
                 _Draft(
                     text=_render_table(table.header_row, g),
-                    page_number=table.page_number,
+                    page_number=span[0],
+                    page_end=span[1],
                     char_start=0,
                     char_end=0,
                     chunk_type=ChunkType.TABLE,
                     locator=table.locator,
                     block_ids=block_ids,
                 )
-                for g in piece
+                for g, span in zip(piece, piece_spans, strict=True)
             ]
             b.add_children(pid, path, header, drafts)
 

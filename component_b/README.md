@@ -1,0 +1,196 @@
+# Component B: metadata, chunking, embeddings, index, search
+
+Turns clean documents from Component A into a searchable, versioned, permission-aware knowledge
+base in Postgres (pgvector for vectors, ParadeDB `pg_search` for BM25). Component C reads it
+**only** through `component_b.facade`. The full design is in `docs/component_b.md`.
+
+Rules that never bend: no LLM calls anywhere in B (the embedding model is the only ML); the
+permission filter is built by the facade and cannot be turned off; a missing ACL means
+quarantine; the same input and config give the same chunks and the same IDs.
+
+```
+A's NormalizedDocument + manifest
+  -> M1 enrich -> M2 chunk -> M3 embed -> M4 write (STAGING) -> M5 activate (ACTIVE)
+                                                                   |
+Component C  --SearchContext-->  facade (M6)  -->  Postgres  <-----+
+```
+
+## Run it
+
+Python 3.11, [uv](https://docs.astral.sh/uv/). On Windows without `make` use `./scripts/dev.ps1 <task>`.
+
+```bash
+make install                       # venv + dependencies
+docker compose up -d --wait        # paradedb/paradedb:0.28.4-pg17 on localhost:5433
+python -m component_b.store.migrate   # applies component_b/store/migrations/*.sql in order
+make test                          # needs Docker for the store/facade tests (testcontainers)
+make lint
+make eval                          # retrieval eval for chunk sizes 128 / 256 / 384
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `B_DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/component_b` | ingestion and lifecycle |
+| `B_FACADE_DATABASE_URL` | falls back to `B_DATABASE_URL` | facade connection; should be a login role `IN ROLE b_facade` (SELECT on `chunks`, `parent_chunks`; INSERT on `search_audit`) |
+| `B_TEST_DATABASE_URL` | unset | run the tests against an existing migrated database instead of a container |
+| `HF_HUB_OFFLINE=1` | unset | use the cached embedding model without network |
+
+Other commands: `make schemas` (re-export JSON Schemas to `contracts/schemas/` after changing a
+contract), `make fixtures` (rebuild `tests/fixtures/component_a/`), `python eval/label.py`
+(rewrite `chunk_ids` in `eval/golden.jsonl` after a chunker change),
+`python scripts/reembed.py --help` (model upgrade dry run).
+
+## Add a document
+
+A's `NormalizedDocument` JSON plus a small manifest of business labels:
+
+```python
+from component_b.a_schema import NormalizedDocument
+from component_b.contracts import IngestionManifest
+from component_b.store import ingest
+
+record = NormalizedDocument.model_validate_json(open("handbook.json", encoding="utf-8").read())
+manifest = IngestionManifest(
+    trust_level="approved",  # approved | draft | external | archived (required)
+    owner_department="HR",
+    effective_date="2026-01-01",
+    source_path="/hr/policies/handbook.pdf",  # folder rules give doc_type "policy"
+    # access_control=["group:hr"],      # optional: can only NARROW A's allowed_groups
+)
+result = ingest(record, manifest)  # dsn defaults to B_DATABASE_URL
+print(result.state, result.outcome, result.chunks)  # ACTIVE activated 4
+```
+
+- ACL comes from A's `access_context["allowed_groups"]` (stored as `group:<name>`), intersected with
+  `manifest.access_control` when given. An empty result raises `B_ACL_MISSING` (quarantine).
+- Ingest again with the same version and hash: no-op (`outcome == "duplicate"`,
+  `code == B_DUPLICATE_VERSION`). Same version, other hash: `B_VERSION_CONFLICT`.
+- A new `document_version` of the same `document_id` supersedes the old one atomically; an older
+  `effective_date` than the active version is stored but not made latest (`flags` has
+  `effective_date_older_than_active`).
+- Change permissions without re-embedding: `lifecycle.update_acl(conn, "DOC001", ["group:hr"])`.
+  Delete: `lifecycle.delete(conn, "DOC001")` (rows go with `purge_deleted`).
+- **Deleting the latest version** (`delete(conn, "DOC001", "v2")`) promotes, in the same
+  transaction, the most recent non-deleted SUPERSEDED version (newest `effective_date`, then newest
+  ingest) back to ACTIVE + latest; `result.promoted` names it. No such version: the document has no
+  searchable version. Deleting a SUPERSEDED version, or all versions at once, promotes nothing.
+- `ingest` returns a final state. A failure raises `BException` **and** is stored (next section).
+
+## Failed documents
+
+`QUARANTINED` (no ACL, bad metadata), `EMBED_FAILED` and `INDEX_FAILED` (write error or failed
+post-write check) are rows in `documents` with `error_code`, `error_message`, `error_stage`,
+`error_retryable` and `failed_at`. The message is built from ids, stage and exception class: it never
+contains document text. They have no ACTIVE/SUPERSEDED chunks, so they are never searchable.
+Ingesting the same version again replaces the failed row; a failed attempt never touches a live
+(ACTIVE, SUPERSEDED, DELETED) version. Rejections that are not failure states
+(`B_INPUT_INVALID`, `B_VERSION_CONFLICT`, ...) are only raised.
+
+- `lifecycle.list_failed(conn, tenant_id)`: the tenant's failed documents, newest first (admin
+  function; the facade role cannot read `documents`).
+- `facade.health().documents_by_state`: document count per state, e.g.
+  `{"ACTIVE": 41, "QUARANTINED": 2, "EMBED_FAILED": 1}`.
+
+## Re-embedding and ingestion
+
+`ingest` writes the vector of the **active** embedding version (`index_config['active_embedding']`)
+and, while a backfill runs, also the **pending** one (`index_config['pending_embedding']`, set and
+cleared by `scripts/reembed.py`). So a document ingested after a switch, or during a backfill, is
+found by `vector_search` with the new version. `activate` refuses a version that lacks the active
+vector (`INDEX_FAILED`, retryable). `reembed.py --rollback` refuses while chunks lack the built-in
+vector (`--force` overrides).
+
+## Public API: `component_b.facade`
+
+Everything takes a `SearchContext` first, built from the **gateway's verified identity** (never
+from the user's message):
+
+```python
+from component_b import facade
+from component_b.contracts import SearchContext
+
+ctx = SearchContext(
+    tenant_id="TENANT_ACME",
+    principals=["group:all-employees", "group:eng"],
+    request_id="REQ-7f3a",
+    deadline_ms=2000,
+)
+
+vec = facade.embed_query("annual leave entitlement")
+vector = facade.vector_search(ctx, vec, k=30, filters={"doc_type": ["policy"]})
+keyword = facade.keyword_search(ctx, "annual leave entitlement", k=30)
+```
+
+| Function | Returns | Notes |
+| --- | --- | --- |
+| `embed_query(text)` | `list[float]` | active model, query instruction, L2-normalised |
+| `vector_search(ctx, query_vector, k=30, filters=None, *, embedding_version=None)` | `SearchResponse` | cosine, best first; wrong dimension or version: `B_EMBEDDING_VERSION_MISMATCH` |
+| `keyword_search(ctx, query_text, k=30, filters=None)` | `SearchResponse` | BM25 over context header + text |
+| `get_chunks(ctx, chunk_ids)` | `list[ChunkRecord]` | request order; unknown and forbidden ids are both absent |
+| `get_parent(ctx, chunk_id)` | `ParentChunk \| None` | inherits the child's permission |
+| `get_neighbors(ctx, chunk_id, before=1, after=1)` | `list[ChunkRecord]` | same section, by ordinal, anchor excluded |
+| `health()` | `HealthStatus` | active embedding version, counts by status, index status (`ok`/`degraded`/`down`) |
+
+- **Filters** (`SearchFilters`): `doc_type`, `trust_level`, `effective_on`, `include_superseded`.
+  They only narrow. Any other key (for example `access_control`, `tenant_id`) is rejected with
+  `B_INVALID_REQUEST`. `include_superseded=True` adds older versions of documents the caller can
+  already read.
+- **Always applied inside the SQL** and checked again in Python: `tenant_id`, ACL overlap
+  (`access_control && principals`), `status`, latest version, active embedding version.
+- `SearchResponse.filtered_out_by_acl` is always `null`. Empty result = `status: "ok"`, `results: []`;
+  results are never padded. Vector and keyword lists are separate; fuse them in C (RRF).
+- `ctx.deadline_ms` becomes the Postgres `statement_timeout` (`B_TIMEOUT` when hit).
+- For restricted users the vector search uses pgvector iterative scans and, if HNSW is still short,
+  completes the list with an exact scan, so `k` results come back whenever `k` are allowed.
+- Responses validate against `contracts/schemas/*.schema.json`.
+
+## Error codes
+
+Raised as `component_b.errors.BException` carrying a `BError` (`error_code`, `message`,
+`retryable`, `stage`, `document_id`, `document_version`, `resulting_state`).
+
+| Code | Raised by | Retryable | Meaning |
+| --- | --- | --- | --- |
+| `B_INPUT_INVALID` | adapter, lifecycle | no | A's record is wrong, or a lifecycle call named an unknown document |
+| `B_UPSTREAM_INCOMPLETE` | adapter | no | A's status is not `completed` |
+| `B_SECURITY_NOT_PASSED` | adapter | no | A did not finish scanning |
+| `B_ACL_MISSING` | M1, `update_acl` | no | no readable principal: quarantine / empty ACL refused |
+| `B_METADATA_INVALID` | M1 | no | unknown trust level, bad date: quarantine |
+| `B_CHUNK_INVARIANT` | M2 | no | a chunk breaks an invariant: a bug in B |
+| `B_EMBED_FAILED` | M3 | yes | model error after 3 attempts (`EMBED_FAILED`) |
+| `B_INDEX_WRITE_FAILED` | M4, M5 | yes | write rolled back, or post-write check failed (`INDEX_FAILED`) |
+| `B_VERSION_CONFLICT` | M4 | no | same version, different content hash |
+| `B_DUPLICATE_VERSION` | `ingest` | n/a | same version and hash: no-op (info on the result, not raised) |
+| `B_INVALID_TRANSITION` | M5 | no | the state machine does not allow that transition |
+| `B_CONTEXT_REQUIRED` | facade | no | no valid `SearchContext` (no query ran) |
+| `B_INVALID_REQUEST` | facade | no | `k` out of 1..200, unknown filter key, bad ids |
+| `B_TIMEOUT` | facade | yes | `deadline_ms` exceeded |
+| `B_BACKEND_UNAVAILABLE` | facade | yes | database down, or the HNSW index is missing or still building (keyword search still works) |
+| `B_EMBEDDING_VERSION_MISMATCH` | facade | no | query vector from another model or dimension: use `facade.embed_query` |
+
+## Observability
+
+- **Spans** (OpenTelemetry API; no-ops until an SDK is installed, `telemetry.setup_tracing()` prints
+  them): `b.ingest` with children `b.ingest.M1_enrich` ... `M5_activate` (attributes `b.request_id` =
+  A's `ingestion_id`, `b.trace_id` = A's `trace_id`), and `b.facade.<op>` for every facade call
+  (`b.request_id`, `b.trace_id`, `b.tenant_id`, `b.returned`, `b.acl_dropped`).
+- **Logs**: one JSON line per facade call and per ingest on logger `component_b.calls`:
+  `ts, component, op, request_id, trace_id, tenant_id, k, returned, acl_dropped, embedding_version,
+  took_ms, status` (+ `error_code`). Never chunk text or query text. ACL re-check drops are logged on
+  `component_b.security` as `SECURITY ALERT` and must be 0.
+- **Audit**: every facade call appends a row to `search_audit` (the only place query text is kept;
+  `b_auditor` reads it, the facade role can only insert). A failed audit write is logged and never
+  fails the search.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `contracts/` | Pydantic models; JSON Schemas are exported to `/contracts/schemas/` |
+| `adapters/component_a.py` | A's record + manifest -> B's input (the only place A's schema is read) |
+| `metadata/` `chunker/` `embedder/` | M1, M2, M3 (pure functions, no database) |
+| `store/` | migrations, `write_staging`, `ingest`, Postgres embedding cache |
+| `lifecycle/` | state machine, `activate`, `delete`, `purge_deleted`, `update_acl`, `reconcile` |
+| `facade/` | the only read path |
+| `telemetry.py` | spans and JSON log lines |
+| `/eval`, `/scripts/reembed.py` | retrieval eval, model-upgrade dry run |

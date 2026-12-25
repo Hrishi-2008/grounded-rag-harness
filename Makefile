@@ -1,4 +1,4 @@
-.PHONY: install lint test schemas fixtures
+.PHONY: install lint test schemas fixtures eval
 
 install:
 	uv venv --python 3.11
@@ -16,3 +16,6 @@ schemas:
 
 fixtures:
 	uv run python scripts/make_fixtures.py
+
+eval:
+	uv run python eval/run_eval.py

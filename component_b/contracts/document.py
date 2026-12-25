@@ -98,6 +98,12 @@ class InputTable(Strict):
     table_id: str
     page_index: int | None = Field(default=None, ge=0)
     page_number: int | None = Field(default=None, ge=1)
+    # Set only when A's per-page tables were joined as one table that continues on the next
+    # page(s) (see adapters.component_a._merge_continued_tables): last page, the A table ids that
+    # were joined, and the page of every row.
+    page_end: int | None = Field(default=None, ge=1)
+    table_ids: list[str] = Field(default_factory=list)
+    row_pages: list[int] | None = None
     locator: Locator
     heading_path: list[str]
     caption: str | None = None

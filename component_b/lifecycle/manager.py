@@ -12,9 +12,11 @@ from datetime import date
 import psycopg
 
 from component_b.contracts import DocumentState, ErrorCode
-from component_b.errors import raise_b
+from component_b.errors import BException, raise_b
+from component_b.store.embedding_config import load_active
 from component_b.store.writer import advisory_key
 
+from .failures import mark_staged_failed
 from .states import check_transition
 
 STAGE = "M5_lifecycle"
@@ -61,6 +63,17 @@ def activate(conn: psycopg.Connection, document_id: str, document_version: str) 
     SUPERSEDED, not latest, and the result carries the flag `effective_date_older_than_active`.
     Activating an already ACTIVE version is a no-op.
     """
+    try:
+        return _activate(conn, document_id, document_version)
+    except BException as exc:
+        if exc.error.resulting_state == S.INDEX_FAILED and exc.error.stage == STAGE:
+            mark_staged_failed(conn, exc.error)  # the transaction above rolled back; persist now
+        raise
+
+
+def _activate(
+    conn: psycopg.Connection, document_id: str, document_version: str
+) -> ActivationResult:
     with conn.transaction():
         _lock(conn, document_id)
         row = conn.execute(
@@ -75,12 +88,13 @@ def activate(conn: psycopg.Connection, document_id: str, document_version: str) 
             "SELECT count(*) FROM chunks WHERE document_id = %s AND document_version = %s",
             (document_id, document_version),
         ).fetchone()[0]
+        active = load_active(conn, fresh=True)
         if state == S.ACTIVE:
             return ActivationResult(document_id, document_version, S.ACTIVE, True, chunks=n_chunks)
         check_transition(
             state, S.ACTIVE, document_id=document_id, document_version=document_version
         )
-        _post_write_checks(conn, document_id, document_version, n_chunks, expected)
+        _post_write_checks(conn, document_id, document_version, n_chunks, expected, active.column)
 
         current = conn.execute(
             "SELECT document_version, effective_date FROM documents "
@@ -111,16 +125,21 @@ def _older(new: date | None, current: date | None) -> bool:
 
 
 def _post_write_checks(
-    conn: psycopg.Connection, document_id: str, version: str, n_chunks: int, expected: int | None
+    conn: psycopg.Connection,
+    document_id: str,
+    version: str,
+    n_chunks: int,
+    expected: int | None,
+    column: str = "embedding",
 ) -> None:
     problems = []
     if n_chunks == 0:
         problems.append("no chunks")
     if expected is not None and n_chunks != expected:
         problems.append(f"{n_chunks} chunks, {expected} were written")
-    missing = conn.execute(
-        "SELECT count(*) FROM chunks WHERE document_id = %s AND document_version = %s "
-        "AND embedding IS NULL",
+    missing = conn.execute(  # `column` is "embedding" or "embedding_next": the ACTIVE vector
+        f"SELECT count(*) FROM chunks WHERE document_id = %s AND document_version = %s "
+        f"AND {column} IS NULL",
         (document_id, version),
     ).fetchone()[0]
     if missing:
@@ -154,9 +173,20 @@ def _set_version(
 # --- delete / purge -----------------------------------------------------------------------
 
 
-def delete(conn: psycopg.Connection, document_id: str, version: str | None = None) -> list[str]:
+class Deleted(list):
+    """Versions deleted now (a list of version strings) plus `promoted`: the version that became
+    ACTIVE again because the latest one was deleted, or None."""
+
+    promoted: str | None = None
+
+
+def delete(conn: psycopg.Connection, document_id: str, version: str | None = None) -> Deleted:
     """Set DELETED on one version (or all) and on its chunks, in one transaction. Gone from
     search at once; rows stay until `purge_deleted`. Already DELETED versions are skipped.
+    Deleting the ACTIVE latest version of a document promotes, in the same transaction, the most
+    recent non-deleted SUPERSEDED version back to ACTIVE + latest (newest effective_date, then
+    newest ingest; it needs chunks with a vector for the active embedding). With none left the
+    document has no searchable version. Deleting all versions never promotes.
     Returns the versions deleted now."""
     with conn.transaction():
         _lock(conn, document_id)
@@ -168,11 +198,13 @@ def delete(conn: psycopg.Connection, document_id: str, version: str | None = Non
         rows = conn.execute(sql + " ORDER BY document_version", args).fetchall()
         if not rows:
             _missing(document_id, version)
-        deleted = []
+        deleted = Deleted()
+        lost_latest = False
         for ver, state in rows:
             if S(state) == S.DELETED and version is None:
                 continue
             check_transition(S(state), S.DELETED, document_id=document_id, document_version=ver)
+            lost_latest |= S(state) == S.ACTIVE
             conn.execute(
                 "UPDATE documents SET state = 'DELETED', is_latest = false, deleted_at = now() "
                 "WHERE document_id = %s AND document_version = %s",
@@ -184,7 +216,28 @@ def delete(conn: psycopg.Connection, document_id: str, version: str | None = Non
                 (document_id, ver),
             )
             deleted.append(ver)
+        if lost_latest and version is not None:
+            deleted.promoted = _promote_previous(conn, document_id)
         return deleted
+
+
+def _promote_previous(conn: psycopg.Connection, document_id: str) -> str | None:
+    column = load_active(conn, fresh=True).column
+    row = conn.execute(
+        f"SELECT d.document_version FROM documents d WHERE d.document_id = %s "
+        f"AND d.state = 'SUPERSEDED' AND EXISTS (SELECT 1 FROM chunks c "
+        f"WHERE c.document_id = d.document_id AND c.document_version = d.document_version) "
+        f"AND NOT EXISTS (SELECT 1 FROM chunks c WHERE c.document_id = d.document_id "
+        f"AND c.document_version = d.document_version AND c.{column} IS NULL) "
+        f"ORDER BY d.effective_date DESC NULLS LAST, d.created_at DESC, d.document_version DESC "
+        f"LIMIT 1",
+        (document_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    check_transition(S.SUPERSEDED, S.ACTIVE, document_id=document_id, document_version=row[0])
+    _set_version(conn, document_id, row[0], S.ACTIVE, latest=True)
+    return row[0]
 
 
 def purge_deleted(conn: psycopg.Connection, older_than_days: float) -> list[tuple[str, str]]:
@@ -262,11 +315,12 @@ def reconcile(conn: psycopg.Connection) -> list[Mismatch]:
     """Nightly check (docs M5): for every ACTIVE document, chunk count equals what was written,
     no chunk lacks a vector, every chunk is ACTIVE + latest, and the ACL copies match the
     document row. Read-only; returns the mismatches (empty list = healthy)."""
+    column = load_active(conn, fresh=True).column  # the vector that search uses must exist
     rows = conn.execute(
         "SELECT d.document_id, d.document_version, d.chunk_count, d.parent_count, d.is_latest, "
         "d.access_control, d.acl_version, "
         "count(c.chunk_id), "
-        "count(*) FILTER (WHERE c.chunk_id IS NOT NULL AND c.embedding IS NULL), "
+        f"count(*) FILTER (WHERE c.chunk_id IS NOT NULL AND c.{column} IS NULL), "
         "count(*) FILTER (WHERE c.chunk_id IS NOT NULL AND c.status <> 'ACTIVE'), "
         "count(*) FILTER (WHERE c.chunk_id IS NOT NULL AND c.is_latest IS NOT TRUE), "
         "count(*) FILTER (WHERE c.chunk_id IS NOT NULL AND (c.access_control <> d.access_control "

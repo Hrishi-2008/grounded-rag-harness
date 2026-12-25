@@ -24,6 +24,11 @@ class DocumentState(StrEnum):
     INDEX_FAILED = "INDEX_FAILED"
 
 
+FAILED_STATES = frozenset(
+    {DocumentState.QUARANTINED, DocumentState.EMBED_FAILED, DocumentState.INDEX_FAILED}
+)  # persisted with an error; never searchable; a re-ingest replaces them
+
+
 class ChunkType(StrEnum):
     TEXT = "text"
     TABLE = "table"

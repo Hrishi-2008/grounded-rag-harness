@@ -12,6 +12,7 @@ from .document import (
     Locator,
 )
 from .enums import (
+    FAILED_STATES,
     ChunkType,
     DocumentState,
     ErrorCode,
@@ -52,6 +53,7 @@ __all__ = [
     "ChunkMetadata",
     "ChunkRecord",
     "ChunkType",
+    "FAILED_STATES",
     "DocumentState",
     "EmbeddedChunk",
     "EnrichedDocument",

@@ -82,6 +82,56 @@ def resolve_access_control(record: NormalizedDocument, manifest: IngestionManife
     return sorted(allowed)
 
 
+def _merge_continued_tables(tables: list[InputTable], pages: list[InputPage]) -> list[InputTable]:
+    """A reports a table once per page. A table that carries on at the top of the next page
+    (docs edge case "table that spans two pages") becomes ONE table with page_number..page_end.
+
+    Deterministic rule, all must hold: PDF pages; the next page; same header row and heading
+    path; no caption on the continuation; the first table's block is the last block on its page
+    and the continuation's block is the first block on its page.
+    """
+    position: dict[str, tuple[int, int, int]] = {}  # table_id -> (page_index, block_idx, n_blocks)
+    for page in pages:
+        for j, block in enumerate(page.blocks):
+            if block.table_id:
+                position.setdefault(block.table_id, (page.page_index, j, len(page.blocks)))
+
+    merged: list[InputTable] = []
+    for t in tables:
+        prev = merged[-1] if merged else None
+        if prev is not None and _continues(prev, t, position):
+            ids = prev.table_ids or [prev.table_id]
+            row_pages = prev.row_pages or [prev.page_number] * len(prev.rows)
+            end = t.page_number
+            locator = prev.locator
+            if locator.kind == "page":
+                locator = locator.model_copy(update={"end": end})
+            merged[-1] = prev.model_copy(
+                update={
+                    "rows": [*prev.rows, *t.rows],
+                    "row_pages": [*row_pages, *([end] * len(t.rows))],
+                    "table_ids": [*ids, t.table_id],
+                    "page_end": end,
+                    "locator": locator,
+                }
+            )
+        else:
+            merged.append(t)
+    return merged
+
+
+def _continues(prev: InputTable, t: InputTable, position: dict[str, tuple[int, int, int]]) -> bool:
+    last_id = (prev.table_ids or [prev.table_id])[-1]
+    if prev.page_number is None or t.page_number is None:
+        return False
+    if t.page_number != (prev.page_end or prev.page_number) + 1:
+        return False
+    if prev.header_row != t.header_row or prev.heading_path != t.heading_path or t.caption:
+        return False
+    a, b = position.get(last_id), position.get(t.table_id)
+    return bool(a and b and a[1] == a[2] - 1 and b[1] == 0)
+
+
 def from_component_a(
     record: NormalizedDocument,
     manifest: IngestionManifest,
@@ -223,6 +273,8 @@ def from_component_a(
         )
         for t in record.tables
     ]
+
+    tables = _merge_continued_tables(tables, pages)
 
     return BInputDocument(
         trace_id=record.trace_id,

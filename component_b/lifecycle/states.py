@@ -17,7 +17,8 @@ ALLOWED: dict[S, frozenset[S]] = {
     S.STAGING: frozenset({S.ACTIVE, S.SUPERSEDED, S.INDEX_FAILED, S.DELETED}),
     # later life
     S.ACTIVE: frozenset({S.SUPERSEDED, S.DELETED}),
-    S.SUPERSEDED: frozenset({S.DELETED}),
+    # SUPERSEDED -> ACTIVE: only when the latest version is deleted and this one takes over
+    S.SUPERSEDED: frozenset({S.ACTIVE, S.DELETED}),
     S.DELETED: frozenset(),  # terminal; only purge_deleted() removes the rows
     # side exits: retryable failures go back to the step that failed; quarantine needs a human
     S.QUARANTINED: frozenset({S.RECEIVED, S.DELETED}),

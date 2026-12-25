@@ -301,6 +301,19 @@
         "locator": {
           "$ref": "#/$defs/Locator"
         },
+        "page_end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page End"
+        },
         "page_index": {
           "anyOf": [
             {
@@ -327,6 +340,21 @@
           "default": null,
           "title": "Page Number"
         },
+        "row_pages": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Pages"
+        },
         "rows": {
           "items": {
             "items": {
@@ -340,6 +368,13 @@
         "table_id": {
           "title": "Table Id",
           "type": "string"
+        },
+        "table_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Table Ids",
+          "type": "array"
         }
       },
       "required": [

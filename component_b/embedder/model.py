@@ -42,6 +42,19 @@ class SentenceTransformerModel:
         )
 
 
+_named: dict[tuple[str, str], EmbeddingModel] = {}
+
+
+def named_model(name: str, revision: str) -> EmbeddingModel:
+    """Another model, loaded once (the next embedding during a model upgrade)."""
+    key = (name, revision)
+    if key not in _named:
+        with _lock:
+            if key not in _named:
+                _named[key] = SentenceTransformerModel(name, revision)
+    return _named[key]
+
+
 _model: EmbeddingModel | None = None
 _lock = threading.Lock()
 

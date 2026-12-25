@@ -9,6 +9,14 @@
       "title": "Counts By Status",
       "type": "object"
     },
+    "documents_by_state": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "Document versions per state, including QUARANTINED, EMBED_FAILED and INDEX_FAILED. Failed documents are never searchable; list_failed() names them.",
+      "title": "Documents By State",
+      "type": "object"
+    },
     "embedding_version": {
       "title": "Embedding Version",
       "type": "string"

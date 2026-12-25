@@ -23,6 +23,9 @@ def configure(dsn: str | None = None, *, options: str = "") -> None:
     libpq `options` (deployment tuning, e.g. planner settings). Not reachable from a search
     request."""
     global _iterative_scan
+    from .active import reset_cache
+
+    reset_cache()
     with _lock:
         _config.update(dsn=dsn, options=options)
         _iterative_scan = None
@@ -37,6 +40,12 @@ def connect() -> psycopg.Connection:
     conn = psycopg.connect(facade_dsn(), options=options.strip(), connect_timeout=10)
     register_vector(conn)
     return conn
+
+
+def connect_audit() -> psycopg.Connection:
+    """Writable autocommit connection used only to append to `search_audit` (b_facade has
+    INSERT on that table and nothing else)."""
+    return psycopg.connect(facade_dsn(), autocommit=True, connect_timeout=5)
 
 
 def supports_iterative_scan(conn: psycopg.Connection) -> bool:

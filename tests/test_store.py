@@ -114,7 +114,8 @@ def test_error_halfway_leaves_zero_rows_and_is_retryable(db, monkeypatch):
     err = exc.value.error
     assert err.error_code == ErrorCode.B_INDEX_WRITE_FAILED and err.retryable
     assert err.resulting_state == DocumentState.INDEX_FAILED
-    assert counts(db) == {"documents": 0, "parent_chunks": 0, "chunks": 0}
+    # no parents or chunks; the only row is the INDEX_FAILED marker (rolled back work + error info)
+    assert counts(db) == {"documents": 1, "parent_chunks": 0, "chunks": 0}
 
     monkeypatch.undo()  # retry succeeds
     assert (

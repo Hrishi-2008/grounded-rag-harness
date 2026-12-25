@@ -6,7 +6,7 @@ invisible to search), or nothing does. Promotion to ACTIVE is a separate lifecyc
 
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import psycopg
@@ -14,6 +14,7 @@ from pgvector import Vector
 from psycopg.types.json import Jsonb
 
 from component_b.contracts import (
+    FAILED_STATES,
     DocumentState,
     EmbeddedChunk,
     EnrichedDocument,
@@ -60,6 +61,8 @@ def check_version(
     if found is None:
         return None
     stored_hash, state = found
+    if state in FAILED_STATES:
+        return None  # a failed attempt never counts as a stored version: a re-ingest replaces it
     if stored_hash != content_hash:
         raise_b(
             ErrorCode.B_VERSION_CONFLICT,
@@ -127,16 +130,19 @@ def _insert_parents(
 
 
 def _insert_chunks(
-    cur: psycopg.Cursor, doc: EnrichedDocument, children: Sequence[EmbeddedChunk]
+    cur: psycopg.Cursor,
+    doc: EnrichedDocument,
+    by_column: Mapping[str, Sequence[EmbeddedChunk]],
 ) -> None:
-    cur.executemany(
-        "INSERT INTO chunks (chunk_id, parent_id, document_id, document_version, tenant_id, text, "
-        "context_header, chunk_type, section_path, page_start, page_end, locator, char_start, "
-        "char_end, ordinal, token_count, text_hash, metadata, access_control, acl_version, "
-        "status, is_latest, embedding, embedding_version, chunker_version) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,false,%s,%s,%s) "
-        "ON CONFLICT DO NOTHING",
-        [
+    """One row per chunk with the vector(s) of every embedding being written: `embedding` (the
+    built-in model) and/or `embedding_next`, each with its own version."""
+    current = {c.chunk_id: c for c in by_column.get("embedding", ())}
+    nxt = {c.chunk_id: c for c in by_column.get("embedding_next", ())}
+    primary = next(iter(by_column.values()))
+    rows = []
+    for c in primary:
+        cur_c, nxt_c = current.get(c.chunk_id), nxt.get(c.chunk_id)
+        rows.append(
             (
                 c.chunk_id,
                 c.parent_id,
@@ -159,28 +165,59 @@ def _insert_chunks(
                 doc.access_control,
                 INITIAL_ACL_VERSION,
                 DocumentState.STAGING.value,
-                Vector(c.vector),
-                c.embedding_version,
+                None if cur_c is None else Vector(cur_c.vector),
+                None if cur_c is None else cur_c.embedding_version,
+                None if nxt_c is None else Vector(nxt_c.vector),
+                None if nxt_c is None else nxt_c.embedding_version,
                 c.chunker_version,
             )
-            for c in children
-        ],
+        )
+    cur.executemany(
+        "INSERT INTO chunks (chunk_id, parent_id, document_id, document_version, tenant_id, text, "
+        "context_header, chunk_type, section_path, page_start, page_end, locator, char_start, "
+        "char_end, ordinal, token_count, text_hash, metadata, access_control, acl_version, "
+        "status, is_latest, embedding, embedding_version, embedding_next, "
+        "embedding_next_version, chunker_version) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,false,"
+        "%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+        rows,
     )
+
+
+def _by_column(
+    embedded: Sequence[EmbeddedChunk] | Mapping[str, Sequence[EmbeddedChunk]],
+) -> dict[str, list[EmbeddedChunk]]:
+    """A plain list is the built-in embedding (column `embedding`); a mapping is column -> chunks
+    for each embedding written (the active one, plus the pending one during a backfill)."""
+    if isinstance(embedded, Mapping):
+        out = {col: list(chunks) for col, chunks in embedded.items()}
+    else:
+        out = {"embedding": list(embedded)}
+    unknown = set(out) - {"embedding", "embedding_next"}
+    ids = [[c.chunk_id for c in chunks] for chunks in out.values()]
+    if unknown or not out or any(i != ids[0] for i in ids):
+        raise ValueError("embeddings must be for known columns and cover the same chunks")
+    return out
 
 
 def write_staging(
     conn: psycopg.Connection,
     doc: EnrichedDocument,
     parents: Sequence[ParentChunk],
-    children: Sequence[EmbeddedChunk],
+    embedded: Sequence[EmbeddedChunk] | Mapping[str, Sequence[EmbeddedChunk]],
 ) -> WriteResult:
     """Insert the version as STAGING in ONE transaction, under a per-document advisory lock.
 
     - Same version + same content_hash: nothing is written, outcome "duplicate".
     - Same version + different content_hash: raises B_VERSION_CONFLICT.
-    - Any other failure rolls everything back and raises B_INDEX_WRITE_FAILED (retryable).
+    - A earlier QUARANTINED / EMBED_FAILED / INDEX_FAILED row of this version is replaced.
+    - Any other failure rolls everything back and raises B_INDEX_WRITE_FAILED (retryable). The
+      message names the error class only: database errors can quote row data (document text).
     Tenant and ACL are taken from the enriched document, never from the chunk objects.
+    `embedded` is a list (built-in embedding) or {column: chunks} for several embeddings.
     """
+    by_column = _by_column(embedded)
+    children = next(iter(by_column.values()))
     if not children:
         raise_b(
             ErrorCode.B_INDEX_WRITE_FAILED,
@@ -197,16 +234,25 @@ def write_staging(
             state = check_version(conn, doc.document_id, doc.document_version, doc.content_hash)
             if state is not None:
                 return WriteResult("duplicate", state, 0, 0)
+            conn.execute(
+                "DELETE FROM documents WHERE document_id = %s AND document_version = %s "
+                "AND state = ANY(%s)",
+                (
+                    doc.document_id,
+                    doc.document_version,
+                    [st.value for st in FAILED_STATES],
+                ),
+            )
             with conn.cursor() as cur:
                 _insert_document(cur, doc, chunker_version, len(parents), len(children))
                 _insert_parents(cur, doc, parents)
-                _insert_chunks(cur, doc, children)
+                _insert_chunks(cur, doc, by_column)
     except BException:
         raise
     except Exception as exc:  # noqa: BLE001 - everything else is a failed write
         raise_b(
             ErrorCode.B_INDEX_WRITE_FAILED,
-            f"{type(exc).__name__}: {exc}",
+            f"{type(exc).__name__} (sqlstate {getattr(exc, 'sqlstate', None)})",
             stage=STAGE,
             retryable=True,
             document_id=doc.document_id,

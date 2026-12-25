@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EVAL-EV3",
+  "trace_id": "TRACE-EVAL-EV3",
+  "document_id": "EV3",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:0de87da13864df465d042cfa4eb6ec4a2876b42d37614b67df7c67f6f3a7ff8c",
+  "tenant_id": "TENANT_ACME",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Information Security Policy",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Information Security Policy\n\nAccounts and devices\n\nThis policy protects company and customer information. It applies to everyone who uses company systems, including contractors and temporary staff. Breaking the policy can lead to disciplinary action and, for serious cases, to legal action.\n\nPasswords must be at least 14 characters long and are changed every 180 days. The last 12 passwords cannot be reused. Multi-factor authentication is mandatory for all remote access and for every administrator account.\n\nCompany laptops use full-disk encryption and lock automatically after 5 minutes of inactivity. Employees must not disable the security software or install programs that the IT department has not approved. Lost or stolen laptops are reported immediately.\n\nPersonal phones and tablets may read company email only through the managed mobile application. Company files must not be copied to personal cloud storage or to USB sticks. The IT department can remotely wipe the managed application if a device is lost.\n\nGuests receive a separate wireless network that has no access to internal systems. Visitors must wear a badge and be accompanied in all areas that contain servers or customer records. Tailgating through secured doors is not allowed.\n\nData and incidents\n\nData is classified as Public, Internal, Confidential or Restricted. Restricted data, such as customer payment details and health records, must never be stored on laptops or sent by email. It may only be handled in the approved secure systems.\n\nConfidential documents are shared only with named people who need them for their work. Sharing links must expire after 30 days. Documents are labelled with their classification in the header and the footer.\n\nSuspected security incidents must be reported to the security desk within one hour, by phone on extension 5555 or by email to security@example.test. Employees must not investigate on their own or delete anything. The security team decides on the next steps and informs management.\n\nEmployees receive simulated phishing tests every quarter. A suspicious message is reported with the Report Phish button in the mail program and must not be forwarded to colleagues. Repeated failures in the test lead to extra training.\n\nVendors with access to Confidential data must sign a data processing agreement and complete the annual security questionnaire. The procurement team keeps the signed agreements. A vendor that suffers a breach must tell the company within 24 hours.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Information Security Policy",
+          "heading_path": [
+            "Information Security Policy"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "heading",
+          "text": "Accounts and devices",
+          "heading_path": [
+            "Information Security Policy",
+            "Accounts and devices"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b3",
+          "type": "paragraph",
+          "text": "This policy protects company and customer information. It applies to everyone who uses company systems, including contractors and temporary staff. Breaking the policy can lead to disciplinary action and, for serious cases, to legal action.",
+          "heading_path": [
+            "Information Security Policy",
+            "Accounts and devices"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b4",
+          "type": "paragraph",
+          "text": "Passwords must be at least 14 characters long and are changed every 180 days. The last 12 passwords cannot be reused. Multi-factor authentication is mandatory for all remote access and for every administrator account.",
+          "heading_path": [
+            "Information Security Policy",
+            "Accounts and devices"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b5",
+          "type": "paragraph",
+          "text": "Company laptops use full-disk encryption and lock automatically after 5 minutes of inactivity. Employees must not disable the security software or install programs that the IT department has not approved. Lost or stolen laptops are reported immediately.",
+          "heading_path": [
+            "Information Security Policy",
+            "Accounts and devices"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b6",
+          "type": "paragraph",
+          "text": "Personal phones and tablets may read company email only through the managed mobile application. Company files must not be copied to personal cloud storage or to USB sticks. The IT department can remotely wipe the managed application if a device is lost.",
+          "heading_path": [
+            "Information Security Policy",
+            "Accounts and devices"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b7",
+          "type": "paragraph",
+          "text": "Guests receive a separate wireless network that has no access to internal systems. Visitors must wear a badge and be accompanied in all areas that contain servers or customer records. Tailgating through secured doors is not allowed.",
+          "heading_path": [
+            "Information Security Policy",
+            "Accounts and devices"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b8",
+          "type": "heading",
+          "text": "Data and incidents",
+          "heading_path": [
+            "Information Security Policy",
+            "Data and incidents"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b9",
+          "type": "paragraph",
+          "text": "Data is classified as Public, Internal, Confidential or Restricted. Restricted data, such as customer payment details and health records, must never be stored on laptops or sent by email. It may only be handled in the approved secure systems.",
+          "heading_path": [
+            "Information Security Policy",
+            "Data and incidents"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b10",
+          "type": "paragraph",
+          "text": "Confidential documents are shared only with named people who need them for their work. Sharing links must expire after 30 days. Documents are labelled with their classification in the header and the footer.",
+          "heading_path": [
+            "Information Security Policy",
+            "Data and incidents"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b11",
+          "type": "paragraph",
+          "text": "Suspected security incidents must be reported to the security desk within one hour, by phone on extension 5555 or by email to security@example.test. Employees must not investigate on their own or delete anything. The security team decides on the next steps and informs management.",
+          "heading_path": [
+            "Information Security Policy",
+            "Data and incidents"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b12",
+          "type": "paragraph",
+          "text": "Employees receive simulated phishing tests every quarter. A suspicious message is reported with the Report Phish button in the mail program and must not be forwarded to colleagues. Repeated failures in the test lead to extra training.",
+          "heading_path": [
+            "Information Security Policy",
+            "Data and incidents"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b13",
+          "type": "paragraph",
+          "text": "Vendors with access to Confidential data must sign a data processing agreement and complete the annual security questionnaire. The procurement team keeps the signed agreements. A vendor that suffers a breach must tell the company within 24 hours.",
+          "heading_path": [
+            "Information Security Policy",
+            "Data and incidents"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

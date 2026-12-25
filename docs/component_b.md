@@ -995,3 +995,53 @@ drifts from A's file.
 - DB role: migration 005 creates `b_facade` (NOLOGIN) with `SELECT` on `chunks` and `parent_chunks` only. Create a login role `IN ROLE b_facade` and point `B_FACADE_DATABASE_URL` at it. Sessions are also opened with `default_transaction_read_only=on`.
 - Not stored in the tables, so not returned: `ChildChunk.split_reason` / `duplicate_of`, and `ParentChunk.locator` (non-PDF parents carry no page or locator).
 - `get_neighbors` means the chunks with adjacent `ordinal` in the same section of the same document version.
+
+## 22. Observability, edge cases and eval: what was built
+
+**Observability (section 12).** `component_b/telemetry.py`: OpenTelemetry spans around each ingest stage (`b.ingest.M1_enrich` to `M5_activate`, attributes `b.request_id` = A's `ingestion_id`, `b.trace_id` = A's `trace_id`) and every facade call (`b.facade.<op>`). One JSON log line per facade call and per ingest on logger `component_b.calls` (`op, request_id, trace_id, tenant_id, k, returned, acl_dropped, embedding_version, took_ms, status`), never with chunk or query text. Query text is written only to `search_audit` (migration 006; `b_facade` may insert, `b_auditor` reads). The audit write is best effort: a failure is logged as `AUDIT WRITE FAILED` and does not fail the search (open question: fail closed?). Metrics (histograms, p95) are not exported yet; the log lines carry the numbers.
+
+**Edge cases (section 14).** Fixtures `tests/fixtures/component_a/edge_*.json` (built by `scripts/edge_fixtures.py`) and `tests/test_edge_cases.py` cover each row. Where B differs from the table:
+
+| Row | What B does |
+| --- | --- |
+| Table that spans two pages | A reports a table once per page. The adapter joins consecutive tables into one when all hold: next page, same header row and heading path, no caption on the continuation, first one is the last block of its page and the continuation is the first block of its page. The result is one table with `page_start` 1 and `page_end` 2, row groups never split, and a group that straddles the break stores both pages. A heuristic: A has no "continued" flag. |
+| Chunk spanning a page break | Not produced. Children never cross a page entry (section 18.9), so each chunk has exactly one page and its text is an exact slice of that page. The page range lives on the **parent** (`page_start` 1, `page_end` 2). |
+| Same paragraph repeated | Identical chunks in one section path are dropped (the first is kept); identical text in different sections is kept. Two identical paragraphs inside one chunk are not removed (that would break the exact-slice rule), and `duplicate_of` is not stored. |
+| ACL with an unknown group | Accepted; with `AdapterConfig(known_groups=...)` set, the document gets the flag `acl_unknown_group:<group>` and a warning is logged. Without a list of known groups nothing is flagged. |
+| Non-English text | Indexed; flag `language_not_english:<lang>` when A's `language` does not start with `en`. |
+| HNSW index not ready | `health()` reports `degraded`; `vector_search` raises `B_BACKEND_UNAVAILABLE` (retryable); `keyword_search` works. |
+| New version with older `effective_date` | Stored `SUPERSEDED`, not latest, flagged `effective_date_older_than_active` on the ingest result. |
+| Two versions at the same moment | The per-document lock serialises them; the newer `effective_date` ends up latest. Equal dates: the one that activates last wins (not upload time). |
+
+**Retrieval eval (section 13).** `eval/golden.jsonl` (38 questions) over A's fixtures plus four longer policy documents (`scripts/eval_corpus.py`), labelled by phrases that must appear in an answering chunk, so labels survive chunk size changes; `chunk_ids` are the ids at the default size (`eval/label.py`). `eval/run_eval.py` reports Recall@5, Recall@20 (hit rate: one fact per question) and MRR for `vector_search` and `keyword_search` separately, through the facade.
+
+**Re-embedding (section 9.5).** `scripts/reembed.py` backfills `chunks.embedding_next` (768 dims) in a background thread while the current model serves, builds `chunks_embedding_next_hnsw`, evaluates both embeddings on the golden set through the facade (`facade.active.serving`), and with `--apply` (only if vector Recall@5 and MRR are not worse and nothing is missing) writes `index_config['active_embedding']`. The facade reads it (5 s cache), searches `embedding_next`, and `facade.embed_query` loads the new model. `--rollback` removes the row. Documents ingested during the backfill or after the flip get the right vector too (section 23.1). Limits: `embedding_next` is fixed at 768 dims.
+
+## 23. Re-embedding writes, stored failures, delete promotion
+
+### 23.1 Ingestion writes the active (and pending) embedding
+
+- `store.embedding_config.write_targets(conn)` returns the ACTIVE embedding (`index_config['active_embedding']`, read fresh, no cache) plus the PENDING one (`index_config['pending_embedding']`) when it uses another column. `ingest` embeds the chunks once per target (cache keys include the version) and `write_staging` stores each vector in its column with its version (`embedding`/`embedding_version`, `embedding_next`/`embedding_next_version`). `chunks` allows either column to be NULL, but not both (`chunks_has_a_vector`).
+- `scripts/reembed.py` sets `pending_embedding` before the backfill and clears it in `finally`, so a document ingested during the backfill is not missing from the new index. `--apply` flips `active_embedding`.
+- `activate` and `reconcile` check the vector column of the ACTIVE embedding. If the flip happens between embedding and activation, the version ends INDEX_FAILED (retryable) instead of going live without a searchable vector.
+- `reembed.py --rollback` refuses while non-deleted chunks have no built-in vector (`--force` overrides).
+- The embedding cache column is `vector` of any dimension, so the next model is cached too.
+
+### 23.2 Failure states are stored
+
+| State | When | Stage |
+| --- | --- | --- |
+| QUARANTINED | no readable ACL, invalid metadata | M1 (from RECEIVED) |
+| EMBED_FAILED | model failed after 3 attempts | M3 (from CHUNKED) |
+| INDEX_FAILED | write rolled back, or post-write check failed | M4 (from EMBEDDED) / M5 `activate` (from STAGING) |
+
+- `documents` gets `error_code`, `error_message` (max 500 chars; ids, stage and exception class only, never document text), `error_stage`, `error_retryable`, `failed_at`. A check constraint requires `error_code` and `failed_at` in these states. An empty ACL is allowed only in these states; `trust_level`, `doc_type`, `title` and `chunker_version` may be NULL there.
+- `lifecycle.record_failure` writes the row under the per-document advisory lock, validates the transition against the state machine, and only overwrites nothing, an earlier failure or a STAGING row. ACTIVE, SUPERSEDED and DELETED rows are never touched. `ingest` calls it before re-raising the `BException`; a problem while persisting is logged and never hides the original error. `activate` persists its own post-check failure (`mark_staged_failed`) and marks the version's chunks INDEX_FAILED.
+- Not persisted: errors without a failure state (`B_INPUT_INVALID`, `B_VERSION_CONFLICT`, ...).
+- Never searchable: search needs chunk status ACTIVE (or SUPERSEDED with `include_superseded`), and failed documents have no such chunks.
+- Re-ingesting the same version replaces the failed row inside `write_staging`'s locked transaction.
+- `lifecycle.list_failed(conn, tenant_id)` lists a tenant's failed documents, newest first. `facade.health()` has `documents_by_state` (from the view `document_state_counts`, the only document data the read-only `b_facade` role can see).
+
+### 23.3 Deleting the latest version
+
+`delete(conn, document_id, version)` on the ACTIVE latest version: in the same transaction, after marking it DELETED, the most recent non-deleted SUPERSEDED version (`effective_date DESC NULLS LAST, created_at DESC, document_version DESC`; it must have chunks and a vector for the active embedding) becomes ACTIVE + `is_latest`, on the document and all its chunks (new transition SUPERSEDED to ACTIVE). If none qualifies, the document has no searchable version. Deleting a SUPERSEDED version, or all versions (`version=None`), promotes nothing. The result is a list of deleted versions with a `.promoted` attribute.

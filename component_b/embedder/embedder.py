@@ -63,13 +63,14 @@ def _encode_with_retry(
     config: EmbedderConfig,
     sleep: Callable[[float], None],
     ids: dict,
+    dimension: int = DIMENSION,
 ) -> np.ndarray:
     last: Exception | None = None
     for attempt in range(1, config.max_attempts + 1):
         try:
             out = l2_normalize(model.encode(texts))
-            if out.shape != (len(texts), DIMENSION):
-                raise ValueError(f"expected shape {(len(texts), DIMENSION)}, got {out.shape}")
+            if out.shape != (len(texts), dimension):
+                raise ValueError(f"expected shape {(len(texts), dimension)}, got {out.shape}")
             return out
         except Exception as err:  # model, runtime or shape errors all count as a failed attempt
             last = err
@@ -94,6 +95,7 @@ def embed_chunks(
     version: str | None = None,
     stats: EmbedStats | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    dimension: int = DIMENSION,
 ) -> list[EmbeddedChunk]:
     version = version or EMBEDDING_VERSION
     cache = DEFAULT_CACHE if cache is None else cache
@@ -123,7 +125,7 @@ def embed_chunks(
             batch = misses[i : i + config.batch_size]
             stats.model_calls += 1
             vectors = _encode_with_retry(
-                model, [PASSAGE_PREFIX + unique[k] for k in batch], config, sleep, ids
+                model, [PASSAGE_PREFIX + unique[k] for k in batch], config, sleep, ids, dimension
             )
             fresh.update({k: v.tolist() for k, v in zip(batch, vectors, strict=True)})
         cache.put_many(fresh)
@@ -141,7 +143,11 @@ def embed_query(
     model: EmbeddingModel | None = None,
     config: EmbedderConfig = DEFAULT_CONFIG,
     sleep: Callable[[float], None] = time.sleep,
+    dimension: int = DIMENSION,
 ) -> list[float]:
-    """Query vector: same model, the model card's query instruction, L2-normalised."""
+    """Query vector: same model, the model card's query instruction, L2-normalised.
+    `dimension` is only changed when another model is evaluated (re-embedding)."""
     model = model or get_model()
-    return _encode_with_retry(model, [QUERY_PREFIX + text], config, sleep, {})[0].tolist()
+    return _encode_with_retry(model, [QUERY_PREFIX + text], config, sleep, {}, dimension)[
+        0
+    ].tolist()

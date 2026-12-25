@@ -137,6 +137,23 @@ def main() -> None:
     dump(OUT / "table_25_rows.json", table_25_rows())
     for name, m in MANIFESTS.items():
         dump(OUT / f"{name}.manifest.json", {k: v for k, v in m.items() if v is not None})
+    from scripts.edge_fixtures import build as build_edge
+    from scripts.eval_corpus import build as build_eval
+
+    for name, (record, man) in {**build_edge(), **build_eval()}.items():
+        NormalizedDocument.model_validate(record)  # prove it satisfies A's contract
+        dump(OUT / f"{name}.json", record)
+        dump(OUT / f"{name}.manifest.json", man)
+    # The v2 record again, but dated BEFORE v1 (edge case: older effective_date).
+    dump(
+        OUT / "handbook_pdf_v2_older.manifest.json",
+        manifest(
+            effective_date="2025-06-01",
+            document_id="DOC001",
+            source_path="/hr/policies/handbook.pdf",
+            supersedes="v1",
+        ),
+    )
     # Empty access_control: A allows a group, but the manifest narrows it to nobody.
     dump(OUT / "handbook_pdf.empty_acl.manifest.json", manifest(access_control=[]))
     print(f"wrote {len(list(OUT.glob('*.json')))} files to {OUT}")

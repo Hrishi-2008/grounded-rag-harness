@@ -8,7 +8,7 @@ clean documents from Component A into a searchable, versioned, permission-aware 
 Postgres (pgvector + BM25) that Component C queries. The full design is in `docs/component_b.md`; read it
 before changing anything.
 
-Layout: `component_b/{adapters,contracts,metadata,chunker,embedder,store,lifecycle,facade}`, tests in `tests/`
+Layout: `component_b/{adapters,contracts,metadata,chunker,embedder,store,lifecycle,facade}`, `eval/`, tests in `tests/`
 (fixtures in `tests/fixtures/component_a/`, copies of A's records plus manifests), exported JSON Schemas in `contracts/schemas/`, helper scripts in `scripts/`.
 
 ## Commands
@@ -20,6 +20,7 @@ Python 3.11, managed with `uv`. On Windows without `make`, use `./scripts/dev.ps
 - Test: `make test` (pytest)
 - Re-export JSON Schemas after changing a contract: `make schemas` (a test fails if they are stale)
 - Regenerate fixtures: `make fixtures`
+- Retrieval eval (chunk sizes 128/256/384, needs Docker): `make eval`. Model-upgrade dry run: `python scripts/reembed.py --help`. Component README: `component_b/README.md`.
 - Database: `docker compose up -d --wait` then `python -m component_b.store.migrate` (DSN from `B_DATABASE_URL`, default localhost:5433). Store tests start their own container via testcontainers and skip if Docker is unavailable.
 
 ## Rules
