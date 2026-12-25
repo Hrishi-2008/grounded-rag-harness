@@ -44,7 +44,8 @@ def documents(draw) -> EnrichedDocument:
         rows = [[draw(word) for _ in range(ncols)] for _ in range(draw(st.integers(1, 30)))]
         caption = draw(st.one_of(st.none(), st.just("Table 1: Things")))
         table = TBL("t1", [f"col{i}" for i in range(ncols)], rows, caption)
-        pages[draw(st.integers(0, len(pages) - 1))].append(table)
+        page = pages[draw(st.integers(0, len(pages) - 1))]
+        page.insert(draw(st.integers(0, len(page))), table)  # anywhere on the page
     return enrich(a_record(pages, source_type=source_type), default_manifest())
 
 
@@ -75,6 +76,7 @@ def test_chunk_invariants(doc):
         assert c.page_start is not None or c.locator is not None, "page or locator"
         assert (c.page_start is not None) == pdf
         assert c.parent_id in parent_ids
+        assert c.metadata.source_block_ids, "at least one source block id"
         if c.chunk_type is ChunkType.TEXT:
             assert c.page_start == c.page_end or not pdf
             if pdf:

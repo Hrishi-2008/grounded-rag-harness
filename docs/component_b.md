@@ -964,3 +964,11 @@ drifts from A's file.
   mapped yet.
 - A has no `doc_type`, `trust_level`, `effective_date` or `owner_department`; the manifest stays the only
   source (who fills it in is still open, section 16).
+
+## 19. Store (M4 writer, step 1)
+
+- Image: `paradedb/paradedb:0.28.4-pg17` ships both pgvector (0.8.7) and ParadeDB `pg_search` (0.28.4), so BM25 uses `pg_search` (no Postgres FTS fallback). `docker-compose.yml` runs it on host port 5433.
+- Migrations: `component_b/store/migrations/*.sql`, applied in filename order by `python -m component_b.store.migrate` and recorded in `schema_migrations`.
+- Indexes on `chunks`: HNSW (`vector_cosine_ops`), BM25 `USING paradedb (chunk_id, context_header, text)`, GIN on `access_control`, btree `(tenant_id, status, is_latest)`.
+- `write_staging(conn, doc, parents, children)`: one transaction, `pg_advisory_xact_lock` on a hash of `document_id`, version check under the lock (same hash: duplicate no-op; different hash: `B_VERSION_CONFLICT`), then `INSERT ... ON CONFLICT DO NOTHING` of the documents row (STAGING) and all parents/children (status STAGING, `is_latest` false). Any other error rolls back and raises `B_INDEX_WRITE_FAILED` (retryable, state INDEX_FAILED). Tenant and ACL come from the enriched document.
+- `ingest(record, manifest, dsn)`: M1 -> M2 -> M3 -> `write_staging`; duplicates return `B_DUPLICATE_VERSION` info without embedding. `PostgresEmbeddingCache` uses its own autocommit connection, so vectors survive a rolled-back write.

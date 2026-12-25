@@ -121,6 +121,15 @@
           "default": null,
           "title": "Owner Department"
         },
+        "source_block_ids": {
+          "description": "A's block_id of every block the chunk text came from (a chunk can span several), so a citation can be traced with A's trace_passage script.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Block Ids",
+          "type": "array"
+        },
         "title": {
           "title": "Title",
           "type": "string"
@@ -141,7 +150,8 @@
         "trust_level",
         "access_control",
         "acl_version",
-        "trace_id"
+        "trace_id",
+        "source_block_ids"
       ],
       "title": "ChunkMetadata",
       "type": "object"

@@ -96,7 +96,10 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-0102"
+        "trace_id": "TRACE-0102",
+        "source_block_ids": [
+          "p1-b2"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     },
@@ -139,7 +142,10 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-0102"
+        "trace_id": "TRACE-0102",
+        "source_block_ids": [
+          "p2-b2"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     },
@@ -182,7 +188,10 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-0102"
+        "trace_id": "TRACE-0102",
+        "source_block_ids": [
+          "p2-b3"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     }

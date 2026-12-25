@@ -26,8 +26,12 @@ dev = [
 [tool.setuptools.packages.find]
 include = ["component_b*"]
 
+[tool.setuptools.package-data]
+"component_b.store" = ["migrations/*.sql"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: loads the real embedding model (deselect with -m \"not slow\")"]
 
 [tool.ruff]
 line-length = 100

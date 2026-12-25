@@ -39,6 +39,11 @@ class ChunkMetadata(Strict):
     access_control: list[str] = Field(min_length=1)
     acl_version: int = Field(ge=1)
     trace_id: str = Field(min_length=1, description="A's trace_id, to join logs across A and B.")
+    source_block_ids: list[str] = Field(
+        min_length=1,
+        description="A's block_id of every block the chunk text came from (a chunk can span "
+        "several), so a citation can be traced with A's trace_passage script.",
+    )
 
 
 class ChildChunk(Strict):

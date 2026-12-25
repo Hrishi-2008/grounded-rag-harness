@@ -96,6 +96,7 @@ CHUNK_RECORD = {
         "access_control": ["group:all_employees"],
         "acl_version": 1,
         "trace_id": "TRACE-74ab3dd037b4",
+        "source_block_ids": ["p4-b2"],
     },
     "status": "ACTIVE",
     "is_latest": True,
@@ -133,9 +134,15 @@ def test_chunk_pages_are_set_together_and_ordered():
         ChunkRecord.model_validate(CHUNK_RECORD | {"page_end": 3})
 
 
-def test_chunk_metadata_requires_trace_id_and_acl():
+def test_chunk_metadata_requires_trace_id_acl_and_source_blocks():
     meta = CHUNK_RECORD["metadata"]
-    for bad in ({k: v for k, v in meta.items() if k != "trace_id"}, meta | {"access_control": []}):
+    bad_metas = (
+        {k: v for k, v in meta.items() if k != "trace_id"},
+        meta | {"access_control": []},
+        meta | {"source_block_ids": []},
+        {k: v for k, v in meta.items() if k != "source_block_ids"},
+    )
+    for bad in bad_metas:
         with pytest.raises(ValidationError):
             ChunkRecord.model_validate(CHUNK_RECORD | {"metadata": bad})
 

@@ -20,6 +20,7 @@ Python 3.11, managed with `uv`. On Windows without `make`, use `./scripts/dev.ps
 - Test: `make test` (pytest)
 - Re-export JSON Schemas after changing a contract: `make schemas` (a test fails if they are stale)
 - Regenerate fixtures: `make fixtures`
+- Database: `docker compose up -d --wait` then `python -m component_b.store.migrate` (DSN from `B_DATABASE_URL`, default localhost:5433). Store tests start their own container via testcontainers and skip if Docker is unavailable.
 
 ## Rules
 

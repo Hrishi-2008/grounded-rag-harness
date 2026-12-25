@@ -76,7 +76,13 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-2f86809c3dc6"
+        "trace_id": "TRACE-2f86809c3dc6",
+        "source_block_ids": [
+          "s1-b2",
+          "s1-b3",
+          "s1-b4",
+          "s1-b5"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     },
@@ -118,7 +124,10 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-2f86809c3dc6"
+        "trace_id": "TRACE-2f86809c3dc6",
+        "source_block_ids": [
+          "s1-b6"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     }

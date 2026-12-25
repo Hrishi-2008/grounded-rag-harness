@@ -58,7 +58,10 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-0795c804f3ab"
+        "trace_id": "TRACE-0795c804f3ab",
+        "source_block_ids": [
+          "p1-b1"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     }

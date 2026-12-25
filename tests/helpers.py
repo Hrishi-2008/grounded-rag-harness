@@ -1,8 +1,11 @@
 """Shared test helpers: A's fixtures, and a builder for synthetic A records."""
 
+import hashlib
 import json
 from datetime import UTC, date, datetime
 from pathlib import Path
+
+import numpy as np
 
 from component_b.a_schema import (
     Block,
@@ -13,6 +16,7 @@ from component_b.a_schema import (
     Table,
 )
 from component_b.contracts import EnrichedDocument, IngestionManifest
+from component_b.embedder import DIMENSION
 from component_b.metadata import enrich
 
 FIXTURES = Path(__file__).parent / "fixtures" / "component_a"
@@ -217,3 +221,25 @@ def sentence(i: int, words: int = 12) -> str:
 
 def paragraph(start: int, n_sentences: int, words: int = 12) -> str:
     return " ".join(sentence(start + k, words) for k in range(n_sentences))
+
+
+class FakeModel:
+    """Deterministic vectors from a text hash; counts and records every call."""
+
+    def __init__(self, fail_times: int = 0, dim: int = DIMENSION, scale: float = 5.0):
+        self.calls: list[list[str]] = []
+        self.fail_times, self.dim, self.scale = fail_times, dim, scale
+
+    def encode(self, texts):
+        self.calls.append(list(texts))
+        if len(self.calls) <= self.fail_times:
+            raise RuntimeError("boom")
+        rows = []
+        for t in texts:
+            seed = int.from_bytes(hashlib.sha256(t.encode()).digest()[:8], "big")
+            rows.append(np.random.default_rng(seed).normal(size=self.dim) * self.scale)
+        return np.array(rows, dtype=np.float32)
+
+    @property
+    def texts(self) -> list[str]:
+        return [t for call in self.calls for t in call]

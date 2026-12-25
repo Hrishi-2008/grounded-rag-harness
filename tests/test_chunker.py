@@ -446,3 +446,60 @@ def test_tiny_section_is_not_merged_into_a_non_sibling():
     doc = build_doc([[H(1, "Ch1"), H(2, "Tiny"), P("Short."), H(1, "Ch2"), P(paragraph(0, 5))]])
     parents, _ = chunk(doc)
     assert [p.section_path for p in parents] == [["Ch1", "Tiny"], ["Ch2"]]
+
+
+# ---- source block ids ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ACCEPTED)
+def test_every_chunk_has_source_block_ids_that_exist_in_a_record(name):
+    doc = enriched_fixture(name)
+    _, children = chunk(doc)
+    all_ids = {b.block_id for p in doc.pages for b in p.blocks}
+    for c in children:
+        ids = c.metadata.source_block_ids
+        assert ids and len(ids) == len(set(ids))
+        assert set(ids) <= all_ids
+
+
+@pytest.mark.parametrize("name", ACCEPTED)
+def test_source_block_ids_trace_back_like_a_trace_passage(name):
+    """A's trace_passage finds a passage by `sentence in block.text`; the block it finds must be
+    one of the chunk's source_block_ids."""
+    doc = enriched_fixture(name)
+    _, children = chunk(doc)
+    blocks = {b.block_id: b for p in doc.pages for b in p.blocks}
+    for c in children:
+        if c.chunk_type is not ChunkType.TEXT:
+            continue
+        for bid, blk in blocks.items():
+            if not blk.skip_for_text and blk.text and blk.text in c.text:
+                assert bid in c.metadata.source_block_ids
+        for bid in c.metadata.source_block_ids:  # and nothing unrelated is listed
+            assert blocks[bid].type != "table"
+            page = doc.pages[blocks[bid].page_index]
+            assert blocks[bid].char_start < c.char_end and blocks[bid].char_end > c.char_start
+            assert page.text[c.char_start : c.char_end] == c.text
+
+
+def test_a_chunk_spanning_blocks_lists_all_of_them():
+    doc = build_doc([[H(1, "Sec"), P("First paragraph here."), P("Second paragraph here.")]])
+    (c,) = chunk(doc)[1]
+    assert c.metadata.source_block_ids == ["p1-b2", "p1-b3"]
+
+
+def test_table_chunks_list_the_table_block():
+    doc = enriched_fixture("handbook_pdf")
+    (t,) = [c for c in chunk(doc)[1] if c.chunk_type is ChunkType.TABLE]
+    assert t.metadata.source_block_ids == ["p2-b3"]
+
+
+def test_a_table_block_in_the_middle_of_a_page_never_ends_up_in_text_chunks():
+    table = TBL("t1", ["a", "b"], [["x1", "y1"], ["x2", "y2"]])
+    doc = build_doc([[H(1, "Sec"), P(paragraph(0, 2)), table, P(paragraph(9, 2))]])
+    _, children = chunk(doc)
+    table_text = doc.pages[0].blocks[2].text
+    text_children = [c for c in children if c.chunk_type is ChunkType.TEXT]
+    assert len(text_children) == 2  # the table splits the run
+    assert all(table_text not in c.text and "a: x1" not in c.text for c in text_children)
+    assert [c.metadata.source_block_ids for c in text_children] == [["p1-b2"], ["p1-b4"]]

@@ -114,7 +114,10 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-d4911f2fbd34"
+        "trace_id": "TRACE-d4911f2fbd34",
+        "source_block_ids": [
+          "s1-b1"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     },
@@ -157,7 +160,11 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-d4911f2fbd34"
+        "trace_id": "TRACE-d4911f2fbd34",
+        "source_block_ids": [
+          "s2-b3",
+          "s2-b4"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     },
@@ -199,7 +206,10 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-d4911f2fbd34"
+        "trace_id": "TRACE-d4911f2fbd34",
+        "source_block_ids": [
+          "s3-b2"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     },
@@ -242,7 +252,10 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-d4911f2fbd34"
+        "trace_id": "TRACE-d4911f2fbd34",
+        "source_block_ids": [
+          "s2-b5"
+        ]
       },
       "chunker_version": "chunker-1.0.0"
     }

@@ -110,6 +110,7 @@ class Para:
     start: int
     end: int
     locator: Locator
+    run: int = 0  # raised at every skipped table block: a child never spans one
 
 
 @dataclass
@@ -124,10 +125,12 @@ class Body:
 def _build_bodies(doc: EnrichedDocument) -> list[Body]:
     bodies: list[Body] = []
     active: Body | None = None
+    run = 0
     for page in doc.pages:
         synthetic: Body | None = None
         for blk in page.blocks:
             if blk.skip_for_text:
+                run += 1  # table text is chunked from tables[]; keep it out of text children
                 continue
             if blk.type == "heading":
                 path = tuple(blk.heading_path) or (blk.text,)
@@ -148,11 +151,12 @@ def _build_bodies(doc: EnrichedDocument) -> list[Body]:
                     synthetic = Body(path=(label,), leaf=label, synthetic=True)
                     bodies.append(synthetic)
                 target = synthetic
-            para = Para(page.page_index, blk.char_start, blk.char_end, blk.locator)
+            para = Para(page.page_index, blk.char_start, blk.char_end, blk.locator, run)
             last = target.paras[-1] if target.paras else None
             if (
                 last is not None
                 and last.page_index == para.page_index
+                and last.run == para.run
                 and page.text[last.start : last.end].endswith(":")
             ):
                 # A list stays with the sentence that introduces it.
@@ -308,6 +312,7 @@ class _Draft:
     char_end: int
     chunk_type: ChunkType
     locator: Locator
+    block_ids: list[str]
     page_end: int | None = None
     split_reason: str | None = None
 
@@ -329,6 +334,7 @@ class _Builder:
             access_control=doc.access_control,
             acl_version=1,
             trace_id=doc.trace_id,
+            source_block_ids=["-"],  # placeholder, replaced per chunk
         )
 
     def add_parent(
@@ -388,7 +394,7 @@ class _Builder:
                     token_count=count_tokens(dr.text),
                     text_hash=h,
                     split_reason=dr.split_reason,
-                    metadata=self._metadata,
+                    metadata=self._metadata.model_copy(update={"source_block_ids": dr.block_ids}),
                     chunker_version=CHUNKER_VERSION,
                 )
             )
@@ -444,7 +450,10 @@ def _text_parents(b: _Builder, doc: EnrichedDocument, groups: list[list[Body]]) 
             i = 0
             while i < len(piece):  # runs of paragraphs on the same page entry
                 j = i
-                while j < len(piece) and piece[j].page_index == piece[i].page_index:
+                while j < len(piece) and (piece[j].page_index, piece[j].run) == (
+                    piece[i].page_index,
+                    piece[i].run,
+                ):
                     j += 1
                 run = piece[i:j]
                 page = doc.pages[run[0].page_index]
@@ -458,6 +467,13 @@ def _text_parents(b: _Builder, doc: EnrichedDocument, groups: list[list[Body]]) 
                             char_end=pc.end,
                             chunk_type=ChunkType.TEXT,
                             locator=_fold_locators(touched or [run[0].locator]),
+                            block_ids=[
+                                b.block_id
+                                for b in page.blocks
+                                if not b.skip_for_text
+                                and b.char_start < pc.end
+                                and b.char_end > pc.start
+                            ],
                             split_reason=pc.split_reason,
                         )
                     )
@@ -492,6 +508,9 @@ def _table_parents(b: _Builder, doc: EnrichedDocument) -> None:
             cur_tokens += t
         pieces.append(cur)
 
+        block_ids = [
+            b.block_id for page in doc.pages for b in page.blocks if b.table_id == table.table_id
+        ]
         for piece in pieces:
             rows = [r for g in piece for r in g]
             body = _render_table(table.header_row, rows)
@@ -507,6 +526,7 @@ def _table_parents(b: _Builder, doc: EnrichedDocument) -> None:
                     char_end=0,
                     chunk_type=ChunkType.TABLE,
                     locator=table.locator,
+                    block_ids=block_ids,
                 )
                 for g in piece
             ]
@@ -528,6 +548,8 @@ def _check_invariants(
             problem = f"chunk {c.chunk_id} has unknown parent"
         elif c.chunk_id in seen:
             problem = f"duplicate chunk_id {c.chunk_id}"
+        elif not c.metadata.source_block_ids:
+            problem = f"chunk {c.chunk_id} has no source block id"
         seen.add(c.chunk_id)
         if problem:
             break
