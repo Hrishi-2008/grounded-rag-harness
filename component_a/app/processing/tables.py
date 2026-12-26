@@ -30,12 +30,18 @@ def clean_cell(value) -> str:
 
 def make_table(table_id: str, raw_rows: list[list], page_number: int | None, location: Location,
                heading_path: list[str]) -> Table | None:
-    """First row is the header. Rows are padded or cut to the header width. None if nothing is left."""
+    """The first row with any text is the header. Rows are padded or cut to the widest row.
+
+    Blank rows before the first data row and after the last one are dropped; blank rows in between are
+    kept as empty cells, so rows[i] is always data row i + 1 of the original table. None if no text.
+    """
     rows = [[clean_cell(c) for c in row] for row in raw_rows]
-    rows = [row for row in rows if any(row)]
-    if not rows:
+    filled = [i for i, row in enumerate(rows) if any(row)]
+    if not filled:
         return None
-    header, body = rows[0], rows[1:]
+    header, body = rows[filled[0]], rows[filled[0] + 1: filled[-1] + 1]
+    while body and not any(body[0]):
+        body = body[1:]
     width = max(len(r) for r in rows)
     headers = [h or f"Column {i}" for i, h in enumerate(header + [""] * (width - len(header)), start=1)]
     body = [(r + [""] * width)[:width] for r in body]

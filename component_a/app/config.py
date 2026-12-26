@@ -33,5 +33,5 @@ class Settings(BaseSettings):
     pii_min_score: float = 0.3           # Presidio findings scored lower are ignored (phones score 0.4)
     security_policy_version: str = "sec-v1"
     redaction_policy_version: str = "redact-v1"
-    pipeline_version: str = "component-a/1.0.0"
+    pipeline_version: str = "component-a/1.1.0"
     dev_mode: bool = True                          # synthetic files only; real uploads stay off

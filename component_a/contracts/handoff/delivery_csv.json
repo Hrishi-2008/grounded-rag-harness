@@ -1,0 +1,132 @@
+{
+  "schema_version": "component-a.delivery/1",
+  "representation": {
+    "schema_version": "component-a.representation/1",
+    "representation_id": "rep-e91db4198359a69debffdd96c1461b18",
+    "generation": 1,
+    "representation_action": "new",
+    "supersedes": null,
+    "tenant_id": "TENANT_ACME",
+    "document_id": "DOC002",
+    "document_version": "v1",
+    "ingestion_id": "ING-20261226-568ef797",
+    "content_hash": "sha256:1647eecbc014b272ada8e2bd244896a5803ecbc1bd3f7953589e61379462fe04",
+    "protected_digest": "sha256:944ff39ea5fc61528e3fd4bcbd96f5a730b717c1b2e61e0ac2e4dd35ed9b9d33",
+    "access_digest": "sha256:f5328554130c38937d58dc21a761b2c6125bcafcc66d9884fae01fbffdd64990",
+    "policy_version": "sec-v1|redact-v1",
+    "extractor_version": "component-a/1.1.0",
+    "lineage_ref": "hr-portal:hr-portal://documents/leave",
+    "processing_status": "completed",
+    "warning_codes": [],
+    "merged_cell_tables": [],
+    "released_at": "2026-12-26T15:43:15Z"
+  },
+  "document": {
+    "schema_version": "1.0",
+    "ingestion_id": "ING-20261226-568ef797",
+    "trace_id": "TRACE-0fb8bd35d7b6",
+    "document_id": "DOC002",
+    "document_version": "v1",
+    "version_action": "new",
+    "previous_version": null,
+    "content_hash": "sha256:1647eecbc014b272ada8e2bd244896a5803ecbc1bd3f7953589e61379462fe04",
+    "tenant_id": "TENANT_ACME",
+    "source_type": "csv",
+    "mime_type": "text/csv",
+    "title": null,
+    "language": null,
+    "page_count": 1,
+    "provenance": {
+      "source_id": "hr-portal",
+      "source_ref": "hr-portal://documents/leave",
+      "ingested_at": "2026-12-26T15:43:15.774583Z",
+      "pipeline_version": "component-a/1.1.0",
+      "extractors": {
+        "csv": "python-3.11"
+      },
+      "security_policy_version": "sec-v1",
+      "redaction_policy_version": "redact-v1"
+    },
+    "access_context": {
+      "supplied_by": "hr-portal",
+      "visibility": "internal",
+      "allowed_groups": [
+        "all-employees"
+      ]
+    },
+    "pages": [
+      {
+        "page_number": null,
+        "page_label": null,
+        "location": {
+          "kind": "rows",
+          "start": 2,
+          "end": 4,
+          "ref": null
+        },
+        "status": "ok",
+        "extraction_method": "native",
+        "text": "Employee level: Intern | Annual leave: 10 days | Note: Pro-rated, from joining\nEmployee level: Associate | Annual leave: 20 days | Note: Two lines: first, second\nEmployee level: Manager | Annual leave: 25 days | Note: —",
+        "blocks": [
+          {
+            "block_id": "s1-b1",
+            "type": "table",
+            "text": "Employee level: Intern | Annual leave: 10 days | Note: Pro-rated, from joining\nEmployee level: Associate | Annual leave: 20 days | Note: Two lines: first, second\nEmployee level: Manager | Annual leave: 25 days | Note: —",
+            "heading_path": [],
+            "level": null,
+            "table_id": "t1",
+            "location": {
+              "kind": "rows",
+              "start": 2,
+              "end": 4,
+              "ref": null
+            }
+          }
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "table_id": "t1",
+        "page_number": null,
+        "location": {
+          "kind": "rows",
+          "start": 2,
+          "end": 4,
+          "ref": null
+        },
+        "heading_path": [],
+        "caption": null,
+        "headers": [
+          "Employee level",
+          "Annual leave",
+          "Note"
+        ],
+        "rows": [
+          [
+            "Intern",
+            "10 days",
+            "Pro-rated, from joining"
+          ],
+          [
+            "Associate",
+            "20 days",
+            "Two lines: first, second"
+          ],
+          [
+            "Manager",
+            "25 days",
+            "—"
+          ]
+        ]
+      }
+    ],
+    "processing_status": "completed",
+    "security_status": "passed",
+    "redaction_status": "not_required",
+    "redaction_summary": {},
+    "failed_pages": [],
+    "warnings": [],
+    "errors": []
+  }
+}

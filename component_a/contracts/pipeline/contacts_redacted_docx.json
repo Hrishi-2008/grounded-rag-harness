@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261223-cc21618e",
-  "trace_id": "TRACE-2f86809c3dc6",
+  "ingestion_id": "ING-20261226-d37493b5",
+  "trace_id": "TRACE-f02c0d226696",
   "document_id": "DOC006",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
-  "content_hash": "sha256:0f86ba303d93c8360a4a3d88749136916ce9fa8487be9a4354e481a14268b819",
+  "content_hash": "sha256:d0a272267487d7e2b9bc46cf782c097620fd24390d3e8acaff56dba6e98bcfc7",
   "tenant_id": "TENANT_ACME",
   "source_type": "docx",
   "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -16,8 +16,8 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/contacts_redacted_docx",
-    "ingested_at": "2026-12-23T15:30:59.563826Z",
-    "pipeline_version": "component-a/1.0.0",
+    "ingested_at": "2026-12-26T15:43:12.447242Z",
+    "pipeline_version": "component-a/1.1.0",
     "extractors": {
       "docx": "python-docx-1.2.0"
     },

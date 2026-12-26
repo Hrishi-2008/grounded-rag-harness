@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261223-d64460c7",
-  "trace_id": "TRACE-74ab3dd037b4",
+  "ingestion_id": "ING-20261226-4e204bbf",
+  "trace_id": "TRACE-8aa386d0c9ea",
   "document_id": "DOC001",
   "document_version": "v1",
   "version_action": "new",
@@ -16,8 +16,8 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/handbook_pdf",
-    "ingested_at": "2026-12-23T15:30:59.360056Z",
-    "pipeline_version": "component-a/1.0.0",
+    "ingested_at": "2026-12-26T15:43:11.889367Z",
+    "pipeline_version": "component-a/1.1.0",
     "extractors": {
       "pdf": "pdfplumber-0.11.11"
     },
@@ -34,7 +34,7 @@
   "pages": [
     {
       "page_number": 1,
-      "page_label": "1",
+      "page_label": null,
       "location": {
         "kind": "page",
         "start": 1,
@@ -95,7 +95,7 @@
     },
     {
       "page_number": 2,
-      "page_label": "2",
+      "page_label": null,
       "location": {
         "kind": "page",
         "start": 2,

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261223-e2787cb4",
-  "trace_id": "TRACE-75cfb10398c0",
+  "ingestion_id": "ING-20261226-94d17e1e",
+  "trace_id": "TRACE-381ae72ef21a",
   "document_id": "DOC004",
   "document_version": "v1",
   "version_action": "new",
@@ -16,8 +16,8 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/leave_csv",
-    "ingested_at": "2026-12-23T15:30:59.460767Z",
-    "pipeline_version": "component-a/1.0.0",
+    "ingested_at": "2026-12-26T15:43:12.169172Z",
+    "pipeline_version": "component-a/1.1.0",
     "extractors": {
       "csv": "python-3.11"
     },

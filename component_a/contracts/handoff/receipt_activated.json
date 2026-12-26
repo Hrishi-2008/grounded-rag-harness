@@ -1,0 +1,7 @@
+{
+  "schema_version": "component-a.receipt/1",
+  "representation_id": "rep-bcab7a64369c02299c79da468699331e",
+  "tenant_id": "TENANT_ACME",
+  "status": "activated",
+  "error_code": null
+}

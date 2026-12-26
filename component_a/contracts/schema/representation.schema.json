@@ -1,0 +1,150 @@
+{
+  "$defs": {
+    "WarningCode": {
+      "enum": [
+        "LOW_OCR_CONFIDENCE",
+        "IMAGE_TEXT_MAY_BE_MISSING",
+        "EXTERNAL_LINK"
+      ],
+      "title": "WarningCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "component-a.representation/1",
+      "default": "component-a.representation/1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "representation_id": {
+      "pattern": "^rep-[0-9a-f]{32}$",
+      "title": "Representation Id",
+      "type": "string"
+    },
+    "generation": {
+      "minimum": 1,
+      "title": "Generation",
+      "type": "integer"
+    },
+    "representation_action": {
+      "enum": [
+        "new",
+        "revision",
+        "reprocess"
+      ],
+      "title": "Representation Action",
+      "type": "string"
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "pattern": "^rep-[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes"
+    },
+    "tenant_id": {
+      "minLength": 1,
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "document_id": {
+      "minLength": 1,
+      "title": "Document Id",
+      "type": "string"
+    },
+    "document_version": {
+      "pattern": "^v[1-9][0-9]*$",
+      "title": "Document Version",
+      "type": "string"
+    },
+    "ingestion_id": {
+      "minLength": 1,
+      "title": "Ingestion Id",
+      "type": "string"
+    },
+    "content_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Content Hash",
+      "type": "string"
+    },
+    "protected_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Protected Digest",
+      "type": "string"
+    },
+    "access_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Access Digest",
+      "type": "string"
+    },
+    "policy_version": {
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "extractor_version": {
+      "minLength": 1,
+      "title": "Extractor Version",
+      "type": "string"
+    },
+    "lineage_ref": {
+      "minLength": 1,
+      "title": "Lineage Ref",
+      "type": "string"
+    },
+    "processing_status": {
+      "enum": [
+        "completed",
+        "partial"
+      ],
+      "title": "Processing Status",
+      "type": "string"
+    },
+    "warning_codes": {
+      "items": {
+        "$ref": "#/$defs/WarningCode"
+      },
+      "title": "Warning Codes",
+      "type": "array"
+    },
+    "merged_cell_tables": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Merged Cell Tables",
+      "type": "array"
+    },
+    "released_at": {
+      "format": "date-time",
+      "title": "Released At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "representation_id",
+    "generation",
+    "representation_action",
+    "tenant_id",
+    "document_id",
+    "document_version",
+    "ingestion_id",
+    "content_hash",
+    "protected_digest",
+    "access_digest",
+    "policy_version",
+    "extractor_version",
+    "lineage_ref",
+    "processing_status",
+    "released_at"
+  ],
+  "title": "Representation",
+  "type": "object"
+}

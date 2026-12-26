@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261223-e13858ce",
-  "trace_id": "TRACE-0795c804f3ab",
+  "ingestion_id": "ING-20261226-3a800b46",
+  "trace_id": "TRACE-73cbb4fe14a1",
   "document_id": "DOC007",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
-  "content_hash": "sha256:a78e60d2ad7f9c3ad8428614f8e8834ca4f6f9f7d0fab2a8ff58fbc09e45344b",
+  "content_hash": "sha256:e82b42ac164f727e1f5379f91576ae4ddbd09714aafe0edfea799483533525c2",
   "tenant_id": "TENANT_ACME",
   "source_type": "pdf",
   "mime_type": "application/pdf",
@@ -16,11 +16,11 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/scanned_pdf",
-    "ingested_at": "2026-12-23T15:30:59.682384Z",
-    "pipeline_version": "component-a/1.0.0",
+    "ingested_at": "2026-12-26T15:43:12.750389Z",
+    "pipeline_version": "component-a/1.1.0",
     "extractors": {
       "pdf": "pdfplumber-0.11.11",
-      "ocr": "tesseract-5.5.6",
+      "ocr": "tesseract-5.3.4",
       "render": "pypdfium2-5.15.2"
     },
     "security_policy_version": "sec-v1",
@@ -36,7 +36,7 @@
   "pages": [
     {
       "page_number": 1,
-      "page_label": "1",
+      "page_label": null,
       "location": {
         "kind": "page",
         "start": 1,

@@ -46,14 +46,22 @@ def _kind(paragraph: Paragraph) -> tuple[str, int | None]:
     return "paragraph", None
 
 
+def _has_merged_cells(table: DocxTable) -> bool:
+    """True when cells span columns or rows. python-docx repeats a merged value in every cell it spans."""
+    return any(tc.grid_span > 1 or tc.vMerge is not None for tr in table._tbl.tr_lst for tc in tr.tc_lst)
+
+
 def parse_docx(data: bytes, settings: Settings) -> ParseResult:
     document = _open(data, settings.max_unzipped_size_mb * 1024 * 1024)
 
     items = []                       # (kind, level, payload, first position, last position)
+    merged_positions = set()         # positions of tables with merged cells
     for position, element in enumerate(document.iter_inner_content(), start=1):
         if isinstance(element, DocxTable):
             raw = [[cell.text for cell in row.cells] for row in element.rows]
             items.append(("table", None, raw, position, position))
+            if _has_merged_cells(element):
+                merged_positions.add(position)
             continue
         text = " ".join(element.text.split())
         if not text:
@@ -73,7 +81,7 @@ def parse_docx(data: bytes, settings: Settings) -> ParseResult:
             sections.append([])
         sections[-1].append(item)
 
-    path, pages, tables = HeadingPath(), [], []
+    path, pages, tables, merged = HeadingPath(), [], [], []
     for number, section in enumerate(sections, start=1):
         next_id, blocks = BlockIds(f"s{number}"), []
         for kind, level, payload, first, last in section:
@@ -82,6 +90,8 @@ def parse_docx(data: bytes, settings: Settings) -> ParseResult:
                 table = make_table(f"t{len(tables) + 1}", payload, None, location, path.current())
                 if table:
                     tables.append(table)
+                    if first in merged_positions:
+                        merged.append(table.table_id)
                     blocks += table_blocks(table, next_id, settings.table_rows_per_block,
                                            lambda a, b, loc=location: loc)
                 continue
@@ -97,5 +107,5 @@ def parse_docx(data: bytes, settings: Settings) -> ParseResult:
         if external else []
     title = (document.core_properties.title or "").strip() or \
         next((payload for kind, _, payload, *_ in items if kind == "heading"), None)
-    return ParseResult(pages=pages, tables=tables, title=title, warnings=warnings,
+    return ParseResult(pages=pages, tables=tables, title=title, warnings=warnings, merged_tables=merged,
                        extractors={"docx": f"python-docx-{docx.__version__}"})

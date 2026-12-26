@@ -93,7 +93,7 @@ def parse_html(data: bytes, settings: Settings) -> ParseResult:
             sections.append((ref, []))
         sections[-1][1].append(el)
 
-    path, pages, tables = HeadingPath(), [], []
+    path, pages, tables, merged = HeadingPath(), [], [], []
     for number, (ref, section) in enumerate(sections, start=1):
         next_id, blocks = BlockIds(f"s{number}"), []
         for el in section:
@@ -103,6 +103,8 @@ def parse_html(data: bytes, settings: Settings) -> ParseResult:
                 table = make_table(f"t{len(tables) + 1}", raw, None, location, path.current())
                 if table:
                     tables.append(table)
+                    if _has_spans(el):
+                        merged.append(table.table_id)
                     blocks += table_blocks(table, next_id, settings.table_rows_per_block,
                                            lambda a, b, loc=location: loc)
                 continue
@@ -125,5 +127,15 @@ def parse_html(data: bytes, settings: Settings) -> ParseResult:
         pages = [make_page([], Location(kind="html_element", ref="/html/body"))]
     warnings = [PageWarning(code=WarningCode.EXTERNAL_LINK, page_number=None, message=EXTERNAL_LINK_MESSAGE)] \
         if external else []
-    return ParseResult(pages=pages, tables=tables, title=title or None, warnings=warnings,
+    return ParseResult(pages=pages, tables=tables, title=title or None, warnings=warnings, merged_tables=merged,
                        extractors={"html": f"beautifulsoup4-{bs4.__version__}"})
+
+
+def _has_spans(table: Tag) -> bool:
+    """True when a cell spans columns or rows. Spans are not expanded, so later cells may sit one column left."""
+    for cell in table.find_all(["th", "td"]):
+        for attribute in ("colspan", "rowspan"):
+            value = str(cell.get(attribute, "1")).strip()
+            if value not in ("", "1", "0"):
+                return True
+    return False
