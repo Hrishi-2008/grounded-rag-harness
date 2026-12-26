@@ -148,6 +148,8 @@ class Store:
                 )(segment["text"])
             if time.time() >= expiry:
                 raise HarnessError("AUTHORIZATION_EXPIRED")
+        if request.expires_ms is not None and self.clock() >= request.expires_ms:
+            raise HarnessError("EXPIRED")
         return body
 
     @contextmanager

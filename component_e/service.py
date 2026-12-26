@@ -99,6 +99,7 @@ class Handler(BaseHTTPRequestHandler):
                     "DENIED": 403,
                     "IDEMPOTENCY_CONFLICT": 409,
                     "INVALID_INPUT": 400,
+                    "REQUEST_TOO_LARGE": 413,
                 }.get(exc.code, 503)
             )
             return

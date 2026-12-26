@@ -39,6 +39,8 @@ class Retrieval:
     status: Literal["completed", "empty", "exhausted", "error"]
     references: tuple[str, ...] = ()
     upstream: object | None = None
+    error_code: str | None = None
+    retryable: bool = False
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,18 @@ class Assessor(Protocol):
 
 
 DEFAULT_POLICY = Policy()
+
+
+def safe_retrieval_code(code: object) -> str:
+    if type(code) is str and code in (
+        "backend_timeout",
+        "backend_failure",
+        "invalid_query",
+        "invalid_budget",
+        "missing_identity",
+    ):
+        return code
+    return "unknown"
 
 
 async def _generate(
@@ -115,6 +129,7 @@ def execute(
         if not run.outcome and store.clock() >= run.deadline_ms:
             store.recover()
             return store.history(run.run_id)[-1]
+        emit(sink, Observation(run, 0, Usage(), reason="IDEMPOTENT_REUSE"))
         return run
     controls = Controls(
         Ledger(
@@ -193,14 +208,38 @@ def execute(
         if rails is not store.rails:
             rails.check(request.query)
         seen: set[str] = set()
+        calls = 0
         for attempt in range(1, 4):
             move(Stage.RETRIEVING, Purpose.RETRIEVE)
             context = replace(
                 context, run=run, attempt=attempt, seen=tuple(sorted(seen))
             )
-            hits = bounded(partial(c.retrieve, context), controls)
-            controls.check()
+            # A transport retry repeats the same search, never a refinement.
+            for retry in range(2):
+                calls += 1
+                hits = bounded(partial(c.retrieve, context), controls)
+                controls.check()
+                if hits.status != "error":
+                    break
+                code = safe_retrieval_code(hits.error_code)
+                record("RETRIEVAL_" + code.upper())
+                if (
+                    retry
+                    or calls >= 3
+                    or hits.retryable is not True
+                    or code not in ("backend_failure", "backend_timeout")
+                    or hits.references
+                    or controls.ledger.remaining_ms() <= 100
+                ):
+                    return finish(Outcome.FAILED)
+                controls.charge(f"retrieve-retry:{run.version}", Purpose.RETRIEVE)
+                record("RETRIEVAL_RETRY")
             if hits.status in ("empty", "exhausted"):
+                record(
+                    "RETRIEVAL_EMPTY"
+                    if hits.status == "empty"
+                    else "RETRIEVAL_EXHAUSTED"
+                )
                 return finish(Outcome.ABSTAINED)
             if hits.status != "completed":
                 return finish(Outcome.FAILED)
@@ -223,7 +262,7 @@ def execute(
                 break
             if evidence.status != "insufficient":
                 return finish(Outcome.FAILED)
-            if not evidence.missing or attempt == 3:
+            if not evidence.missing or calls >= 3:
                 return finish(Outcome.ABSTAINED)
             if len(evidence.missing) > 32:
                 raise HarnessError("INVALID_GAPS")
@@ -482,6 +521,13 @@ def execute(
                 exc.code
                 if exc.code
                 in {
+                    "INVALID_RETRIEVAL",
+                    "INVALID_REFERENCES",
+                    "INVALID_ASSESSMENT",
+                    "MISSING_EVIDENCE_MAP",
+                    "INVALID_EVIDENCE_MAP",
+                    "STALE_ASSESSMENT",
+                    "ASSESSMENT_CITATIONS",
                     "INVALID_LOCATION",
                     "INVALID_OFFSET",
                     "STALE_REPRESENTATION",

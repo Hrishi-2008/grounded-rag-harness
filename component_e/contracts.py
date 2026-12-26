@@ -55,7 +55,7 @@ class Request:
 
     def __post_init__(self) -> None:
         require_text(self.key, self.query)
-        if len(self.key) > 256 or len(self.query) > 16384:
+        if len(self.key) > 256 or len(self.query) > 2000:
             raise HarnessError("REQUEST_TOO_LARGE")
         if self.expires_ms is not None and type(self.expires_ms) is not int:
             raise HarnessError("INVALID_EXPIRY")

@@ -115,6 +115,8 @@ class RuntimeTests(TestCase):
                 q = "When does cobalt melt?"
                 self.assertTrue(self.app.ready())
                 self.assertEqual(call(q, token="")[0], 401)
+                self.assertEqual(call("a" * 2001)[0], 413)
+                self.c.retrieve.assert_not_called()
                 status, body = call(q)
                 self.assertEqual(status, 200)
                 self.assertEqual(body["answer_segments"][0]["text"], self.s.text)
@@ -127,6 +129,33 @@ class RuntimeTests(TestCase):
             finally:
                 server.shutdown()
                 worker.join()
+
+    def test_every_route_must_be_usable(self) -> None:
+        good = self.app.gateway.models["m"]
+        for bad in (
+            replace(good, timeout_ms=0),
+            replace(good, requests_per_minute=-1),
+            replace(good, adapter=Mock(spec=[])),
+        ):
+            with self.assertRaisesRegex(HarnessError, "MISSING_CAPABILITY"):
+                replace(self.app, gateway=Gateway({"m": good, "bad": bad}, self.policy))
+
+    def test_revoked_source_blocks_replay(self) -> None:
+        sent: list[str] = []
+        self.app.deliver("t", "cobalt", "scope", sent.append)
+        original = self.s
+        for change in (
+            replace(original, active=False),
+            replace(original, tenant="elsewhere"),
+            replace(original, subjects=frozenset({"unrelated"})),
+            replace(original, expires_at=float("nan")),
+            replace(original, expires_at=1),
+        ):
+            self.s = change
+            with self.assertRaises(HarnessError):
+                self.app.deliver("t", "cobalt", "scope", sent.append)
+        self.assertEqual(len(sent), 1)
+        self.c.retrieve.assert_called_once()
 
     def test_startup_and_snapshots(self) -> None:
         for field in (

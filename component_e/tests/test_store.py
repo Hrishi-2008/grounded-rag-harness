@@ -15,6 +15,7 @@ from component_e.contracts import (
 )
 from component_e.controller import (
     Assessment,
+    Retrieval,
     execute,
 )
 from component_e.store import Store
@@ -29,6 +30,81 @@ class StoreTests(TestCase):
         self.store = Store(self.config, lambda: 10, lookup=lookup)
         self.identity = Identity("alice", "org", frozenset({"staff"}))
         self.request = Request("key", "question", 80)
+
+    def test_request_limit_and_expired_delivery(self) -> None:
+        Request("k", "界" * 2000)
+        with self.assertRaisesRegex(HarnessError, "REQUEST_TOO_LARGE"):
+            Request("k", "界" * 2001)
+        req = Request("expiry", QUESTION, 80)
+        run = execute(self.store, self.identity, req, MockC(), MockD())
+        expired = Store(self.config, lambda: 80, lookup=lookup)
+        with self.assertRaisesRegex(HarnessError, "EXPIRED"):
+            expired.committed(self.identity, req, run.run_id)
+
+    def test_retry_and_replay(self) -> None:
+        c, sink = Mock(), Mock()
+        c.retrieve.side_effect = [
+            Retrieval("error", error_code="backend_timeout", retryable=True),
+            Retrieval("completed", (REFERENCE,)),
+        ]
+        store = Store(Config(self.config.database, 5000), lambda: 10, lookup=lookup)
+        req = Request("retry", QUESTION)
+        run = execute(store, self.identity, req, c, MockD(), sink=sink)
+        self.assertEqual(run.outcome, Outcome.VERIFIED)
+        self.assertEqual(execute(store, self.identity, req, c, MockD(), sink=sink), run)
+        self.assertEqual(
+            [call.args[0].attempt for call in c.retrieve.call_args_list], [1, 1]
+        )
+        reasons = [call.args[0].reason for call in sink.call_args_list]
+        for reason in (
+            "RETRIEVAL_BACKEND_TIMEOUT",
+            "RETRIEVAL_RETRY",
+            "IDEMPOTENT_REUSE",
+        ):
+            self.assertEqual(reasons.count(reason), 1)
+
+    def test_refinement_and_retry_share_limit(self) -> None:
+        c, d = Mock(), Mock()
+        transient = Retrieval("error", error_code="backend_failure", retryable=True)
+        c.retrieve.side_effect = [
+            transient,
+            Retrieval("completed", (REFERENCE,)),
+            transient,
+        ]
+        d.assess.return_value = Assessment("insufficient", missing=("date",))
+        store = Store(Config(self.config.database, 5000), lambda: 10)
+        run = execute(store, self.identity, Request("limit", QUESTION), c, d)
+        self.assertEqual(run.outcome, Outcome.FAILED)
+        self.assertEqual(
+            [call.args[0].attempt for call in c.retrieve.call_args_list], [1, 1, 2]
+        )
+        d.assess.assert_called_once()
+
+    def test_safe_retrieval_errors(self) -> None:
+        for index, (code, flag, timeout) in enumerate(
+            [
+                ("private backend payload", True, 5000),
+                ("invalid_query", True, 5000),
+                ("backend_failure", False, 5000),
+                ("backend_timeout", True, 100),
+            ]
+        ):
+            c, sink = Mock(), Mock()
+            c.retrieve.return_value = Retrieval(
+                "error", error_code=code, retryable=flag
+            )
+            store = Store(Config(self.config.database, timeout), lambda: 10)
+            run = execute(
+                store,
+                self.identity,
+                Request(str(index), QUESTION),
+                c,
+                MockD(),
+                sink=sink,
+            )
+            self.assertEqual(run.outcome, Outcome.FAILED)
+            c.retrieve.assert_called_once()
+            self.assertNotIn("private backend payload", str(sink.call_args_list))
 
     def test_concurrent_replay(self) -> None:
         with ThreadPoolExecutor(4) as pool:

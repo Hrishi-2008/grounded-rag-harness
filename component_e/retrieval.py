@@ -3,7 +3,7 @@
 from importlib import import_module
 
 from .contracts import Context, HarnessError
-from .controller import Retrieval
+from .controller import Retrieval, safe_retrieval_code
 
 
 class ComponentC:
@@ -49,6 +49,16 @@ class ComponentC:
             or result.original_query != request.query
             or result.status not in ("completed", "empty", "exhausted", "error")
             or len(result.results) > self.max_chunks
+        ):
+            raise HarnessError("INVALID_RETRIEVAL")
+        if result.status == "error":
+            error = result.error
+            if error is None or result.results or type(error.retryable) is not bool:
+                raise HarnessError("INVALID_RETRIEVAL")
+            code = safe_retrieval_code(error.code)
+            return Retrieval("error", error_code=code, retryable=error.retryable)
+        if result.error is not None or (
+            result.status != "completed" and result.results
         ):
             raise HarnessError("INVALID_RETRIEVAL")
         if result.status != "completed":

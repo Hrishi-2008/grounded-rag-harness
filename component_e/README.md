@@ -152,3 +152,13 @@ Keep port 8080 on loopback, allow two CPUs and 2 GiB, and persist /data.
 The synthetic question is "How many days do staff receive after probation?".
 Use `python -m component_e.validation /model` in the runtime image for offline evaluation.
 This is a separate deployment from the credential-free demo. See AUDIT.md for release blockers.
+
+### Request and retry limits
+
+Admission accepts up to 2,000 Unicode characters per query. HTTP returns 413
+for an oversized query within the transport body limit. Retrieval, including
+refinement, has a total budget of three calls. A retryable backend_timeout or
+backend_failure can repeat the same search once if more than 100 ms remain.
+Other errors stop the run. Telemetry records allowlisted causes, retries and
+idempotent reuse without backend messages. Reuse still requires fresh delivery
+checks against request expiry and current access.

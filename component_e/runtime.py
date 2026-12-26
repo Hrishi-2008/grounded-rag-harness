@@ -11,7 +11,7 @@ from .contracts import Config, HarnessError, Identity, Request
 from .controller import Retriever, execute
 from .controls import Policy
 from .entailment import Entailment
-from .gateway import Gateway
+from .gateway import Gateway, Model
 from .grounding import Judge, Relevance
 from .integrations import dialog, privacy, telemetry
 from .live import provider
@@ -86,7 +86,10 @@ class Lease:
     lookup: Resolver
 
     def check(self) -> None:
-        if not time() < self.expires_at < float("inf"):
+        if type(self.expires_at) not in (
+            float,
+            int,
+        ) or not time() < self.expires_at < float("inf"):
             raise HarnessError("AUTHORIZATION_EXPIRED")
 
     def resolve(self, user: Identity, key: str) -> Source | None:
@@ -112,12 +115,18 @@ class Lease:
         self.check()
         if (
             current is None
+            or not current.active
+            or current.tenant != self.identity.tenant_id
+            or not self.identity.subjects.intersection(current.subjects)
             or current.authorization_revision != self.revision
             or current.principal != self.identity.user_id
             or current.policy_version != self.policy_version
         ):
             raise HarnessError("AUTHORIZATION_CHANGED")
-        if current.expires_at is None or current.expires_at > self.expires_at:
+        if (
+            current.expires_at is None
+            or not time() < current.expires_at <= self.expires_at
+        ):
             raise HarnessError("INVALID_LEASE")
         return current
 
@@ -140,13 +149,27 @@ class Production:
 
     def __post_init__(self) -> None:
         if (
-            not isinstance(self.policy, Policy)
+            not isinstance(self.config, Config)
+            or (self.escalation is not None and not callable(self.escalation))
+            or not isinstance(self.policy, Policy)
             or not self.policy.require_snapshot
-            or not self.policy.revision
+            or not isinstance(self.policy.revision, str)
             or not self.policy.revision.strip()
             or not isinstance(self.gateway, Gateway)
             or self.gateway.policy != self.policy
             or not self.gateway.models
+            or not callable(self.gateway.sink)
+            or not all(
+                isinstance(name, str)
+                and name.strip()
+                and isinstance(model, Model)
+                and callable(getattr(model.adapter, "generate", None))
+                and type(model.timeout_ms) is int
+                and model.timeout_ms > 0
+                and type(model.requests_per_minute) is int
+                and model.requests_per_minute > 0
+                for name, model in self.gateway.models.items()
+            )
             or not isinstance(self.assessment, MappedAssessor)
             or not isinstance(self.rails, Rails)
             or not all(
@@ -191,7 +214,7 @@ class Production:
     def deliver(
         self, token: str, query: str, key: str, send: Callable[[str], None]
     ) -> None:
-        if not token.strip():
+        if not isinstance(token, str) or not token.strip():
             raise HarnessError("UNAUTHENTICATED")
         user = self.authenticate(token)
         if not isinstance(user, Identity):
@@ -204,6 +227,7 @@ class Production:
             if (
                 not isinstance(lease, Lease)
                 or user != lease.identity
+                or not isinstance(lease.revision, str)
                 or not lease.revision.strip()
                 or lease.policy_version != self.policy.revision
                 or not callable(lease.lookup)

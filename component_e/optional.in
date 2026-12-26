@@ -2,3 +2,5 @@ presidio-analyzer
 nemoguardrails
 opentelemetry-sdk
 httpx
+onnxruntime
+tokenizers
