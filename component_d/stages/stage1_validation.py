@@ -25,11 +25,13 @@ This is strictly a zero-dependency placeholder for testing and early development
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
 import time
 import unicodedata
 from collections.abc import Callable, Sequence
+from enum import StrEnum
 from itertools import combinations, islice
 from typing import Any
 
@@ -47,6 +49,17 @@ _WHITESPACE_RE = re.compile(r"\s+")
 _TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 
 
+class ContentFingerprints(BaseModel):
+    """Domain-separated hashes. Content hashes never establish citation identity."""
+
+    model_config = ConfigDict(frozen=True)
+    raw_content: str
+    normalized_content: str
+    document_identity: str
+    version_identity: str
+    chunk_identity: str
+
+
 class ValidatedCandidate(BaseModel):
     """Accepted candidate carrying both original chunk and normalized text."""
 
@@ -55,6 +68,7 @@ class ValidatedCandidate(BaseModel):
     chunk: CandidateChunk
     normalized_text: str
     exact_hash: str
+    fingerprints: ContentFingerprints | None = None
 
 
 class RejectedCandidate(BaseModel):
@@ -87,8 +101,10 @@ class SimilarityFlag(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     chunk_a_id: str = Field(min_length=1)
+    document_a_id: str | None = None
     chunk_a_version: str = Field(min_length=1)
     chunk_b_id: str = Field(min_length=1)
+    document_b_id: str | None = None
     chunk_b_version: str = Field(min_length=1)
     score: float = Field(ge=0.0, le=1.0)
     method: str = Field(min_length=1)
@@ -109,6 +125,12 @@ class Stage1Metrics(BaseModel):
     validation_time_ms: float = Field(ge=0.0)
 
 
+class ValidationCompleteness(StrEnum):
+    COMPLETE = "complete"
+    DEGRADED = "degraded"  # optional metadata was repaired, evidence retained
+    INCOMPLETE = "incomplete"  # one or more evidence records were rejected
+
+
 class Stage1Result(BaseModel):
     """Complete structured output of Stage 1 (Input Validation)."""
 
@@ -119,6 +141,7 @@ class Stage1Result(BaseModel):
     exact_duplicates: tuple[DuplicateRecord, ...] = ()
     similarity_flags: tuple[SimilarityFlag, ...] = ()
     warnings: tuple[str, ...] = ()
+    completeness: ValidationCompleteness = ValidationCompleteness.COMPLETE
     metrics: Stage1Metrics
 
 
@@ -151,9 +174,86 @@ def lexical_jaccard_similarity(text_a: str, text_b: str) -> float:
 
 
 def _compute_exact_hash(document_id: str, document_version: str, normalized_text: str) -> str:
-    """Hash scoped to (document_id, document_version) so versions never collide."""
-    material = f"{document_id}\x00{document_version}\x00{normalized_text}".encode("utf-8")
+    """Hash an unambiguous, version-scoped representation for indexing."""
+    material = json.dumps([document_id, document_version, normalized_text],
+                          ensure_ascii=True, separators=(",", ":")).encode("ascii")
     return hashlib.sha256(material).hexdigest()
+
+
+def _is_json_value(value: Any, *, max_nodes: int = 10000, max_chars: int = 100000) -> bool:
+    """Validate JSON values with bounded depth, nodes and total string length."""
+    pending = [(value, 0, frozenset())]
+    nodes = chars = 0
+    while pending:
+        current, depth, ancestors = pending.pop()
+        nodes += 1
+        if nodes > max_nodes or depth > 32:
+            return False
+        if type(current) is str:
+            chars += len(current)
+            if chars > max_chars:
+                return False
+            try:
+                current.encode("utf-8", errors="strict")
+            except UnicodeEncodeError:
+                return False
+        elif current is None or type(current) is bool:
+            continue
+        elif type(current) is int:
+            if current.bit_length() > 4096:
+                return False
+        elif type(current) is float:
+            if not math.isfinite(current):
+                return False
+        elif type(current) in (dict, list):
+            if id(current) in ancestors or len(current) * (2 if type(current) is dict else 1) + nodes + len(pending) > max_nodes:
+                return False
+            path = ancestors | {id(current)}
+            if type(current) is dict:
+                if any(type(k) is not str for k in current):
+                    return False
+                for key, item in current.items():
+                    pending.append((key, depth + 1, path))
+                    pending.append((item, depth + 1, path))
+            else:
+                pending.extend((item, depth + 1, path) for item in current)
+        else:
+            return False
+    return True
+
+
+def _fingerprint(domain: str, *values: str) -> str:
+    payload = json.dumps([domain, *values], ensure_ascii=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("ascii")).hexdigest()
+
+
+def raw_content_fingerprint(text: str) -> str:
+    """Stage 1 raw-content-v1 fingerprint, independent of source identity."""
+    return _fingerprint("raw-content-v1", text)
+
+
+def content_fingerprints(chunk: CandidateChunk) -> ContentFingerprints:
+    """Hash raw text, layout-aware NFC text and separately scoped source identities."""
+
+    normalized = unicodedata.normalize("NFC", chunk.text.replace("\r\n", "\n").replace("\r", "\n"))
+    normalized = "\n".join(re.sub(r"[^\S\n]+", " ", line).strip() for line in normalized.split("\n"))
+    return ContentFingerprints(
+        raw_content=raw_content_fingerprint(chunk.text),
+        normalized_content=_fingerprint("normalized-content-v1", normalized),
+        document_identity=_fingerprint("document-v1", chunk.document_id),
+        version_identity=_fingerprint("version-v1", chunk.document_id, chunk.document_version),
+        chunk_identity=_fingerprint("chunk-v1", *_source_identity(chunk)),
+    )
+
+
+def _source_identity(chunk: CandidateChunk) -> tuple[str, str, str]:
+    return chunk.document_id, chunk.document_version, chunk.chunk_id
+
+
+def _source_record(chunk: CandidateChunk) -> tuple[Any, ...]:
+    # Retrieval signals may differ between observations of the same source.
+    return (chunk.text, chunk.page_number, chunk.parent_id, chunk.section_path,
+            chunk.provenance, chunk.metadata)
 
 
 def _parse_single_candidate(
@@ -342,15 +442,80 @@ def validate_candidates(
     """
     t0 = time.perf_counter()
 
+    if len(raw_candidates) > config.max_candidate_count:
+        raise ValueError("Candidate count exceeds max_candidate_count")
+    total_chars = 0
+    for raw in raw_candidates:
+        text = raw.text if isinstance(raw, CandidateChunk) else raw.get("text") if isinstance(raw, dict) else None
+        if isinstance(text, str):
+            total_chars += len(text)
+            if total_chars > config.max_total_text_chars:
+                raise ValueError("Candidate text exceeds max_total_text_chars")
+
+    def valid_metadata(value: Any) -> bool:
+        return _is_json_value(value, max_nodes=config.max_metadata_nodes, max_chars=config.max_metadata_chars)
+
     accepted: list[ValidatedCandidate] = []
     rejected: list[RejectedCandidate] = []
     exact_duplicates: list[DuplicateRecord] = []
     similarity_flags: list[SimilarityFlag] = []
     warnings: list[str] = []
 
-    seen_hashes: dict[str, list[int]] = {}
-
+    parsed: list[tuple[int, CandidateChunk, str]] = []
+    first_by_identity: dict[tuple[str, str, str], CandidateChunk] = {}
+    conflicting: set[tuple[str, str, str]] = set()
     for index, raw in enumerate(raw_candidates):
+        def field(name: str, default: Any = None) -> Any:
+            return getattr(raw, name, default) if isinstance(raw, CandidateChunk) else raw.get(name, default) if isinstance(raw, dict) else default
+
+        text = field("text")
+        if isinstance(text, str) and len(text) > config.max_chunk_chars:
+            rejected.append(RejectedCandidate(index=index, reason="oversized_text", detail="Chunk exceeds max_chunk_chars"))
+            continue
+        if any(isinstance(field(name), str) and len(field(name)) > config.max_identity_chars
+               for name in ("document_id", "document_version", "chunk_id", "parent_id")):
+            rejected.append(RejectedCandidate(index=index, reason="oversized_identity", detail="Source identifier exceeds max_identity_chars"))
+            continue
+        path, subqueries = field("section_path"), field("sub_query_ids")
+        if ((isinstance(path, (list, tuple)) and len(path) > config.max_path_parts) or
+                (isinstance(subqueries, (list, tuple)) and len(subqueries) > config.max_sub_query_ids)):
+            rejected.append(RejectedCandidate(index=index, reason="oversized_structure", detail="Source path or query associations exceed configured limits"))
+            continue
+        if (isinstance(path, (list, tuple)) and sum(len(p) for p in path if isinstance(p, str)) > config.max_metadata_chars or
+                isinstance(subqueries, (list, tuple)) and any(isinstance(q, str) and len(q) > config.max_identity_chars for q in subqueries)):
+            rejected.append(RejectedCandidate(index=index, reason="oversized_structure", detail="Source path or query identifiers exceed configured limits"))
+            continue
+        provenance = field("provenance")
+        if provenance is not None and (not isinstance(provenance, dict) or not valid_metadata(provenance)):
+            rejected.append(RejectedCandidate(index=index, reason="invalid_metadata", detail="Provenance must contain bounded finite JSON values"))
+            continue
+        if isinstance(raw, dict):
+            def valid_number(value: Any) -> bool:
+                if type(value) not in (int, float):
+                    return False
+                try:
+                    return math.isfinite(value)
+                except OverflowError:
+                    return False
+            if (any(raw.get(key) is not None and not valid_number(raw[key])
+                    for key in ("vector_score", "keyword_score")) or
+                    (raw.get("fused_rank") is not None and
+                     (type(raw["fused_rank"]) is not int or raw["fused_rank"] < 1))):
+                rejected.append(RejectedCandidate(index=index, reason="invalid_retrieval_signal", detail="Scores must be finite numbers and rank a positive integer"))
+                continue
+            if raw.get("page_number") is not None and type(raw["page_number"]) is not int:
+                rejected.append(RejectedCandidate(index=index, reason="invalid_page_number", detail="Page number must be an integer or None"))
+                continue
+        # Optional descriptive metadata may be omitted if malformed. Never
+        # repair an explicit source-identity disagreement in that metadata.
+        metadata = raw.metadata if isinstance(raw, CandidateChunk) else raw.get("metadata") if isinstance(raw, dict) else None
+        if metadata is not None and (not isinstance(metadata, dict) or not valid_metadata(metadata)):
+            identity_fields = ("document_id", "document_version", "chunk_id")
+            has_identity = isinstance(metadata, dict) and any(k in metadata for k in identity_fields)
+            if not has_identity:
+                raw = (raw.model_copy(update={"metadata": {}}) if isinstance(raw, CandidateChunk)
+                       else {**raw, "metadata": {}})
+                warnings.append(f"metadata:invalid_optional_omitted:{index}")
         chunk, rejection = _parse_single_candidate(
             raw,
             index=index,
@@ -360,6 +525,15 @@ def validate_candidates(
         if rejection is not None or chunk is None:
             if rejection is not None:
                 rejected.append(rejection)
+            continue
+
+        if (chunk.signals.fused_rank is not None and chunk.signals.fused_rank > 2**63 - 1) or (
+                chunk.page_number is not None and abs(chunk.page_number) > 2**63 - 1):
+            rejected.append(RejectedCandidate(index=index, reason="invalid_numeric_range", detail="Rank or page number exceeds the supported integer range"))
+            continue
+        if chunk.parent_id is not None and (not chunk.parent_id.strip() or chunk.parent_id != chunk.parent_id.strip()
+                or any(unicodedata.category(c) == "Cc" for c in chunk.parent_id)):
+            rejected.append(RejectedCandidate(index=index, reason="invalid_parent_identity", detail="Parent identifier must be a non-blank source identifier"))
             continue
 
         normalized = normalize_text(chunk.text)
@@ -374,6 +548,50 @@ def validate_candidates(
             )
             continue
 
+        try:
+            for value in (chunk.document_id, chunk.document_version, chunk.chunk_id, chunk.text,
+                          *(chunk.section_path), *(chunk.signals.sub_query_ids),
+                          *((chunk.parent_id,) if chunk.parent_id is not None else ())):
+                value.encode("utf-8", errors="strict")
+        except UnicodeEncodeError:
+            rejected.append(RejectedCandidate(index=index, chunk_id=chunk.chunk_id,
+                reason="invalid_unicode", detail="Source contains an unpaired Unicode surrogate"))
+            continue
+        if any(value != value.strip() or any(unicodedata.category(c) == "Cc" for c in value)
+               for value in (chunk.document_id, chunk.document_version, chunk.chunk_id)):
+            rejected.append(RejectedCandidate(index=index, chunk_id=chunk.chunk_id,
+                reason="invalid_identity", detail="Source identifiers contain surrounding whitespace or control characters"))
+            continue
+        if "\x00" in chunk.text:
+            rejected.append(RejectedCandidate(index=index, chunk_id=chunk.chunk_id,
+                reason="corrupt_text", detail="Source text contains a null character"))
+            continue
+        if not valid_metadata(chunk.metadata) or not valid_metadata(chunk.provenance):
+            rejected.append(RejectedCandidate(index=index, chunk_id=chunk.chunk_id,
+                reason="invalid_metadata", detail="Metadata and provenance must contain finite JSON values"))
+            continue
+        identity = _source_identity(chunk)
+        mismatched = any(
+            record.get(field) is not None and record[field] != expected
+            for record in (chunk.provenance, chunk.metadata)
+            for field, expected in zip(("document_id", "document_version", "chunk_id"), identity)
+        )
+        if mismatched:
+            rejected.append(RejectedCandidate(index=index, chunk_id=chunk.chunk_id,
+                reason="identity_metadata_mismatch", detail="Source identity disagrees with metadata or provenance"))
+            continue
+        prior = first_by_identity.setdefault(identity, chunk)
+        if _source_record(prior) != _source_record(chunk):
+            conflicting.add(identity)
+        parsed.append((index, chunk, normalized))
+
+    seen_identity: dict[tuple[str, str, str], int] = {}
+    for index, chunk, normalized in parsed:
+        identity = _source_identity(chunk)
+        if identity in conflicting:
+            rejected.append(RejectedCandidate(index=index, chunk_id=chunk.chunk_id,
+                reason="conflicting_identity", detail="Records with the same source identity disagree"))
+            continue
         # Integrity checks produce warnings without discarding usable evidence.
         if chunk.parent_id is not None and chunk.parent_id == chunk.chunk_id:
             warnings.append(f"integrity:self_parent:{chunk.chunk_id}")
@@ -383,20 +601,17 @@ def validate_candidates(
             warnings.append(f"metadata:missing_provenance:{chunk.chunk_id}")
         if not chunk.metadata:
             warnings.append(f"metadata:missing_metadata:{chunk.chunk_id}")
+        if chunk.document_version == "unknown":
+            warnings.append(f"identity:unknown_version:{chunk.chunk_id}")
+        if "\ufffd" in chunk.text or any(
+            unicodedata.category(c) == "Cc" and c not in "\t\n\r" for c in chunk.text
+        ):
+            warnings.append(f"integrity:suspicious_text:{chunk.chunk_id}")
 
-        # Compatibility normalization can collapse meaningful notation such
-        # as m² and m2. Use canonical normalization for duplicate identity.
-        exact_text = _WHITESPACE_RE.sub(" ", unicodedata.normalize("NFC", chunk.text)).strip()
-        exact_hash = _compute_exact_hash(chunk.document_id, chunk.document_version, exact_text)
-        # Identical text at different citation locations remains distinct.
-        matching_index = next(
-            (i for i in seen_hashes.get(exact_hash, ())
-             if accepted[i].chunk.page_number == chunk.page_number
-             and accepted[i].chunk.section_path == chunk.section_path
-             and accepted[i].chunk.provenance == chunk.provenance
-             and accepted[i].chunk.metadata == chunk.metadata),
-            None,
-        )
+        # Only identical source references can be deduplicated. Preserve raw
+        # text, including meaningful whitespace and compatibility notation.
+        exact_hash = _compute_exact_hash(chunk.document_id, chunk.document_version, chunk.text)
+        matching_index = seen_identity.get(identity)
         if matching_index is not None:
             kept_idx = matching_index
             kept = accepted[kept_idx]
@@ -424,23 +639,52 @@ def validate_candidates(
                 )
             continue
 
-        seen_hashes.setdefault(exact_hash, []).append(len(accepted))
+        seen_identity[identity] = len(accepted)
         accepted.append(
             ValidatedCandidate(
                 chunk=chunk,
                 normalized_text=normalized,
                 exact_hash=exact_hash,
+                fingerprints=content_fingerprints(chunk),
             )
         )
 
-    # Step 6 — Similarity flagging (detection ONLY; never deletes chunks).
+    # Parent references are document/version-local. Missing parents may be
+    # resolved later, so only flag cycles actually present in this batch.
+    parents = {_source_identity(a.chunk): a.chunk.parent_id for a in accepted}
+    visited: set[tuple[str, str, str]] = set()
+    for start in parents:
+        trail: dict[tuple[str, str, str], int] = {}
+        current = start
+        while current in parents and current not in visited and current not in trail:
+            trail[current] = len(trail)
+            parent = parents[current]
+            if not parent:
+                break
+            current = (current[0], current[1], parent)
+        if current in trail and parents[current] and len(trail) - trail[current] > 1:
+            warnings.append(f"integrity:parent_cycle:{current[0]}:{current[1]}:{current[2]}")
+        visited.update(trail)
+
+    # Similarity flagging is detection only and never deletes chunks.
     scorer: SimilarityFn = similarity_fn or lexical_jaccard_similarity
     method = "injected_similarity" if similarity_fn is not None else "lexical_jaccard_placeholder"
+    token_sets: dict[int, set[str]] = {}
+
+    def tokens(index: int) -> set[str]:
+        if index not in token_sets:
+            token_sets[index] = set(_TOKEN_RE.findall(accepted[index].normalized_text.casefold()))
+        return token_sets[index]
 
     pair_count = len(accepted) * (len(accepted) - 1) // 2
     comparisons = 0
-    for left, right in islice(combinations(accepted, 2), min(pair_count, config.max_similarity_pairs)):
-        score = scorer(left.normalized_text, right.normalized_text)
+    for i, j in islice(combinations(range(len(accepted)), 2), min(pair_count, config.max_similarity_pairs)):
+        left, right = accepted[i], accepted[j]
+        if similarity_fn is None:
+            a, b = tokens(i), tokens(j)
+            score = len(a & b) / len(a | b) if a and b else 0.0
+        else:
+            score = scorer(left.normalized_text, right.normalized_text)
         if (isinstance(score, bool) or not isinstance(score, (int, float))
                 or not 0.0 <= score <= 1.0 or not math.isfinite(score)):
             raise ValueError(f"similarity_fn returned out-of-range score: {score!r}")
@@ -449,8 +693,10 @@ def validate_candidates(
             similarity_flags.append(
                 SimilarityFlag(
                     chunk_a_id=left.chunk.chunk_id,
+                    document_a_id=left.chunk.document_id,
                     chunk_a_version=left.chunk.document_version,
                     chunk_b_id=right.chunk.chunk_id,
+                    document_b_id=right.chunk.document_id,
                     chunk_b_version=right.chunk.document_version,
                     score=score,
                     method=method,
@@ -478,9 +724,12 @@ def validate_candidates(
 
     return Stage1Result(
         accepted=tuple(accepted),
-        rejected=tuple(rejected),
+        rejected=tuple(sorted(rejected, key=lambda item: item.index)),
         exact_duplicates=tuple(exact_duplicates),
         similarity_flags=tuple(similarity_flags),
         warnings=tuple(warnings),
+        completeness=(ValidationCompleteness.INCOMPLETE if rejected else
+                      ValidationCompleteness.DEGRADED if any(w.startswith("metadata:invalid_optional_omitted:") for w in warnings)
+                      else ValidationCompleteness.COMPLETE),
         metrics=metrics,
     )

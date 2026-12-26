@@ -63,8 +63,10 @@ def test_c_envelope_isolates_bad_records_and_e_mapping_matches_fixture():
                    {"chunk_id": "c", "document_id": "d", "document_version": "v1",
                     "text": "Alpha is 1.", "fused_rank": 1}]}
     result = assess_component_c(payload, support_verifier=support, source_registry=registry())
-    assert result.evidence_status is EvidenceStatus.SUFFICIENT
+    assert result.evidence_status is EvidenceStatus.CONDITIONALLY_SUFFICIENT
     assert "validation:rejected:1" in result.warnings
+    assert result.decision_details["analysis_incomplete"] is True
+    assert result.decision_details["validation_completeness"] == "incomplete"
 
     @dataclass
     class Assessment:
@@ -73,9 +75,10 @@ def test_c_envelope_isolates_bad_records_and_e_mapping_matches_fixture():
         value: str = ""
         missing: tuple[str, ...] = ()
 
-    mapped = Assessment(**to_component_e_assessment_dict(result))
-    assert mapped.reference == "c"
-    assert mapped.status == "sufficient"
+    with pytest.raises(ValueError, match="full package"):
+        to_component_e_assessment_dict(result)
+    mapped = Assessment(**to_component_e_assessment_dict(result, allow_lossy=True))
+    assert mapped.status == "insufficient"
 
 
 def test_e_mapping_requires_explicit_lossy_policy():

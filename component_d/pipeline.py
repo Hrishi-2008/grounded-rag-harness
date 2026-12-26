@@ -2,19 +2,21 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from collections import Counter
 from datetime import date
+from itertools import islice
 from typing import Any
 
 from .config import ComponentDConfig
 from .contracts import EvidenceInput, EvidencePackage, ProcessingError, ProcessingStatus
 from .optimization import ExecutionLimits, OptimizationRuntime
-from .stages.evidence_models import QueryAspect
-from .stages.stage1_validation import validate_candidates
+from .stages.evidence_models import QueryAspect, RankedEvidence
+from .stages.stage1_validation import ValidationCompleteness, validate_candidates
 from .stages.stage2_reranking import BatchRelevanceScorer, RelevanceScorer, adaptive_pool, rerank
-from .stages.stage3_selection import ParentResolver, select_evidence
-from .stages.stage4_authority import AuthorityPolicy, SourceRegistry, assess_authority
+from .stages.stage3_selection import ParentResolver, reserve_authority_candidates, select_evidence_with_report
+from .stages.stage4_authority import AuthorityPolicy, SourceRegistry, TemporalMode, assess_authority
 from .stages.stage5_conflicts import (
-    ConflictScorer, EntityResolver, NLIProvider, analyze_evidence, literal_conflict,
+    ConflictScorer, EntityResolver, NLIProvider, analyze_evidence, coverage_gaps, literal_conflict,
 )
 from .stages.stage6_coverage import (
     BatchSupportVerifier, SupportVerifier, assess_coverage, plan_coverage,
@@ -30,7 +32,7 @@ class _ObservedNLI:
         self.provider, self.runtime = provider, runtime
 
     def classify(self, pairs):
-        return self.runtime.call("nli", lambda: tuple(self.provider.classify(pairs)),
+        return self.runtime.call("nli", lambda: tuple(islice(self.provider.classify(pairs), len(pairs) + 1)),
                                  cache_key=(id(self.provider), tuple(pairs)))
 
 
@@ -48,6 +50,23 @@ class _ObservedSupport:
         return self.runtime.call("support", evaluate, cache_key=key)
 
 
+def _conflict_pool(ranked: Sequence[RankedEvidence], selected: Sequence[RankedEvidence]) -> tuple[RankedEvidence, ...]:
+    """Retain ranked order, then append newly selected parents once per source identity."""
+    pool: dict[tuple[str, str, str], RankedEvidence] = {}
+    for entry in (*ranked, *selected):
+        c = entry.chunk
+        key = (c.document_id, c.document_version, c.chunk_id)
+        if key in pool:
+            previous = pool[key].chunk
+            if (previous.text, previous.page_number, previous.parent_id, previous.section_path,
+                previous.provenance, previous.metadata) != (
+                    c.text, c.page_number, c.parent_id, c.section_path, c.provenance, c.metadata):
+                raise ValueError("Conflicting source records in conflict analysis pool")
+        else:
+            pool[key] = entry
+    return tuple(pool.values())
+
+
 def assess(
     request: EvidenceInput,
     config: ComponentDConfig = ComponentDConfig(),
@@ -59,6 +78,7 @@ def assess(
     source_registry: SourceRegistry | None = None,
     authority_policy: AuthorityPolicy | None = None,
     as_of: date | None = None,
+    temporal_mode: TemporalMode = "unspecified",
     nli: NLIProvider | None = None,
     nli_compare_unmatched_subjects: bool = False,
     entity_resolver: EntityResolver | None = None,
@@ -116,16 +136,30 @@ def assess(
                 raise ValueError("Parent failed candidate validation")
             return rank(checked.accepted)[0]
 
-        selected = runtime.measure(stage, lambda: select_evidence(
-            adaptive_pool(ranked, config), config, parent_resolver=parent_resolver,
-            parent_ranker=rank_parent, aspects=aspects))
+        def resolve_parent(child):
+            return runtime.call("parent", lambda: parent_resolver(child), cache_key=(
+                id(parent_resolver), child.document_id, child.document_version, child.parent_id))
+
+        selection = runtime.measure(stage, lambda: select_evidence_with_report(
+            reserve_authority_candidates(adaptive_pool(ranked, config), ranked, source_registry,
+                authority_policy.ranking if authority_policy else config.authority_ranking, config,
+                authority_policy.category_levels if authority_policy else None),
+            config, parent_resolver=resolve_parent if parent_resolver else None,
+            parent_ranker=rank_parent, aspects=aspects, source_registry=source_registry,
+            authority_ranking=authority_policy.ranking if authority_policy else None,
+            authority_categories=authority_policy.category_levels if authority_policy else None,
+            token_budget=None if prompt_renderer else max(0, config.max_context_tokens
+                - config.reserved_tokens_for_instructions - config.reserved_tokens_for_generation
+                - count_tokens(request.original_query))))
+        selected = selection.selected
         stage = "authority_conflicts"
         observed_nli = _ObservedNLI(nli, runtime) if nli else None
         authoritative, report = runtime.parallel((
             lambda: runtime.measure("authority", lambda: assess_authority(
-                selected, config, registry=source_registry, as_of=as_of, policy=authority_policy)),
+                selected, config, registry=source_registry, as_of=as_of, policy=authority_policy,
+                temporal_mode=temporal_mode)),
             lambda: runtime.measure("conflicts", lambda: analyze_evidence(
-                ranked, config, scorer=conflict_scorer, nli=observed_nli,
+                _conflict_pool(ranked, (*selected, *selection.expanded)), config, scorer=conflict_scorer, nli=observed_nli,
                 entity_resolver=entity_resolver, registry=source_registry,
                 nli_compare_unmatched_subjects=nli_compare_unmatched_subjects)),
         ))
@@ -170,13 +204,15 @@ def assess(
                 or len(packed_evidence) != len(authoritative)):
             coverage = runtime.measure("coverage_recheck", lambda: coverage_for(packed_evidence))
 
+        report = report.model_copy(update={"gaps": (*report.gaps, *coverage_gaps(coverage))})
         stage = "packaging"
-        warnings = (*request.upstream_warnings, *validated.warnings, *context.warnings)
+        warnings = (*request.upstream_warnings, *validated.warnings, *selection.warnings, *context.warnings)
         pool_truncated = len(ranked) < len(validated.accepted)
         if pool_truncated:
             warnings += ("reranking:conflict_pool_truncated",)
         if report.comparisons_skipped:
             warnings += (f"conflicts:comparisons_skipped:{report.comparisons_skipped}",)
+        warnings += tuple(f"conflicts:{warning}" for warning in report.analysis_warnings)
         if any(item.fallback_used for item in ranked):
             warnings += ("reranking:lexical_fallback",)
         elif any(item.scoring_method == "lexical_baseline" for item in ranked):
@@ -188,9 +224,16 @@ def assess(
         package = runtime.measure(stage, lambda: package_evidence(
             request.request_id, packed_evidence, coverage, report.conflicts, context, config,
             warnings=warnings, report=report, calibrator=calibrator, pool_truncated=pool_truncated,
+            validation_completeness=validated.completeness,
+            validation_rejections=dict(Counter(item.reason for item in validated.rejected)),
+            require_temporal_validity=temporal_mode in ("current", "historical"),
+            temporal_reference_missing=temporal_mode in ("current", "historical") and as_of is None,
             provenance_evidence=authoritative))
         return package.model_copy(update={"decision_details": {
-            **package.decision_details, "execution_metrics": runtime.metrics()}})
+            **package.decision_details, "execution_metrics": runtime.metrics(),
+            "selection_metrics": {"similarity_comparisons": selection.similarity_comparisons,
+                                  "estimated_tokens": selection.estimated_tokens,
+                                  "expanded_parents": len(selection.expanded)}}})
     except Exception as exc:
         return EvidencePackage(
             request_id=request.request_id, processing_status=ProcessingStatus.ERROR,

@@ -82,7 +82,7 @@ def pack_context(
         raise ValueError("Rendered prompt and generation reserve exceed the context window")
     if budget < 0:
         raise ValueError("Query and reserved tokens exceed the context window")
-    contested = {(d, v, c) for conflict in (report.conflicts if report else ())
+    contested = {(d, v, c) for conflict in (report.conflicts if report else ()) if conflict.material
                  for d, v, c in ((conflict.left_document_id, conflict.left_version, conflict.left_id),
                                  (conflict.right_document_id, conflict.right_version, conflict.right_id))}
     quotes = {(cell.document_id, cell.document_version, cell.chunk_id): []

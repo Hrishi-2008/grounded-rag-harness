@@ -31,13 +31,16 @@ def ranked(doc, text):
 
 
 def ranking_metrics(scorer, k=3):
-    reciprocal, ndcg, recall, accuracy = [], [], [], []
+    if type(k) is not int or k <= 0:
+        raise ValueError("k must be a positive integer")
+    reciprocal, ndcg, recall, precision, accuracy = [], [], [], [], []
     for case in RANKING:
         passages = [p for p, _ in case["passages"]]
         labels = [label for _, label in case["passages"]]
         scores = list(scorer(case["query"], passages))
-        if len(scores) != len(labels):
-            raise ValueError("Incorrect number of ranking scores")
+        if len(scores) != len(labels) or any(isinstance(v, bool) or not isinstance(v, (int, float))
+                                             or not math.isfinite(v) for v in scores):
+            raise ValueError("Invalid ranking scores")
         order = sorted(range(len(scores)), key=lambda i: -scores[i])
         relevant = [rank for rank, i in enumerate(order, 1) if labels[i] > 0]
         reciprocal.append(1 / relevant[0] if relevant else 0)
@@ -45,12 +48,14 @@ def ranking_metrics(scorer, k=3):
             return sum((2**v - 1) / math.log2(i + 2) for i, v in enumerate(values[:k]))
         ndcg.append(ratio(dcg([labels[i] for i in order]), dcg(sorted(labels, reverse=True))))
         recall.append(ratio(sum(labels[i] > 0 for i in order[:k]), sum(v > 0 for v in labels)))
+        precision.append(ratio(sum(labels[i] > 0 for i in order[:k]), len(order[:k])))
         pairs = [(i, j) for i, j in combinations(range(len(labels)), 2) if labels[i] != labels[j]]
         accuracy.append(ratio(sum(0.5 if scores[i] == scores[j] else
                                   float((scores[i] > scores[j]) == (labels[i] > labels[j]))
                                   for i, j in pairs), len(pairs)))
     mean = lambda xs: ratio(sum(xs), len(xs))
     return {"MRR": mean(reciprocal), f"NDCG@{k}": mean(ndcg), f"Recall@{k}": mean(recall),
+            f"Precision@{k}": mean(precision),
             "pairwise_accuracy": mean(accuracy)}
 
 

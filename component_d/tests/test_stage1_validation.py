@@ -100,7 +100,7 @@ def test_text_normalization_preserves_original_text() -> None:
 def test_exact_duplicate_removal_records_trace_and_merges_sub_queries() -> None:
     items = [
         _valid_item(chunk_id="C1", sub_query_ids=["q1"], text="Sick leave: 10 days."),
-        _valid_item(chunk_id="C2", sub_query_ids=["q1", "q2"], text="  Sick   leave: 10 days. "),
+        _valid_item(chunk_id="C1", sub_query_ids=["q1", "q2"], text="Sick leave: 10 days."),
     ]
     result = validate_candidates(items)
 
@@ -110,7 +110,7 @@ def test_exact_duplicate_removal_records_trace_and_merges_sub_queries() -> None:
     assert result.accepted[0].chunk.signals.sub_query_ids == ("q1", "q2")
 
     dup = result.exact_duplicates[0]
-    assert dup.duplicate_chunk_id == "C2"
+    assert dup.duplicate_chunk_id == "C1"
     assert dup.kept_chunk_id == "C1"
     assert dup.index == 1
 
@@ -209,7 +209,7 @@ def test_identical_text_at_different_locations_is_preserved() -> None:
     result = validate_candidates([
         _valid_item(chunk_id="C1", page_number=2),
         _valid_item(chunk_id="C2", page_number=14),
-        _valid_item(chunk_id="C3", page_number=2, vector_score=0.9),
+        _valid_item(chunk_id="C1", page_number=2, vector_score=0.9),
     ])
     assert [item.chunk.chunk_id for item in result.accepted] == ["C1", "C2"]
     assert result.exact_duplicates[0].duplicate_chunk.signals.vector_score == 0.9
@@ -259,7 +259,7 @@ def test_schema_errors_do_not_discard_valid_neighbors() -> None:
         _valid_item(chunk_id="bad-rank", fused_rank=0),
         _valid_item(chunk_id="bad-score", vector_score=float("nan")),
         _valid_item(chunk_id="bad-path", section_path="section"),
-        _valid_item(chunk_id="bad-metadata", metadata=[]),
+        _valid_item(chunk_id="bad-provenance", provenance=[]),
         _valid_item(chunk_id="bad-version", document_version=" "),
         _valid_item(chunk_id="good"),
     ])
@@ -270,11 +270,11 @@ def test_schema_errors_do_not_discard_valid_neighbors() -> None:
 def test_duplicate_trace_retains_original_signals_and_text() -> None:
     result = validate_candidates([
         _valid_item(chunk_id="C1", text="Sick leave"),
-        _valid_item(chunk_id="C2", text=" Sick  leave ", vector_score=0.95),
+        _valid_item(chunk_id="C1", text="Sick leave", vector_score=0.95),
     ])
     duplicate = result.exact_duplicates[0].duplicate_chunk
     assert duplicate is not None
-    assert duplicate.text == " Sick  leave "
+    assert duplicate.text == "Sick leave"
     assert duplicate.signals.vector_score == 0.95
 
 

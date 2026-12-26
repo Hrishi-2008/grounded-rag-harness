@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Callable, Sequence
 
 from ..config import ComponentDConfig
 from ..contracts import EvidencePackage, EvidenceStatus, ProcessingStatus
 from .evidence_models import AuthorityEvidence, Conflict, ConflictReport, Coverage, PackedContext
+from .stage1_validation import ValidationCompleteness
 
 ScoreCalibrator = Callable[[float], float]
 
@@ -36,6 +38,10 @@ def package_evidence(
     calibrator: ScoreCalibrator | None = None,
     pool_truncated: bool = False,
     provenance_evidence: Sequence[AuthorityEvidence] | None = None,
+    validation_completeness: ValidationCompleteness = ValidationCompleteness.COMPLETE,
+    validation_rejections: dict[str, int] | None = None,
+    require_temporal_validity: bool = False,
+    temporal_reference_missing: bool = False,
 ) -> EvidencePackage:
     """Score evidence while keeping mandatory and conflict gates authoritative."""
     if report is not None and tuple(conflicts) != report.conflicts:
@@ -79,37 +85,65 @@ def package_evidence(
         gates.append("missing_mandatory_requirements")
     if any(c.material for c in conflicts):
         gates.append("material_conflict")
-    if (config.require_registered_sources or config.require_current_sources or config.require_authority_policy_reference
-            or any(e.recency in ("expired", "not_yet_effective", "stale", "future_published")
+    if any(e.provenance_state == "invalid" or e.content_verification == "mismatch" or e.identity_mismatch
+           for e in delivered_evidence):
+        gates.append("provenance_integrity_failure")
+    if (config.require_registered_sources or config.require_current_sources or require_temporal_validity
+            or config.require_content_match or config.require_authority_policy_reference
+            or any(e.recency in ("expired", "not_yet_effective", "stale", "future_published", "superseded")
                    for e in delivered_evidence)):
         eligible = {(e.ranked.chunk.document_id, e.ranked.chunk.document_version, e.ranked.chunk.chunk_id)
                     for e in delivered_evidence
                     if (not config.require_registered_sources or
                         (e.registry_status == "registered" and e.level != "unknown"))
-                    and e.recency not in ("expired", "not_yet_effective", "stale", "future_published")
+                    and e.recency not in ("expired", "not_yet_effective", "stale", "future_published", "superseded")
+                    and e.content_verification != "mismatch" and not e.identity_mismatch and e.provenance_state != "invalid"
+                    and (not config.require_content_match or e.content_verification == "matched")
                     and (not config.require_authority_policy_reference or e.policy_status == "referenced")
-                    and (not config.require_current_sources or e.recency == "current")}
+                    and (not (config.require_current_sources or require_temporal_validity) or e.recency == "current")}
         supported_eligible = {cell.requirement_id for cell in coverage.matrix
                               if cell.status == "supported" and cell.quote and
                               cell.quote in delivered.get((cell.document_id, cell.document_version, cell.chunk_id), "") and
                               (cell.document_id, cell.document_version, cell.chunk_id) in eligible}
         if mandatory - supported_eligible or (not mandatory and not supported_eligible):
             gates.append("source_requirements_unmet")
-    eligible_for_sufficient = (report is not None and coverage.mandatory_ratio >= config.mandatory_coverage_threshold
-          and not conflicts and not coverage.missing and not coverage.pairs_skipped and not pool_truncated
+    incomplete_reasons = []
+    if temporal_reference_missing:
+        incomplete_reasons.append("temporal_reference_missing")
+    if validation_completeness is ValidationCompleteness.INCOMPLETE:
+        incomplete_reasons.append("validation_rejected_evidence")
+    if report is None:
+        incomplete_reasons.append("conflict_report_missing")
+    if pool_truncated:
+        incomplete_reasons.append("ranked_pool_truncated")
+    if coverage.pairs_skipped:
+        incomplete_reasons.append("coverage_pairs_skipped")
+    if report and report.comparisons_skipped:
+        incomplete_reasons.append("conflict_comparisons_skipped")
+    if report and report.comparisons_unresolved:
+        incomplete_reasons.append("conflict_comparisons_unresolved")
+    if report and any(g.reason == "claim_limit_reached" for g in report.gaps):
+        incomplete_reasons.append("claim_limit_reached")
+    eligible_for_sufficient = (not incomplete_reasons and report is not None and coverage.mandatory_ratio >= config.mandatory_coverage_threshold
+          and not any(c.material for c in conflicts) and not coverage.missing and not coverage.pairs_skipped and not pool_truncated
           and set(coverage.covered) <= delivered_support
-          and not (report and (report.comparisons_skipped or
+           and not (report and (report.comparisons_skipped or report.comparisons_unresolved or
                                any(g.reason == "claim_limit_reached" for g in report.gaps)))
           and not any(item.truncated for item in context.items))
     status = decide_status(score, gates, eligible_for_sufficient, config)
     reason = (", ".join(gates) if gates else "score below conditional threshold"
               if status is EvidenceStatus.INSUFFICIENT else "all gates passed"
-              if status is EvidenceStatus.SUFFICIENT else "evidence requires qualification")
+              if status is EvidenceStatus.SUFFICIENT else "evidence requires qualification" +
+              (": " + ", ".join(incomplete_reasons) if incomplete_reasons else ""))
     provenance = [
         {"document_id": e.ranked.chunk.document_id, "document_version": e.ranked.chunk.document_version,
          "chunk_id": e.ranked.chunk.chunk_id, "authority_level": e.level,
          "registry_status": e.registry_status, "recency": e.recency,
          "declared_level": e.declared_level, "policy_id": e.policy_id, "policy_status": e.policy_status,
+         "content_verification": e.content_verification, "source_details": e.source_details,
+         "provenance_state": e.provenance_state,
+         "identity_mismatch": e.identity_mismatch,
+         "source_provenance": e.ranked.chunk.provenance, "source_metadata": e.ranked.chunk.metadata,
          "warnings": e.authority_warnings,
          "rendered": (e.ranked.chunk.document_id, e.ranked.chunk.document_version,
                       e.ranked.chunk.chunk_id) in delivered}
@@ -127,11 +161,21 @@ def package_evidence(
                "calibration_id": getattr(calibrator, "calibration_id", "external_callable_unidentified")
                                  if calibrator else "identity",
                "token_count_mode": context.token_count_mode, "prompt_count_mode": context.prompt_count_mode,
-               "analysis_incomplete": bool(report is None or pool_truncated or coverage.pairs_skipped or
-                                           (report and (report.comparisons_skipped or
-                                            any(g.reason == "claim_limit_reached" for g in report.gaps)))),
+               "analysis_incomplete": bool(incomplete_reasons),
+               "incomplete_reasons": incomplete_reasons,
+               "validation_completeness": validation_completeness.value,
+               "validation_rejections": validation_rejections or {},
                "ranked_pool_truncated": pool_truncated,
                "evidence_gaps": [g.model_dump() for g in report.gaps] if report else [],
+                 "conflict_analysis": {
+                     "comparisons_performed": len(report.comparisons),
+                     "comparisons_skipped": report.comparisons_skipped,
+                     "comparisons_unresolved": report.comparisons_unresolved,
+                     "skip_reasons": {"comparison_budget": report.comparisons_skipped}
+                         if report.comparisons_skipped else {},
+                     "methods": dict(Counter(c.method for c in report.comparisons)),
+                     "warnings": report.analysis_warnings,
+                 } if report else None,
                "claim_comparisons": [c.model_dump() for c in report.comparisons] if report else []}
     return EvidencePackage(
         request_id=request_id, processing_status=ProcessingStatus.OK, evidence_status=status,
