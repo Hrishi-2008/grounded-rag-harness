@@ -226,9 +226,24 @@ def pack_context(
             rendered = _merge_overlap(previous[2], text, config.min_chunk_overlap_tokens)
             if not rendered:
                 rendered = text
-        citation = CitationRef(chunk_id=chunk.chunk_id, document_id=chunk.document_id,
-                               document_version=chunk.document_version, page_number=chunk.page_number,
-                               section_path=chunk.section_path, authority_level=entry.level)
+        citation = CitationRef(
+            chunk_id=chunk.chunk_id,
+            document_id=chunk.document_id,
+            document_version=chunk.document_version,
+            page_number=chunk.page_number,
+            section_path=chunk.section_path,
+            authority_level=entry.level,
+            generation_id=chunk.generation_id,
+            representation_id=chunk.representation_id,
+            page_start=chunk.page_start,
+            page_end=chunk.page_end,
+            location=dict(chunk.location) if chunk.location is not None else None,
+            source_block_ids=chunk.source_block_ids,
+            exact_digest=chunk.exact_digest,
+            char_start=chunk.char_start,
+            char_end=chunk.char_end,
+            cell=chunk.cell,
+        )
         parts.append(f"{header}\n{rendered}")
         merged = rendered != text
         items.append(ContextItem(citation=citation, text=rendered, tokens=count(rendered),

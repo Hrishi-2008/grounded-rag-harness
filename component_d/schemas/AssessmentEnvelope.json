@@ -2,7 +2,7 @@
   "$defs": {
     "CitationRef": {
       "additionalProperties": false,
-      "description": "Traceable citation reference attached to the packaged evidence.",
+      "description": "Traceable citation reference attached to the packaged evidence.\n\nExtended with optional SC-05 fields (`shared.citation_ref.v1`) so citations\ncan carry Component A/B location, digest, representation, and span metadata\nfor Component E's source revalidation without breaking existing callers.",
       "properties": {
         "authority_level": {
           "anyOf": [
@@ -15,6 +15,44 @@
           ],
           "default": null,
           "title": "Authority Level"
+        },
+        "cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell"
+        },
+        "char_end": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Char End"
+        },
+        "char_start": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Char Start"
         },
         "chunk_id": {
           "minLength": 1,
@@ -32,6 +70,56 @@
           "title": "Document Version",
           "type": "string"
         },
+        "exact_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exact Digest"
+        },
+        "generation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generation Id"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        },
+        "page_end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page End"
+        },
         "page_number": {
           "anyOf": [
             {
@@ -44,12 +132,45 @@
           "default": null,
           "title": "Page Number"
         },
+        "page_start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Start"
+        },
+        "representation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Representation Id"
+        },
         "section_path": {
           "default": [],
           "items": {
             "type": "string"
           },
           "title": "Section Path",
+          "type": "array"
+        },
+        "source_block_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Block Ids",
           "type": "array"
         }
       },
@@ -59,7 +180,17 @@
         "document_version",
         "page_number",
         "section_path",
-        "authority_level"
+        "authority_level",
+        "generation_id",
+        "representation_id",
+        "page_start",
+        "page_end",
+        "location",
+        "source_block_ids",
+        "exact_digest",
+        "char_start",
+        "char_end",
+        "cell"
       ],
       "title": "CitationRef",
       "type": "object"

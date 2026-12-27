@@ -19,7 +19,8 @@ class CResultItem(WireRecord):
     document_id: str = Field(min_length=1)
     document_version: str = Field(min_length=1)
     text: str
-    page_number: int
+    # Nullable for non-PDF formats (DOCX, TXT, CSV, HTML) aligned with A v1.0 & C (P1-01).
+    page_number: int | None
     parent_id: str | None
     section_path: list[str]
     sub_query_ids: list[str]
@@ -28,6 +29,13 @@ class CResultItem(WireRecord):
     fused_rank: int = Field(ge=1)
     provenance: dict[str, Any]
     metadata: dict[str, Any]
+    # Optional SC-03 / A+B traceability fields (defaulted for backward compatibility).
+    block_id: str | None = None
+    location: dict[str, Any] | None = None
+    generation_id: str | None = None
+    exact_digest: str | None = None
+    page_start: int | None = Field(default=None, ge=1)
+    page_end: int | None = Field(default=None, ge=1)
 
 
 class CError(WireRecord):
@@ -37,7 +45,7 @@ class CError(WireRecord):
 
 
 class CRetrievalResult(WireRecord):
-    """Exact field set of the inspected C snapshot, not a C-owned schema."""
+    """Exact field set of the inspected C snapshot, plus optional SC-03 fields."""
     query_id: str = Field(min_length=1)
     original_query: str
     retrieval_strategy: Literal["hybrid", "keyword"]
@@ -46,6 +54,9 @@ class CRetrievalResult(WireRecord):
     warnings: list[str]
     results: list[CResultItem]
     error: CError | None
+    schema_version: str | None = None
+    trace_id: str | None = None
+    permission_scope_hash: str | None = None
 
     @model_validator(mode="after")
     def validate_status(self):
@@ -57,9 +68,9 @@ class CRetrievalResult(WireRecord):
 
 
 class RetrievalSnapshot(WireRecord):
-    """Attempt wrapper for the proposed C snapshot adapter."""
+    """Attempt wrapper for the proposed C snapshot adapter (attempt 0 = initial per SC-07)."""
     schema_version: Literal["component-d.c-snapshot.v1"] = "component-d.c-snapshot.v1"
-    attempt: int = Field(ge=1)
+    attempt: int = Field(ge=0)
     result: CRetrievalResult
 
     def to_evidence_input(self) -> EvidenceInput:
@@ -174,3 +185,36 @@ def serialize_snapshot(snapshot: RetrievalSnapshot) -> str:
 
 def deserialize_snapshot(payload: str) -> RetrievalSnapshot:
     return _deserialize(payload, RetrievalSnapshot, "component-d.c-snapshot.v1")
+
+
+class EvidenceRequirementBinding(WireRecord):
+    """PROVISIONAL (OD-06): per-requirement binding for Component E's EvidenceMap."""
+    key: str = Field(min_length=1)
+    status: Literal["supported", "missing", "ambiguous", "conflicting"]
+    citations: tuple[CitationRef, ...] = ()
+    required_terms: tuple[str, ...] = ()
+    binding: str | None = None
+
+
+class EvidenceMapSidecar(WireRecord):
+    """PROVISIONAL (OD-06 / SC-04): trusted sidecar paired with AssessmentEnvelope.
+
+    Matches the fields inspected in `origin/Component-E:component_e/assessment.py`.
+    Does not fabricate `representation_id`, `binding`, or `required_terms`.
+    """
+    schema_version: Literal["component-d.evidence-map.v1"] = "component-d.evidence-map.v1"
+    request_id: str = Field(min_length=1)
+    attempt: int = Field(ge=0)
+    question: str = Field(min_length=1)
+    revision: str = Field(min_length=1)
+    requirements: tuple[EvidenceRequirementBinding, ...]
+    authoritative: tuple[str, ...] = ()
+    complete: tuple[str, ...] = ()
+
+
+def serialize_evidence_map(sidecar: EvidenceMapSidecar) -> str:
+    return _serialize(sidecar)
+
+
+def deserialize_evidence_map(payload: str) -> EvidenceMapSidecar:
+    return _deserialize(payload, EvidenceMapSidecar, "component-d.evidence-map.v1")

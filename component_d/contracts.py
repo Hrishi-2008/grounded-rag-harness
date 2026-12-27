@@ -101,6 +101,17 @@ class CandidateChunk(BaseModel):
     signals: RetrievalSignals = Field(default_factory=RetrievalSignals)
     retrieval_attempt: int = Field(default=0, ge=0)
     retrieval_observations: tuple[RetrievalObservation, ...] = ()
+    # Optional SC-05 citation/traceability fields preserved from C/B without inventing values.
+    generation_id: str | None = None
+    representation_id: str | None = None
+    page_start: int | None = Field(default=None, ge=1)
+    page_end: int | None = Field(default=None, ge=1)
+    location: dict[str, Any] | None = None
+    source_block_ids: tuple[str, ...] = ()
+    exact_digest: str | None = None
+    char_start: int | None = Field(default=None, ge=0)
+    char_end: int | None = Field(default=None, ge=0)
+    cell: str | None = None
 
 
 class EvidenceInput(BaseModel):
@@ -135,7 +146,12 @@ class EvidenceInput(BaseModel):
 
 
 class CitationRef(BaseModel):
-    """Traceable citation reference attached to the packaged evidence."""
+    """Traceable citation reference attached to the packaged evidence.
+
+    Extended with optional SC-05 fields (`shared.citation_ref.v1`) so citations
+    can carry Component A/B location, digest, representation, and span metadata
+    for Component E's source revalidation without breaking existing callers.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -145,6 +161,16 @@ class CitationRef(BaseModel):
     page_number: int | None = None
     section_path: tuple[str, ...] = ()
     authority_level: str | None = None
+    generation_id: str | None = None
+    representation_id: str | None = None
+    page_start: int | None = Field(default=None, ge=1)
+    page_end: int | None = Field(default=None, ge=1)
+    location: dict[str, Any] | None = None
+    source_block_ids: tuple[str, ...] = ()
+    exact_digest: str | None = None
+    char_start: int | None = Field(default=None, ge=0)
+    char_end: int | None = Field(default=None, ge=0)
+    cell: str | None = None
 
 
 class EvidencePackage(BaseModel):

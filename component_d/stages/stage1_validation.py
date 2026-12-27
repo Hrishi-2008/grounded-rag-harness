@@ -393,6 +393,37 @@ def _parse_single_candidate(
             detail="sub_query_ids must be a list/tuple of strings or None",
         )
 
+    raw_location = raw.get("location")
+    if raw_location is None:
+        location: dict[str, Any] | None = None
+    elif isinstance(raw_location, dict):
+        location = dict(raw_location)
+    else:
+        return None, RejectedCandidate(
+            index=index,
+            chunk_id=chunk_id,
+            reason="invalid_location",
+            detail="location must be a dict or None",
+        )
+
+    raw_source_block_ids = raw.get("source_block_ids")
+    if raw_source_block_ids is not None:
+        if isinstance(raw_source_block_ids, (list, tuple)) and all(
+            isinstance(b, str) for b in raw_source_block_ids
+        ):
+            source_block_ids: tuple[str, ...] = tuple(raw_source_block_ids)
+        else:
+            return None, RejectedCandidate(
+                index=index,
+                chunk_id=chunk_id,
+                reason="invalid_source_block_ids",
+                detail="source_block_ids must be a list/tuple of strings or None",
+            )
+    elif isinstance(raw.get("block_id"), str) and raw["block_id"].strip():
+        source_block_ids = (raw["block_id"],)
+    else:
+        source_block_ids = ()
+
     try:
         signals = RetrievalSignals(
             vector_score=raw.get("vector_score"),
@@ -413,6 +444,16 @@ def _parse_single_candidate(
             metadata=metadata,
             signals=signals,
             retrieval_attempt=retrieval_attempt,
+            generation_id=raw.get("generation_id"),
+            representation_id=raw.get("representation_id"),
+            page_start=raw.get("page_start"),
+            page_end=raw.get("page_end"),
+            location=location,
+            source_block_ids=source_block_ids,
+            exact_digest=raw.get("exact_digest"),
+            char_start=raw.get("char_start"),
+            char_end=raw.get("char_end"),
+            cell=raw.get("cell"),
         )
     except ValidationError as exc:
         return None, RejectedCandidate(

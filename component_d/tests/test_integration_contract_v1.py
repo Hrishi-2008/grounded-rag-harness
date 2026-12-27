@@ -6,8 +6,10 @@ from pydantic import ValidationError
 from component_d.adapters import accumulate_evidence, to_component_e_assessment_dict
 from component_d.contracts import CitationRef, EvidencePackage, EvidenceStatus as S, ProcessingError, ProcessingStatus as P
 from component_d.integration_contract import (
-    AssessmentEnvelope, CRetrievalResult, RetrievalSnapshot, deserialize_assessment, deserialize_decision,
-    deserialize_snapshot, project_decision, serialize_assessment, serialize_decision, serialize_snapshot,
+    AssessmentEnvelope, CRetrievalResult, EvidenceMapSidecar, EvidenceRequirementBinding,
+    RetrievalSnapshot, deserialize_assessment, deserialize_decision, deserialize_evidence_map,
+    deserialize_snapshot, project_decision, serialize_assessment, serialize_decision,
+    serialize_evidence_map, serialize_snapshot,
 )
 from component_d.pipeline import assess
 from component_d.export_contract_schemas import wire_schema
@@ -149,3 +151,141 @@ def test_wire_schemas_require_version_and_reject_extra_fields():
         schema = wire_schema(model)
         assert "schema_version" in schema["required"]
         assert schema["additionalProperties"] is False
+
+
+def test_c_snapshot_accepts_nullable_page_block_location_and_attempt_zero():
+    payload = result(results=[item(
+        page_number=None,
+        block_id="s1-b2",
+        location={"kind": "lines", "start": 3, "end": 4, "ref": None},
+        generation_id="gen-1",
+        exact_digest="sha256:" + "a" * 64,
+        page_start=None,
+        page_end=None,
+    )])
+    payload["trace_id"] = "trace-123"
+    payload["permission_scope_hash"] = "57245458"
+    snap = snapshot(payload, attempt=0)
+    wire = serialize_snapshot(snap)
+    decoded = deserialize_snapshot(wire)
+    assert decoded.attempt == 0
+    assert decoded.result.trace_id == "trace-123"
+    assert decoded.result.permission_scope_hash == "57245458"
+    decoded_item = decoded.result.results[0]
+    assert decoded_item.page_number is None
+    assert decoded_item.block_id == "s1-b2"
+    assert decoded_item.location == {"kind": "lines", "start": 3, "end": 4, "ref": None}
+    assert decoded_item.generation_id == "gen-1"
+
+
+def test_sc05_citation_ref_and_provisional_evidence_map_roundtrip():
+    citation = CitationRef(
+        chunk_id="c1",
+        document_id="DOC001",
+        document_version="v2",
+        page_number=None,
+        generation_id="gen-1",
+        representation_id="rep-" + "0" * 32,
+        location={"kind": "lines", "start": 1, "end": 3, "ref": None},
+        source_block_ids=("s1-b1",),
+        exact_digest="sha256:" + "b" * 64,
+        char_start=0,
+        char_end=42,
+    )
+    sidecar = EvidenceMapSidecar(
+        request_id="query-1",
+        attempt=0,
+        question="How many sick days?",
+        revision="query-1/attempt-0",
+        requirements=(
+            EvidenceRequirementBinding(
+                key="req-1",
+                status="supported",
+                citations=(citation,),
+                required_terms=("sick days",),
+                binding="span:0-42",
+            ),
+        ),
+        authoritative=("req-1",),
+        complete=("req-1",),
+    )
+    wire = serialize_evidence_map(sidecar)
+    assert deserialize_evidence_map(wire) == sidecar
+
+
+def test_from_component_c_dict_rejects_missing_or_blank_document_version():
+    from component_d.adapters import from_component_c_dict
+
+    for bad_version in (None, "", "   "):
+        bad_item = item(document_version=bad_version)
+        with pytest.raises(ValueError, match="document_version"):
+            from_component_c_dict(result(results=[bad_item]))
+
+
+def test_sc05_metadata_propagates_end_to_end_to_citation_ref():
+    from component_d.adapters import from_component_c_dict
+    from component_d.pipeline import assess_component_c
+
+    full_item = item(
+        page_number=None,
+        generation_id="gen-42",
+        representation_id="rep-" + "1" * 32,
+        page_start=3,
+        page_end=4,
+        location={"kind": "lines", "start": 10, "end": 18, "ref": None},
+        source_block_ids=["s1-b2", "s1-b3"],
+        exact_digest="sha256:" + "c" * 64,
+        char_start=5,
+        char_end=31,
+        cell="B4",
+    )
+    payload = result(results=[full_item])
+
+    # Path 1: assess_component_c (raw dict -> Stage 1 -> ... -> Stage 7 -> Stage 8 -> CitationRef)
+    pkg = assess_component_c(
+        payload,
+        support_verifier=lambda a, c: SupportJudgment(status="supported", confidence=1, quote=c.text),
+    )
+    assert len(pkg.citations) == 1
+    cit = pkg.citations[0]
+    assert cit.page_number is None
+    assert cit.generation_id == "gen-42"
+    assert cit.representation_id == "rep-" + "1" * 32
+    assert cit.page_start == 3
+    assert cit.page_end == 4
+    assert cit.location == {"kind": "lines", "start": 10, "end": 18, "ref": None}
+    assert cit.source_block_ids == ("s1-b2", "s1-b3")
+    assert cit.exact_digest == "sha256:" + "c" * 64
+    assert cit.char_start == 5
+    assert cit.char_end == 31
+    assert cit.cell == "B4"
+
+    # Path 2: from_component_c_dict -> assess
+    ev_in = from_component_c_dict(payload)
+    pkg2 = assess(
+        ev_in,
+        support_verifier=lambda a, c: SupportJudgment(status="supported", confidence=1, quote=c.text),
+    )
+    assert pkg2.citations[0] == cit
+
+
+def test_sc05_block_id_fallback_and_missing_fields_stay_null():
+    from component_d.pipeline import assess_component_c
+
+    minimal_item = item(page_number=None, block_id="s2-b9")
+    pkg = assess_component_c(
+        result(results=[minimal_item]),
+        support_verifier=lambda a, c: SupportJudgment(status="supported", confidence=1, quote=c.text),
+    )
+    cit = pkg.citations[0]
+    assert cit.source_block_ids == ("s2-b9",)
+    # Unavailable metadata remains None — never invented.
+    assert cit.generation_id is None
+    assert cit.representation_id is None
+    assert cit.page_start is None
+    assert cit.page_end is None
+    assert cit.location is None
+    assert cit.exact_digest is None
+    assert cit.char_start is None
+    assert cit.char_end is None
+    assert cit.cell is None

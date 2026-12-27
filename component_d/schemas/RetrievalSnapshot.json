@@ -29,6 +29,18 @@
     "CResultItem": {
       "additionalProperties": false,
       "properties": {
+        "block_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Block Id"
+        },
         "chunk_id": {
           "minLength": 1,
           "title": "Chunk Id",
@@ -44,10 +56,34 @@
           "title": "Document Version",
           "type": "string"
         },
+        "exact_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exact Digest"
+        },
         "fused_rank": {
           "minimum": 1,
           "title": "Fused Rank",
           "type": "integer"
+        },
+        "generation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generation Id"
         },
         "keyword_score": {
           "anyOf": [
@@ -60,14 +96,60 @@
           ],
           "title": "Keyword Score"
         },
+        "location": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        },
         "metadata": {
           "additionalProperties": true,
           "title": "Metadata",
           "type": "object"
         },
+        "page_end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page End"
+        },
         "page_number": {
-          "title": "Page Number",
-          "type": "integer"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Number"
+        },
+        "page_start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Start"
         },
         "parent_id": {
           "anyOf": [
@@ -128,14 +210,20 @@
         "keyword_score",
         "fused_rank",
         "provenance",
-        "metadata"
+        "metadata",
+        "block_id",
+        "location",
+        "generation_id",
+        "exact_digest",
+        "page_start",
+        "page_end"
       ],
       "title": "CResultItem",
       "type": "object"
     },
     "CRetrievalResult": {
       "additionalProperties": false,
-      "description": "Exact field set of the inspected C snapshot, not a C-owned schema.",
+      "description": "Exact field set of the inspected C snapshot, plus optional SC-03 fields.",
       "properties": {
         "error": {
           "anyOf": [
@@ -150,6 +238,18 @@
         "original_query": {
           "title": "Original Query",
           "type": "string"
+        },
+        "permission_scope_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Permission Scope Hash"
         },
         "query_id": {
           "minLength": 1,
@@ -170,6 +270,18 @@
           ],
           "title": "Retrieval Strategy",
           "type": "string"
+        },
+        "schema_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Schema Version"
         },
         "status": {
           "enum": [
@@ -192,6 +304,18 @@
           ],
           "title": "Status Reason"
         },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trace Id"
+        },
         "warnings": {
           "items": {
             "type": "string"
@@ -208,17 +332,20 @@
         "status_reason",
         "warnings",
         "results",
-        "error"
+        "error",
+        "schema_version",
+        "trace_id",
+        "permission_scope_hash"
       ],
       "title": "CRetrievalResult",
       "type": "object"
     }
   },
   "additionalProperties": false,
-  "description": "Attempt wrapper for the proposed C snapshot adapter.",
+  "description": "Attempt wrapper for the proposed C snapshot adapter (attempt 0 = initial per SC-07).",
   "properties": {
     "attempt": {
-      "minimum": 1,
+      "minimum": 0,
       "title": "Attempt",
       "type": "integer"
     },

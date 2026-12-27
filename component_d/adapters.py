@@ -142,13 +142,11 @@ def from_component_c_dict(
             raise ValueError(f"Result item {index} 'text' must be a string")
 
         raw_version = item.get("document_version")
-        if raw_version is None:
-            document_version = "unknown"
-        elif isinstance(raw_version, str) and raw_version.strip():
+        if isinstance(raw_version, str) and raw_version.strip():
             document_version = raw_version
         else:
             raise ValueError(
-                f"Result item {index} 'document_version' must be a non-empty string or None"
+                f"Result item {index} 'document_version' is required and must be a non-empty string"
             )
 
         raw_sub_query_ids = item.get("sub_query_ids") or ()
@@ -162,6 +160,22 @@ def from_component_c_dict(
             retrieval_strategy=strategy,
             sub_query_ids=tuple(raw_sub_query_ids),
         )
+
+        raw_source_block_ids = item.get("source_block_ids")
+        if raw_source_block_ids is not None:
+            if not isinstance(raw_source_block_ids, (list, tuple)) or not all(
+                isinstance(b, str) for b in raw_source_block_ids
+            ):
+                raise ValueError(f"Result item {index} 'source_block_ids' must be a list/tuple of strings")
+            source_block_ids = tuple(raw_source_block_ids)
+        elif isinstance(item.get("block_id"), str) and item["block_id"].strip():
+            source_block_ids = (item["block_id"],)
+        else:
+            source_block_ids = ()
+
+        raw_location = item.get("location")
+        if raw_location is not None and not isinstance(raw_location, dict):
+            raise ValueError(f"Result item {index} 'location' must be a dict or None")
 
         # Preserve every proposed/optional field without inventing missing data.
         candidates.append(
@@ -177,6 +191,16 @@ def from_component_c_dict(
                 metadata=dict(item.get("metadata") or {}),
                 signals=signals,
                 retrieval_attempt=attempt,
+                generation_id=item.get("generation_id"),
+                representation_id=item.get("representation_id"),
+                page_start=item.get("page_start"),
+                page_end=item.get("page_end"),
+                location=dict(raw_location) if raw_location is not None else None,
+                source_block_ids=source_block_ids,
+                exact_digest=item.get("exact_digest"),
+                char_start=item.get("char_start"),
+                char_end=item.get("char_end"),
+                cell=item.get("cell"),
             )
         )
         seen_ids.add(chunk_id)
