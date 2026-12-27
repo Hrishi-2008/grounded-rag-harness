@@ -7,9 +7,10 @@ from component_d.adapters import accumulate_evidence, to_component_e_assessment_
 from component_d.contracts import CitationRef, EvidencePackage, EvidenceStatus as S, ProcessingError, ProcessingStatus as P
 from component_d.integration_contract import (
     AssessmentEnvelope, CRetrievalResult, EvidenceMapSidecar, EvidenceRequirementBinding,
-    RetrievalSnapshot, deserialize_assessment, deserialize_decision, deserialize_evidence_map,
-    deserialize_snapshot, project_decision, serialize_assessment, serialize_decision,
-    serialize_evidence_map, serialize_snapshot,
+    RetrievalSnapshot, SupportAnchor, SupportCitation, SupportMapSidecar, SupportRequirement,
+    deserialize_assessment, deserialize_decision, deserialize_evidence_map,
+    deserialize_snapshot, deserialize_support_map, project_decision, serialize_assessment,
+    serialize_decision, serialize_evidence_map, serialize_snapshot, serialize_support_map,
 )
 from component_d.pipeline import assess
 from component_d.export_contract_schemas import wire_schema
@@ -179,38 +180,169 @@ def test_c_snapshot_accepts_nullable_page_block_location_and_attempt_zero():
 
 
 def test_sc05_citation_ref_and_provisional_evidence_map_roundtrip():
-    citation = CitationRef(
+    import hashlib
+
+    text = "Staff receive 12 days."
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    citation = SupportCitation(
         chunk_id="c1",
-        document_id="DOC001",
-        document_version="v2",
+        document_id="doc1",
+        document_version="v1",
         page_number=None,
-        generation_id="gen-1",
-        representation_id="rep-" + "0" * 32,
-        location={"kind": "lines", "start": 1, "end": 3, "ref": None},
-        source_block_ids=("s1-b1",),
-        exact_digest="sha256:" + "b" * 64,
-        char_start=0,
-        char_end=42,
-    )
-    sidecar = EvidenceMapSidecar(
-        request_id="query-1",
-        attempt=0,
-        question="How many sick days?",
-        revision="query-1/attempt-0",
-        requirements=(
-            EvidenceRequirementBinding(
-                key="req-1",
-                status="supported",
-                citations=(citation,),
-                required_terms=("sick days",),
-                binding="span:0-42",
+        start=0,
+        end=len(text),
+        digest=digest,
+        representation_id="rep-1",
+        binding="bind-1",
+        anchors=(
+            SupportAnchor(
+                block_id="b1",
+                kind="lines",
+                start=1,
+                end=1,
+                heading_path=("Leave",),
             ),
         ),
-        authoritative=("req-1",),
-        complete=("req-1",),
     )
-    wire = serialize_evidence_map(sidecar)
+    sidecar = SupportMapSidecar(
+        request_id="r1",
+        attempt=1,
+        question="How many days?",
+        assessment_id="a1",
+        authoritative=("leave",),
+        complete=("leave",),
+        requirements=(
+            SupportRequirement(
+                key="leave",
+                status="supported",
+                citations=(citation,),
+                required_terms=("12 days",),
+            ),
+        ),
+    )
+    wire = serialize_support_map(sidecar)
+    decoded = deserialize_support_map(wire)
+    assert decoded == sidecar
+    assert decoded.schema_version == "component-d.support-map.v1"
+    # Backward-compatible aliases emit the exact same wire format.
+    assert EvidenceMapSidecar is SupportMapSidecar
+    assert EvidenceRequirementBinding is SupportRequirement
+    assert serialize_evidence_map(sidecar) == wire
     assert deserialize_evidence_map(wire) == sidecar
+
+
+def test_support_map_rejects_invalid_payloads():
+    def valid_req(key="leave", deps=()):
+        return SupportRequirement(
+            key=key,
+            status="supported",
+            required_terms=("12 days",),
+            depends_on=deps,
+            citations=(
+                SupportCitation(
+                    chunk_id="c1",
+                    document_id="doc1",
+                    document_version="v1",
+                    page_number=None,
+                    start=0,
+                    end=10,
+                    digest="a" * 64,
+                    representation_id="rep-1",
+                    binding="bind-1",
+                ),
+            ),
+        )
+
+    # attempt must be >= 1 per E's support_wire.py
+    with pytest.raises(ValidationError):
+        SupportMapSidecar(
+            request_id="r1",
+            attempt=0,
+            question="How many?",
+            assessment_id="a1",
+            authoritative=("leave",),
+            complete=("leave",),
+            requirements=(valid_req(),),
+        )
+
+    # end must be > start
+    with pytest.raises(ValidationError, match="end must be greater than start"):
+        SupportCitation(
+            chunk_id="c1",
+            document_id="doc1",
+            document_version="v1",
+            start=5,
+            end=5,
+            digest="a" * 64,
+            representation_id="rep-1",
+            binding="bind-1",
+        )
+
+    # supported requirement requires citations and required_terms
+    with pytest.raises(ValidationError, match="required_terms"):
+        SupportRequirement(key="leave", status="supported")
+
+    # dependency cycle rejected
+    with pytest.raises(ValidationError, match="cycle"):
+        SupportMapSidecar(
+            request_id="r1",
+            attempt=1,
+            question="How many?",
+            assessment_id="a1",
+            authoritative=("a",),
+            complete=("a",),
+            requirements=(valid_req("a", ("b",)), valid_req("b", ("a",))),
+        )
+
+
+def test_support_map_matches_component_e_fixture_shape():
+    import hashlib
+
+    text = "Staff receive 12 days."
+    e_payload = {
+        "schema_version": "component-d.support-map.v1",
+        "request_id": "r1",
+        "attempt": 1,
+        "question": "How many days?",
+        "assessment_id": "a1",
+        "authoritative": ["leave"],
+        "complete": ["leave"],
+        "requirements": [
+            {
+                "key": "leave",
+                "status": "supported",
+                "required_terms": ["12 days"],
+                "depends_on": [],
+                "synthesize": False,
+                "high_risk": False,
+                "descriptive_ocr": False,
+                "citations": [
+                    {
+                        "chunk_id": "c1",
+                        "document_id": "doc1",
+                        "document_version": "v1",
+                        "page_number": None,
+                        "digest": hashlib.sha256(text.encode()).hexdigest(),
+                        "start": 0,
+                        "end": len(text),
+                        "representation_id": "rep-1",
+                        "binding": "bind-1",
+                        "cell": None,
+                        "source_type": "pdf",
+                        "anchors": [],
+                        "page_label": None,
+                        "span_digest": None,
+                        "authorization_revision": None,
+                        "policy_version": None,
+                    }
+                ],
+            }
+        ],
+    }
+    decoded = deserialize_support_map(json.dumps(e_payload))
+    assert decoded.assessment_id == "a1"
+    assert decoded.requirements[0].citations[0].representation_id == "rep-1"
+    assert json.loads(serialize_support_map(decoded)) == e_payload
 
 
 def test_from_component_c_dict_rejects_missing_or_blank_document_version():

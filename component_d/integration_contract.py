@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -187,34 +188,152 @@ def deserialize_snapshot(payload: str) -> RetrievalSnapshot:
     return _deserialize(payload, RetrievalSnapshot, "component-d.c-snapshot.v1")
 
 
-class EvidenceRequirementBinding(WireRecord):
-    """PROVISIONAL (OD-06): per-requirement binding for Component E's EvidenceMap."""
-    key: str = Field(min_length=1)
+_SUPPORT_ID_PATTERN = r"^[\w.-]{1,64}$"
+
+
+def _check_unique_non_blank(values: tuple[str, ...], field_name: str, *, allow_empty: bool = True) -> None:
+    if not allow_empty and not values:
+        raise ValueError(f"{field_name} must not be empty")
+    seen: set[str] = set()
+    for item in values:
+        if not item.strip():
+            raise ValueError(f"{field_name} entries must be non-blank")
+        if item in seen:
+            raise ValueError(f"{field_name} contains duplicate entry: {item!r}")
+        seen.add(item)
+
+
+class SupportAnchor(WireRecord):
+    """Anchor metadata for `component-d.support-map.v1` citations."""
+    block_id: str = Field(min_length=1)
+    kind: str = Field(min_length=1)
+    start: int | None = None
+    end: int | None = None
+    ref: str | None = None
+    heading_path: tuple[str, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_anchor(self):
+        if not self.block_id.strip() or not self.kind.strip():
+            raise ValueError("Anchor block_id and kind must be non-blank")
+        _check_unique_non_blank(self.heading_path, "heading_path")
+        return self
+
+
+class SupportCitation(WireRecord):
+    """Exact citation wire format expected by Component E's `support_wire.py`."""
+    chunk_id: str = Field(min_length=1)
+    document_id: str = Field(min_length=1)
+    document_version: str = Field(min_length=1)
+    page_number: int | None = Field(default=None, ge=1)
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    digest: str = Field(min_length=1)
+    representation_id: str = Field(min_length=1)
+    binding: str = Field(min_length=1)
+    cell: str | None = None
+    source_type: str = "pdf"
+    anchors: tuple[SupportAnchor, ...] = ()
+    page_label: str | None = None
+    span_digest: str | None = None
+    authorization_revision: str | None = None
+    policy_version: str | None = None
+
+    @model_validator(mode="after")
+    def validate_citation(self):
+        for name in ("chunk_id", "document_id", "document_version", "digest", "representation_id", "binding"):
+            if not getattr(self, name).strip():
+                raise ValueError(f"Citation {name} must be non-blank")
+        if self.end <= self.start:
+            raise ValueError("Citation end must be greater than start")
+        return self
+
+
+class SupportRequirement(WireRecord):
+    """Per-requirement entry for `component-d.support-map.v1`."""
+    key: str = Field(pattern=_SUPPORT_ID_PATTERN)
     status: Literal["supported", "missing", "ambiguous", "conflicting"]
-    citations: tuple[CitationRef, ...] = ()
+    citations: tuple[SupportCitation, ...] = ()
     required_terms: tuple[str, ...] = ()
-    binding: str | None = None
+    depends_on: tuple[str, ...] = ()
+    synthesize: bool = False
+    high_risk: bool = False
+    descriptive_ocr: bool = False
+
+    @model_validator(mode="after")
+    def validate_requirement(self):
+        _check_unique_non_blank(self.required_terms, "required_terms")
+        _check_unique_non_blank(self.depends_on, "depends_on")
+        chunk_ids = [c.chunk_id for c in self.citations]
+        if len(chunk_ids) != len(set(chunk_ids)):
+            raise ValueError("Requirement citations must have unique chunk_id values")
+        if self.status == "supported" and (not self.citations or not self.required_terms):
+            raise ValueError("Supported requirement requires non-empty citations and required_terms")
+        return self
 
 
-class EvidenceMapSidecar(WireRecord):
-    """PROVISIONAL (OD-06 / SC-04): trusted sidecar paired with AssessmentEnvelope.
+class SupportMapSidecar(WireRecord):
+    """OD-06 Option 1: exact `component-d.support-map.v1` sidecar expected by E.
 
-    Matches the fields inspected in `origin/Component-E:component_e/assessment.py`.
-    Does not fabricate `representation_id`, `binding`, or `required_terms`.
+    Matches `origin/Component-E:component_e/support_wire.py` (`decode_support_map`).
+    Does not invent missing `representation_id`, `digest`, `binding`, or `required_terms`.
     """
-    schema_version: Literal["component-d.evidence-map.v1"] = "component-d.evidence-map.v1"
+    schema_version: Literal["component-d.support-map.v1"] = "component-d.support-map.v1"
     request_id: str = Field(min_length=1)
-    attempt: int = Field(ge=0)
+    attempt: int = Field(ge=1)
     question: str = Field(min_length=1)
-    revision: str = Field(min_length=1)
-    requirements: tuple[EvidenceRequirementBinding, ...]
-    authoritative: tuple[str, ...] = ()
-    complete: tuple[str, ...] = ()
+    assessment_id: str = Field(pattern=_SUPPORT_ID_PATTERN)
+    authoritative: tuple[str, ...] = Field(min_length=1)
+    complete: tuple[str, ...] = Field(min_length=1)
+    requirements: tuple[SupportRequirement, ...] = Field(min_length=1, max_length=32)
+
+    @model_validator(mode="after")
+    def validate_support_map(self):
+        if not self.request_id.strip() or not self.question.strip():
+            raise ValueError("request_id and question must be non-blank")
+        _check_unique_non_blank(self.authoritative, "authoritative", allow_empty=False)
+        _check_unique_non_blank(self.complete, "complete", allow_empty=False)
+        keys = [r.key for r in self.requirements]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Requirement keys must be unique")
+        graph = {r.key: r.depends_on for r in self.requirements}
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def has_cycle(node: str) -> bool:
+            if node in visiting:
+                return True
+            if node in visited:
+                return False
+            visiting.add(node)
+            for dep in graph.get(node, ()):
+                if dep not in graph or has_cycle(dep):
+                    return True
+            visiting.remove(node)
+            visited.add(node)
+            return False
+
+        if any(has_cycle(k) for k in graph):
+            raise ValueError("Requirement depends_on graph contains missing keys or a cycle")
+        return self
 
 
-def serialize_evidence_map(sidecar: EvidenceMapSidecar) -> str:
+def serialize_support_map(sidecar: SupportMapSidecar) -> str:
     return _serialize(sidecar)
 
 
-def deserialize_evidence_map(payload: str) -> EvidenceMapSidecar:
-    return _deserialize(payload, EvidenceMapSidecar, "component-d.evidence-map.v1")
+def deserialize_support_map(payload: str) -> SupportMapSidecar:
+    return _deserialize(payload, SupportMapSidecar, "component-d.support-map.v1")
+
+
+# Backward-compatible aliases (OD-06 Option 1 standardized on component-d.support-map.v1).
+EvidenceRequirementBinding = SupportRequirement
+EvidenceMapSidecar = SupportMapSidecar
+
+
+def serialize_evidence_map(sidecar: SupportMapSidecar) -> str:
+    return serialize_support_map(sidecar)
+
+
+def deserialize_evidence_map(payload: str) -> SupportMapSidecar:
+    return deserialize_support_map(payload)
