@@ -17,7 +17,7 @@ dependencies = [
     "opentelemetry-sdk",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "pytest",
     "hypothesis",
@@ -31,6 +31,7 @@ include = ["component_b*"]
 
 [tool.setuptools.package-data]
 "component_b.store" = ["migrations/*.sql"]
+"component_b.upstream.a_contract" = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

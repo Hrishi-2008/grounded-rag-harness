@@ -21,6 +21,14 @@ LOOKUP_SCHEMA_VERSION = "component-b.lookup.v1"
 PRINCIPAL_PATTERN = r"^(group|user|role):\S(.*\S)?$"
 MAX_LOOKUP_ITEMS = 50
 MAX_LOOKUP_CHUNKS = 1000
+BM25_INDEX_VERSION = "bm25-v1"  # the BM25 index definition of migration 003
+
+
+class QueryEmbedding(Strict):
+    """A query vector and the version of the model that made it (embed_query_versioned)."""
+
+    vector: list[float]
+    embedding_version: str
 
 
 class SearchContext(Strict):
@@ -68,7 +76,11 @@ class SearchResponse(Strict):
     schema_version: Literal["component-b.search.v1"] = SEARCH_SCHEMA_VERSION
     request_id: str
     search_type: SearchType
-    index_version: str
+    index_version: str = Field(
+        description="'<embedding_version>|bm25-v1|gen:<digest>': what served this answer. gen is a "
+        "digest of the generation_ids in the results, 'none' when there are none."
+    )
+    embedding_version: str = Field(description="The embedding version that served this answer.")
     results: list[SearchResult]
     returned: int = Field(ge=0)
     filtered_out_by_acl: None = Field(
@@ -130,14 +142,23 @@ class RevisionLookupResponse(Strict):
 
     schema_version: Literal["component-b.lookup.v1"] = LOOKUP_SCHEMA_VERSION
     request_id: str
-    index_version: str
+    index_version: str = Field(description="Same form as SearchResponse.index_version.")
+    embedding_version: str
     items: list[LookupItem]
+    took_ms: int = Field(ge=0)
+
+
+class Readiness(Strict):
+    """facade.check_ready(): ready only when there is no reason not to be."""
+
+    ready: bool
+    reasons: list[str] = Field(default_factory=list)
 
 
 class HealthStatus(Strict):
     """Operational view from `facade.health()`. Aggregate only; contains no document content."""
 
-    status: Literal["ok", "degraded", "down"]
+    status: Literal["ok", "degraded", "not_ready", "down"]
     embedding_version: str
     counts_by_status: dict[str, int]
     documents_by_state: dict[str, int] = Field(

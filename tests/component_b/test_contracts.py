@@ -19,9 +19,9 @@ from component_b.contracts import (
     SearchResponse,
     TrustLevel,
 )
-from tests.helpers import enriched_fixture, load_manifest
+from tests.component_b.helpers import enriched_fixture, load_manifest
 
-SCHEMAS = Path(__file__).resolve().parent.parent / "contracts" / "schemas"
+SCHEMAS = Path(__file__).resolve().parents[2] / "contracts" / "schemas"
 
 
 def test_manifest_acl_is_optional_and_narrowing_only():
@@ -54,10 +54,12 @@ def test_enum_values():
 def test_a_schema_is_imported_not_redefined():
     import component_b.contracts.document as document
 
-    assert NormalizedDocument.__module__ == "app.schemas.output"
+    assert NormalizedDocument.__module__ == "component_b.upstream.a_contract.output"
     assert not hasattr(document, "NormalizedDocument")
     for name in ("Page", "Section", "Table", "Provenance"):
-        assert not hasattr(document, name) or getattr(document, name).__module__.startswith("app.")
+        assert not hasattr(document, name) or getattr(document, name).__module__.startswith(
+            "component_b.upstream."
+        )
 
 
 @pytest.mark.parametrize("update", [{"security_status": "failed"}, {"redaction_status": "failed"}])
@@ -182,7 +184,8 @@ def test_search_response_hides_acl_count():
         {
             "request_id": "REQ-7f3a",
             "search_type": "keyword",
-            "index_version": "bge-small-en-v1.5@<rev>|bm25-v1",
+            "index_version": "bge-small-en-v1.5@<rev>|bm25-v1|gen:none",
+            "embedding_version": "bge-small-en-v1.5@<rev>",
             "results": [{"rank": 1, "score": 12.84, "chunk": CHUNK_RECORD}],
             "returned": 1,
             "filtered_out_by_acl": None,

@@ -22,7 +22,7 @@ from component_b.lifecycle import (
     update_acl,
 )
 from component_b.store import connect, ingest, write_staging
-from tests.helpers import FakeModel, enriched_fixture, load_fixture
+from tests.component_b.helpers import FakeModel, enriched_fixture, load_fixture
 
 S = DocumentState
 

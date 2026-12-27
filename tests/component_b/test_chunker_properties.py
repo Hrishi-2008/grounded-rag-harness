@@ -8,7 +8,7 @@ from component_b.chunker import chunk
 from component_b.chunker.tokens import count_tokens
 from component_b.contracts import ChunkType, EnrichedDocument
 from component_b.metadata import enrich
-from tests.helpers import TBL, VOCAB, H, P, a_record, default_manifest
+from tests.component_b.helpers import TBL, VOCAB, H, P, a_record, default_manifest
 
 word = st.sampled_from(VOCAB)
 short_sentence = st.builds(

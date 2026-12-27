@@ -31,6 +31,19 @@
         "error_code": {
           "$ref": "#/$defs/ErrorCode"
         },
+        "index_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set on every facade error, 'unknown|...' before it was read.",
+          "title": "Index Version"
+        },
         "message": {
           "title": "Message",
           "type": "string"
@@ -66,6 +79,20 @@
           "description": "Pipeline stage, e.g. 'M1_metadata'.",
           "title": "Stage",
           "type": "string"
+        },
+        "took_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set on every facade error.",
+          "title": "Took Ms"
         }
       },
       "required": [
@@ -518,6 +545,11 @@
   },
   "additionalProperties": false,
   "properties": {
+    "embedding_version": {
+      "description": "The embedding version that served this answer.",
+      "title": "Embedding Version",
+      "type": "string"
+    },
     "error": {
       "anyOf": [
         {
@@ -536,6 +568,7 @@
       "type": "null"
     },
     "index_version": {
+      "description": "'<embedding_version>|bm25-v1|gen:<digest>': what served this answer. gen is a digest of the generation_ids in the results, 'none' when there are none.",
       "title": "Index Version",
       "type": "string"
     },
@@ -582,6 +615,7 @@
     "request_id",
     "search_type",
     "index_version",
+    "embedding_version",
     "results",
     "returned",
     "took_ms",

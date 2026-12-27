@@ -19,7 +19,14 @@ from component_b.errors import BException
 from component_b.lifecycle import FLAG_OLDER_THAN_ACTIVE, reconcile
 from component_b.metadata import enrich
 from component_b.store import connect, ingest
-from tests.helpers import TBL, FakeModel, a_record, default_manifest, enriched_fixture, load_fixture
+from tests.component_b.helpers import (
+    TBL,
+    FakeModel,
+    a_record,
+    default_manifest,
+    enriched_fixture,
+    load_fixture,
+)
 
 DISCLAIMER = "This document is confidential and may not be shared outside the company."
 

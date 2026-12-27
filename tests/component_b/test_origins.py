@@ -14,7 +14,7 @@ from component_b.lifecycle import delete, purge_deleted
 from component_b.metadata import enrich
 from component_b.store import connect, ingest
 from scripts.make_origin_fixtures import OUT_DIR, ambiguous_record, build, render
-from tests.helpers import (
+from tests.component_b.helpers import (
     FIXTURES,
     TBL,
     FakeModel,

@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from component_b import facade
     from component_b.embedder import InMemoryEmbeddingCache, embed_query, get_model
-    from tests.helpers import FakeModel
+    from tests.component_b.helpers import FakeModel
 
     model = FakeModel() if args.fake_model else get_model()
     questions = harness.load_golden()

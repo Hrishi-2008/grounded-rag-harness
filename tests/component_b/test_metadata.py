@@ -7,7 +7,7 @@ from component_b.config import AdapterConfig
 from component_b.contracts import DocumentState, ErrorCode, TrustLevel
 from component_b.errors import BException
 from component_b.metadata import doc_type_from_path, enrich
-from tests.helpers import H, P, a_record, default_manifest, load_fixture
+from tests.component_b.helpers import H, P, a_record, default_manifest, load_fixture
 
 
 def expect_error(record, manifest, code, state=None, config=None):

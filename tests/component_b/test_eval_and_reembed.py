@@ -18,7 +18,7 @@ from component_b.facade.active import serving
 from component_b.metadata import enrich
 from eval import harness
 from scripts import reembed
-from tests.helpers import FakeModel
+from tests.component_b.helpers import FakeModel
 
 
 class BowModel:
@@ -178,7 +178,7 @@ def test_backfill_runs_in_the_background_while_the_old_model_keeps_serving(db):
         )
         while job.is_alive():
             r = facade.keyword_search(ctx, "annual leave", k=3)
-            served.append((r.index_version, r.returned))
+            served.append((r.embedding_version, r.returned))
         job.join()
         assert job.error is None and job.done_count == job.total
         assert len(served) >= 2 and {v for v, _ in served} == {EMBEDDING_VERSION}
@@ -209,7 +209,7 @@ def test_apply_switches_the_facade_to_the_new_embedding_only_if_the_eval_is_not_
         )
         vec = embed_query("How many public holidays are there?", model=BowModel(768), dimension=768)
         resp = facade.vector_search(ctx, vec, k=5)
-        assert resp.index_version == version and resp.returned == 5
+        assert resp.embedding_version == version and resp.returned == 5
         assert {r.chunk.embedding_version for r in resp.results} == {version}
         kw = facade.keyword_search(ctx, "public holidays", k=5)
         assert kw.returned > 0 and {r.chunk.embedding_version for r in kw.results} == {version}

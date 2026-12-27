@@ -1,1 +1,1 @@
-"""Helper scripts (a regular package so it wins over component_a/scripts on sys.path)."""
+"""Helper scripts (a regular package, so tests can import the fixture builders)."""

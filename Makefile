@@ -1,8 +1,7 @@
 .PHONY: install lint test schemas fixtures eval
 
 install:
-	uv venv --python 3.11
-	uv pip install -e ".[dev]"
+	uv sync --python 3.11
 
 lint:
 	uv run ruff check .

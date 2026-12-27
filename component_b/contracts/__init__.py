@@ -31,6 +31,7 @@ from .origin import (
     TextSegment,
 )
 from .search import (
+    BM25_INDEX_VERSION,
     LOOKUP_SCHEMA_VERSION,
     MAX_LOOKUP_CHUNKS,
     MAX_LOOKUP_ITEMS,
@@ -42,6 +43,8 @@ from .search import (
     LookupChunk,
     LookupItem,
     LookupRequest,
+    QueryEmbedding,
+    Readiness,
     RevisionLookupResponse,
     RevisionRef,
     SearchContext,
@@ -70,10 +73,15 @@ EXPORTED_MODELS = [
     ChunkRequest,
     LookupRequest,
     RevisionLookupResponse,
+    QueryEmbedding,
+    Readiness,
 ]
 
 __all__ = [
+    "BM25_INDEX_VERSION",
     "EXPORTED_MODELS",
+    "QueryEmbedding",
+    "Readiness",
     "LOOKUP_SCHEMA_VERSION",
     "MAX_LOOKUP_CHUNKS",
     "MAX_LOOKUP_ITEMS",

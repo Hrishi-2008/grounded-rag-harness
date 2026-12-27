@@ -210,6 +210,8 @@
     "document_id": "DOC001",
     "document_version": "v1",
     "request_id": null,
+    "index_version": null,
+    "took_ms": null,
     "resulting_state": "INDEX_FAILED"
   }
 }

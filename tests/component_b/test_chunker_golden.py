@@ -1,7 +1,7 @@
 """Golden tests: chunker output on each A fixture vs checked-in expected JSON.
 
 Regenerate after an intentional chunker change (and review the diff!):
-    UPDATE_GOLDEN=1 uv run pytest tests/test_chunker_golden.py
+    UPDATE_GOLDEN=1 uv run pytest tests/component_b/test_chunker_golden.py
 """
 
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from component_b.chunker import chunk
-from tests.helpers import ACCEPTED, enriched_fixture
+from tests.component_b.helpers import ACCEPTED, enriched_fixture
 
 GOLDEN = Path(__file__).parent / "golden"
 

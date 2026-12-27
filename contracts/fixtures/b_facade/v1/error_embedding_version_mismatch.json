@@ -24,12 +24,14 @@
   },
   "error": {
     "error_code": "B_EMBEDDING_VERSION_MISMATCH",
-    "message": "query vector was made with 'other-model@1', index serves 'BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1'",
-    "retryable": false,
+    "message": "query vector was made with 'other-model@1', index serves 'BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1': embed the query again",
+    "retryable": true,
     "stage": "M6_facade",
     "document_id": null,
     "document_version": null,
     "request_id": "REQ-VERSION",
+    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1|bm25-v1|gen:none",
+    "took_ms": 0,
     "resulting_state": null
   }
 }

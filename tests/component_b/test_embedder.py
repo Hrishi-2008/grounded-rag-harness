@@ -25,7 +25,7 @@ from component_b.embedder import embedder as embedder_module
 from component_b.embedder import model as model_module
 from component_b.embedder.config import PASSAGE_PREFIX, QUERY_PREFIX
 from component_b.errors import BException
-from tests.helpers import FakeModel, enriched_fixture
+from tests.component_b.helpers import FakeModel, enriched_fixture
 
 NO_SLEEP = {"sleep": lambda _s: None}
 

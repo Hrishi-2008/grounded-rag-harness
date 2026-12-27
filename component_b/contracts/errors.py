@@ -17,4 +17,8 @@ class BError(Strict):
     document_id: str | None = None
     document_version: str | None = None
     request_id: str | None = None
+    index_version: str | None = Field(
+        default=None, description="Set on every facade error, 'unknown|...' before it was read."
+    )
+    took_ms: int | None = Field(default=None, ge=0, description="Set on every facade error.")
     resulting_state: DocumentState | None = None

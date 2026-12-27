@@ -15,7 +15,7 @@ from component_b.embedder import InMemoryEmbeddingCache
 from component_b.errors import BException
 from component_b.facade import db as facade_db
 from component_b.store import ingest
-from tests.helpers import FakeModel, load_fixture
+from tests.component_b.helpers import FakeModel, load_fixture
 
 LOG_KEYS = {
     "ts", "component", "op", "request_id", "trace_id", "tenant_id", "k", "returned",
@@ -126,7 +126,8 @@ def test_one_json_log_line_per_facade_call_with_the_agreed_fields(world, caplog)
     vec = facade.embed_query("leave", model=FakeModel())
     facade.vector_search(ctx(request_id="r-v"), vec, k=7)
     facade.keyword_search(ctx(request_id="r-k"), "paid leave", k=3)
-    v, k = call_lines(caplog)
+    q, v, k = call_lines(caplog)
+    assert (q["op"], q["status"], q["request_id"]) == ("embed_query", "ok", None)
     for line, op in ((v, "vector_search"), (k, "keyword_search")):
         assert set(line) == LOG_KEYS
         assert line["op"] == op and line["component"] == "B" and line["status"] == "ok"

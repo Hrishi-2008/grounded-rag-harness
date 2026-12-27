@@ -3,15 +3,16 @@
 
 import filecmp
 import json
+from pathlib import Path
 
 import pytest
 
-from component_b.a_schema import A_ROOT, PageWarning, WarningCode
+from component_b.a_schema import PageWarning, WarningCode
 from component_b.adapters import from_component_a, load_component_a
 from component_b.config import AdapterConfig
 from component_b.contracts import DocumentState, ErrorCode
 from component_b.errors import BException
-from tests.helpers import (
+from tests.component_b.helpers import (
     ACCEPTED,
     FIXTURES,
     NON_PDF,
@@ -25,6 +26,8 @@ from tests.helpers import (
     load_manifest,
     load_raw,
 )
+
+A_ROOT = Path(__file__).resolve().parents[2] / "component_a"
 
 A_SOURCED = [
     ("pipeline", n)
@@ -388,5 +391,4 @@ def test_b_has_no_normalized_document_of_its_own():
     from component_b.a_schema import NormalizedDocument
 
     assert not hasattr(contracts, "NormalizedDocument")
-    assert NormalizedDocument.__module__ == "app.schemas.output"
-    assert (A_ROOT / "app" / "schemas" / "output.py").exists()
+    assert NormalizedDocument.__module__ == "component_b.upstream.a_contract.output"

@@ -18,7 +18,7 @@ from component_b.a_schema import NormalizedDocument  # noqa: E402
 from component_b.chunker import chunk_with_origins  # noqa: E402
 from component_b.errors import BException  # noqa: E402
 from component_b.metadata import enrich  # noqa: E402
-from tests.helpers import load_fixture  # noqa: E402
+from tests.component_b.helpers import load_fixture  # noqa: E402
 
 OUT_DIR = ROOT / "contracts" / "fixtures" / "b_origin" / "v1"
 

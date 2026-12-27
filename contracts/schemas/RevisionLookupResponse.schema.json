@@ -762,7 +762,12 @@
   "additionalProperties": false,
   "description": "Only what the caller may read. A requested item that is unknown, forbidden, replaced or\ndeleted is simply absent; nothing says which, and nothing is counted.",
   "properties": {
+    "embedding_version": {
+      "title": "Embedding Version",
+      "type": "string"
+    },
     "index_version": {
+      "description": "Same form as SearchResponse.index_version.",
       "title": "Index Version",
       "type": "string"
     },
@@ -782,12 +787,19 @@
       "default": "component-b.lookup.v1",
       "title": "Schema Version",
       "type": "string"
+    },
+    "took_ms": {
+      "minimum": 0,
+      "title": "Took Ms",
+      "type": "integer"
     }
   },
   "required": [
     "request_id",
     "index_version",
-    "items"
+    "embedding_version",
+    "items",
+    "took_ms"
   ],
   "title": "RevisionLookupResponse",
   "type": "object"

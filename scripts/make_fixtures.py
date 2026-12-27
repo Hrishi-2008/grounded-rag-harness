@@ -1,5 +1,5 @@
-"""Build tests/fixtures/component_a/: copies of A's records, a manifest for each, and the
-test-only records A does not provide (handbook_pdf_v2, table_25_rows).
+"""Build tests/component_b/fixtures/component_a/: copies of A's records,
+a manifest for each, and the test-only records A does not provide (handbook_pdf_v2, table_25_rows).
 
 Usage: python scripts/make_fixtures.py
 Re-run it when A's contracts/ files change (a test fails if the copies drift from A's).
@@ -8,12 +8,16 @@ Re-run it when A's contracts/ files change (a test fails if the copies drift fro
 import hashlib
 import json
 import shutil
+import sys
 from pathlib import Path
 
-from component_b.a_schema import A_ROOT, Block, Location, NormalizedDocument, Page, Table
+from component_b.a_schema import Block, Location, NormalizedDocument, Page, Table
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "tests" / "fixtures" / "component_a"
+sys.path.insert(0, str(ROOT))  # for scripts.* and tests.*
+
+A_ROOT = ROOT / "component_a"  # read for its sample records only, never imported
+OUT = ROOT / "tests" / "component_b" / "fixtures" / "component_a"
 SOURCES = [A_ROOT / "contracts" / "pipeline", A_ROOT / "contracts" / "samples"]
 
 

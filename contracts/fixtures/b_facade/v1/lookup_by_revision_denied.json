@@ -27,7 +27,9 @@
   "response": {
     "schema_version": "component-b.lookup.v1",
     "request_id": "REQ-DENIED",
-    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1",
-    "items": []
+    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1|bm25-v1|gen:none",
+    "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1",
+    "items": [],
+    "took_ms": 0
   }
 }

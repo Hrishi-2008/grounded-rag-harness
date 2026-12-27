@@ -9,10 +9,16 @@ Rules enforced here (docs/component_b.md sections 4 M6 and 10):
 - After fetching, tenant and ACL are checked again in Python; a mismatch is dropped and logged as
   a security alert. How many rows were dropped is never returned to the caller.
 - Vector and keyword results are never fused (Component C does RRF).
+- ctx.deadline_ms covers the whole call: what is left is recomputed before every database query
+  and before the answer is returned. Past it the caller gets B_TIMEOUT, never a late result.
+- No read runs until the database passes the readiness check (facade/readiness.py).
+- Every error leaves as a BException with request_id, index_version and took_ms. An unexpected
+  exception is replaced by a safe one naming only its class.
 - Every call: an OpenTelemetry span, one JSON log line (no chunk or query text), and a row in
   `search_audit` (the only place query text is stored).
 """
 
+import hashlib
 import logging
 import math
 import re
@@ -30,6 +36,7 @@ from pydantic import ValidationError
 from component_b import telemetry
 from component_b.chunker.origin import exact_digest
 from component_b.contracts import (
+    BM25_INDEX_VERSION,
     MAX_LOOKUP_CHUNKS,
     MAX_LOOKUP_ITEMS,
     PRINCIPAL_PATTERN,
@@ -42,6 +49,8 @@ from component_b.contracts import (
     LookupChunk,
     LookupItem,
     ParentChunk,
+    QueryEmbedding,
+    Readiness,
     RevisionLookupResponse,
     RevisionRef,
     SearchContext,
@@ -53,13 +62,14 @@ from component_b.contracts import (
 from component_b.embedder import embed_query as _embed_query
 from component_b.errors import BException
 
-from . import db
+from . import db, readiness
 from .active import ActiveEmbedding, default_active, load_active
 
 STAGE = "M6_facade"
 MAX_IDS = 200
 MAX_NEIGHBORS = 20
 HNSW_MAX_SCAN_TUPLES = 100_000
+AUDIT_TIMEOUT_MS = 2000  # the audit write is kept even after the deadline, but never hangs
 
 security_log = logging.getLogger("component_b.security")
 audit_log = logging.getLogger("component_b.audit")
@@ -69,7 +79,9 @@ _PRINCIPAL = re.compile(PRINCIPAL_PATTERN)
 
 __all__ = [
     "active_embedding_version",
+    "check_ready",
     "embed_query",
+    "embed_query_versioned",
     "get_chunks",
     "get_neighbors",
     "get_origins",
@@ -78,6 +90,7 @@ __all__ = [
     "keyword_search",
     "lookup_by_revision",
     "vector_search",
+    "vector_search_text",
 ]
 
 _BASE_COLUMNS = [
@@ -114,6 +127,37 @@ class _Obs:
     acl_dropped: int = 0
     ids: list[str] = field(default_factory=list)
     embedding_version: str | None = None
+    started: float = 0.0
+    deadline_ms: int | None = None
+
+    def took_ms(self) -> int:
+        return int((time.perf_counter() - self.started) * 1000)
+
+    def remaining_ms(self) -> int:
+        """What is left of ctx.deadline_ms; raises B_TIMEOUT when nothing is."""
+        left = int(self.deadline_ms - (time.perf_counter() - self.started) * 1000)
+        if left < 1:
+            raise self.timeout()
+        return left
+
+    def expired(self) -> bool:
+        return (
+            self.deadline_ms is not None
+            and (time.perf_counter() - self.started) * 1000 > self.deadline_ms
+        )
+
+    def timeout(self) -> BException:
+        return _error(
+            ErrorCode.B_TIMEOUT, f"deadline of {self.deadline_ms} ms passed", retryable=True
+        )
+
+
+def _index_version(embedding_version: str | None, generation_ids: Sequence[str] = ()) -> str:
+    """'<embedding_version>|<BM25 index version>|gen:<digest of the generations that answered>'.
+    The digest covers only generations of rows the caller was given."""
+    ids = sorted(set(generation_ids))
+    gen = hashlib.sha256("\n".join(ids).encode()).hexdigest()[:16] if ids else "none"
+    return f"{embedding_version or 'unknown'}|{BM25_INDEX_VERSION}|gen:{gen}"
 
 
 @contextmanager
@@ -125,7 +169,10 @@ def _observed(
     request_id = getattr(ctx, "request_id", None)
     tenant_id = getattr(ctx, "tenant_id", None)
     obs = _Obs(op, k if isinstance(k, int) and not isinstance(k, bool) else None, query_text)
-    started = time.perf_counter()
+    obs.started = time.perf_counter()
+    deadline = getattr(ctx, "deadline_ms", None)
+    obs.deadline_ms = deadline if type(deadline) is int and deadline > 0 else None
+    echo = request_id if isinstance(request_id, str) and request_id else "unknown"
     status, error_code = "ok", None
     with telemetry.span(
         f"b.facade.{op}", request_id=request_id, tenant_id=tenant_id, k=obs.k
@@ -134,17 +181,31 @@ def _observed(
         if trace_id:
             sp.set_attribute("b.trace_id", trace_id)
         try:
-            yield obs
+            try:
+                yield obs
+                if obs.expired():  # the answer is ready, but too late to be used
+                    raise obs.timeout()
+            except BException:
+                raise
+            except Exception as exc:
+                # its text could hold row data or connection details: keep the class only
+                audit_log.error("unexpected error op=%s: %s", op, type(exc).__name__)
+                raise _error(
+                    ErrorCode.B_BACKEND_UNAVAILABLE, f"internal error: {type(exc).__name__}"
+                ) from None
         except BException as exc:
             status, error_code = "error", str(exc.error_code)
-            if isinstance(request_id, str) and exc.error.request_id is None:
-                exc.error = exc.error.model_copy(update={"request_id": request_id})
-            raise
-        except Exception as exc:
-            status, error_code = "error", type(exc).__name__
+            obs.ids, obs.returned = [], 0  # nothing was handed out
+            exc.error = exc.error.model_copy(
+                update={
+                    "request_id": exc.error.request_id or echo,
+                    "index_version": _index_version(obs.embedding_version),
+                    "took_ms": obs.took_ms(),
+                }
+            )
             raise
         finally:
-            took_ms = int((time.perf_counter() - started) * 1000)
+            took_ms = obs.took_ms()
             sp.set_attribute("b.returned", obs.returned)
             sp.set_attribute("b.acl_dropped", obs.acl_dropped)
             sp.set_attribute("b.status", status)
@@ -169,6 +230,7 @@ def _write_audit(ctx: SearchContext, obs: _Obs, trace_id, status, error_code) ->
     """Best effort: a failing audit write is logged loudly but never blocks or fails a read."""
     try:
         with db.connect_audit() as conn:
+            conn.execute(f"SET statement_timeout = {AUDIT_TIMEOUT_MS}")
             conn.execute(
                 "INSERT INTO search_audit (request_id, trace_id, tenant_id, principals, op, "
                 "query_text, filters, k, returned_chunk_ids, acl_dropped, embedding_version, "
@@ -285,26 +347,39 @@ def _where(ctx: SearchContext, active: ActiveEmbedding, f: SearchFilters) -> tup
 # --- execution ------------------------------------------------------------------------------
 
 
+class _Deadlined:
+    """A connection whose every query gets statement_timeout = what is left of the deadline."""
+
+    def __init__(self, conn: psycopg.Connection, obs: _Obs) -> None:
+        self._conn, self._obs = conn, obs
+
+    def execute(self, query: str, params: Sequence[Any] | None = None):
+        left = self._obs.remaining_ms()
+        self._conn.execute("SELECT set_config('statement_timeout', %s, true)", (str(left),))
+        return self._conn.execute(query, params)
+
+
 def _run(
-    ctx: SearchContext,
-    work: Callable[[psycopg.Connection, ActiveEmbedding], T],
+    work: Callable[[_Deadlined, ActiveEmbedding], T],
     obs: _Obs,
+    *,
+    refresh: bool = False,
 ) -> tuple[T, ActiveEmbedding]:
-    """One read-only transaction with statement_timeout = ctx.deadline_ms. Returns the work
-    result and the embedding that was active for it."""
+    """One read-only transaction within the deadline. The active embedding is read ONCE and the
+    whole call uses that reading; `refresh` reads it from the database, not the per-process
+    cache. Returns the work result and that embedding."""
     try:
-        with db.connect() as conn, conn.transaction():
-            conn.execute(
-                "SELECT set_config('statement_timeout', %s, true)", (str(ctx.deadline_ms),)
-            )
-            active = load_active(conn)
+        _require_ready(obs)
+        with db.connect(connect_timeout=_connect_seconds(obs)) as conn, conn.transaction():
+            timed = _Deadlined(conn, obs)
+            active = load_active(timed, refresh=refresh)
             obs.embedding_version = active.version
-            return work(conn, active), active
+            return work(timed, active), active
     except psycopg.errors.QueryCanceled:
-        raise _error(
-            ErrorCode.B_TIMEOUT, f"query exceeded {ctx.deadline_ms} ms", retryable=True
-        ) from None
+        raise obs.timeout() from None
     except psycopg.OperationalError as exc:
+        if obs.expired():
+            raise obs.timeout() from None
         # the driver's text can name hosts and users: log its class, return neither
         audit_log.error("database unavailable: %s", type(exc).__name__)
         raise _error(
@@ -314,8 +389,42 @@ def _run(
         raise _error(
             ErrorCode.B_BACKEND_UNAVAILABLE, f"database error: {type(exc).__name__}", retryable=True
         ) from None
-    except ValueError as exc:  # bad index_config row
-        raise _error(ErrorCode.B_BACKEND_UNAVAILABLE, str(exc)) from None
+    except ValueError:  # bad index_config row
+        raise _error(ErrorCode.B_BACKEND_UNAVAILABLE, "invalid index configuration") from None
+
+
+def _connect_seconds(obs: _Obs) -> int:
+    return min(max(2, math.ceil(obs.remaining_ms() / 1000)), 10)  # libpq's minimum is 2 s
+
+
+def _require_ready(obs: _Obs) -> None:
+    """Refuse to read from a database that has not passed the readiness check."""
+    settings = db.settings()
+    if readiness.passed(settings):
+        return
+    with db.connect(_connect_seconds(obs), vector=False) as conn, conn.transaction():
+        reasons = readiness.check(_Deadlined(conn, obs))
+    if reasons:
+        security_log.error("facade not ready: %s", "; ".join(reasons))
+        raise _error(
+            ErrorCode.B_BACKEND_UNAVAILABLE,
+            f"facade not ready: {'; '.join(reasons)}",
+            retryable=True,
+        )
+    readiness.remember(settings)
+
+
+def check_ready() -> Readiness:
+    """Check the database now: required extensions, every migration applied, a usable active
+    embedding, and the facade role's grants. Call it at startup. Never raises."""
+    try:
+        with db.connect(vector=False) as conn, conn.transaction():
+            conn.execute("SELECT set_config('statement_timeout', '5000', true)")
+            reasons = readiness.check(conn)
+    except psycopg.Error as exc:
+        reasons = [f"database unavailable: {type(exc).__name__}"]
+    readiness.remember(None if reasons else db.settings())
+    return Readiness(ready=not reasons, reasons=reasons)
 
 
 def _verified(
@@ -387,7 +496,7 @@ def _finish(obs: _Obs, kept: Sequence[tuple], filters: SearchFilters) -> None:
     )
 
 
-def _response(ctx, kind, active, ranked, started) -> SearchResponse:
+def _response(ctx, kind, active, ranked, obs: _Obs) -> SearchResponse:
     results = [
         SearchResult(rank=i, score=score, chunk=_record(row))
         for i, (row, score) in enumerate(ranked, start=1)
@@ -395,11 +504,12 @@ def _response(ctx, kind, active, ranked, started) -> SearchResponse:
     return SearchResponse(
         request_id=ctx.request_id,
         search_type=kind,
-        index_version=active.version,
+        index_version=_index_version(active.version, [r.chunk.generation_id for r in results]),
+        embedding_version=active.version,
         results=results,
         returned=len(results),
         filtered_out_by_acl=None,  # never revealed to the caller; see the audit log
-        took_ms=int((time.perf_counter() - started) * 1000),
+        took_ms=obs.took_ms(),
         status="ok",
     )
 
@@ -433,88 +543,133 @@ def vector_search(
 ) -> SearchResponse:
     """Nearest chunks by cosine similarity (score = 1 - cosine distance), best first.
 
-    `embedding_version` is the version the vector was made with (what `embed_query` used); if
-    given and different from the active one, or if the dimension differs, the call fails with
-    B_EMBEDDING_VERSION_MISMATCH.
+    `embedding_version` is the version the vector was made with (from `embed_query_versioned`).
+    If it is given and no longer active, or the dimension differs, the call fails with
+    B_EMBEDDING_VERSION_MISMATCH, retryable: embed again. Without it, a switch to a model of the
+    same dimension cannot be detected, so always pass it (or use `vector_search_text`).
     """
     with _observed("vector_search", ctx, k=k) as obs:
         ctx = _require_context(ctx)
         f, k = _parse_filters(filters), _check_k(k)
-        started = time.perf_counter()
+        vec = _check_numbers(query_vector)
+        if embedding_version is not None and not isinstance(embedding_version, str):
+            raise _error(ErrorCode.B_INVALID_REQUEST, "embedding_version must be a string")
 
-        def work(conn: psycopg.Connection, active: ActiveEmbedding):
-            vec = _check_vector(query_vector, embedding_version, active)
-            _require_index_ready(conn, active)
-            where, params = _where(ctx, active, f)
-            col = active.column  # "embedding" | "embedding_next": from a closed set
-            order = f"chunks.{col} <=> %s::vector"
-            sql = (
-                f"SELECT {_select_columns(active)}, 1 - (chunks.{col} <=> %s::vector) AS score "
-                f"FROM chunks WHERE {where} ORDER BY {order} LIMIT %s"
-            )
-            # Same query; the `+ 0` keeps the HNSW index out: an exact scan of allowed rows.
-            exact_sql = sql.replace(f"ORDER BY {order}", f"ORDER BY ({order}) + 0")
+        def vector_for(active: ActiveEmbedding) -> list[float]:
+            _check_version(vec, embedding_version, active)
+            return vec
 
-            # HNSW finds neighbours first and the filter removes some afterwards, so a
-            # restricted user could get < k rows. Iterative scans (pgvector >= 0.8) keep
-            # scanning until k rows pass the filter; otherwise a larger ef_search is the fallback.
-            if db.supports_iterative_scan(conn):
-                conn.execute("SELECT set_config('hnsw.iterative_scan', 'strict_order', true)")
-                conn.execute(
-                    "SELECT set_config('hnsw.max_scan_tuples', %s, true)",
-                    (str(HNSW_MAX_SCAN_TUPLES),),
-                )
-            conn.execute(
-                "SELECT set_config('hnsw.ef_search', %s, true)", (str(min(1000, max(100, 4 * k))),)
-            )
-            args = [Vector(vec), *params, Vector(vec), k]
-            rows = conn.execute(sql, args).fetchall()
-            if len(rows) >= k:
-                return rows
-            # HNSW is approximate: some nodes are unreachable in the graph, so the index can
-            # still return fewer than k although more allowed rows exist. Complete the list
-            # with an exact scan over the (already permission-filtered) rows, within the
-            # remaining deadline.
-            remaining = int(ctx.deadline_ms - (time.perf_counter() - started) * 1000)
-            if remaining < 1:
-                return rows
-            try:
-                with conn.transaction():
-                    conn.execute(
-                        "SELECT set_config('statement_timeout', %s, true)", (str(remaining),)
-                    )
-                    exact = conn.execute(exact_sql, args).fetchall()
-            except psycopg.errors.QueryCanceled:
-                return rows  # out of time: keep what the index found rather than fail the search
-            return exact if len(exact) > len(rows) else rows
-
-        rows, active = _run(ctx, work, obs)
-        kept = _verified(ctx, active, f.include_superseded, rows, obs)
-        _finish(obs, kept, f)
-        ranked = [(r, float(r[_NCOLS])) for r in kept]
-        return _response(ctx, SearchType.VECTOR, active, ranked, started)
+        # a caller's version is compared with the database, not with a cache that may be stale
+        refresh = embedding_version is not None
+        return _nearest(ctx, obs, vector_for, k, f, refresh=refresh)
 
 
-def _check_vector(vec: Sequence[float], given_version: str | None, active: ActiveEmbedding):
-    if given_version is not None and given_version != active.version:
-        raise _error(
-            ErrorCode.B_EMBEDDING_VERSION_MISMATCH,
-            f"query vector was made with {given_version!r}, index serves {active.version!r}",
+def vector_search_text(
+    ctx: SearchContext,
+    query_text: str,
+    k: int = 30,
+    filters: SearchFilters | Mapping[str, Any] | None = None,
+    *,
+    model=None,
+) -> SearchResponse:
+    """vector_search from text. The active version is read once; the query is embedded with that
+    model and searched against that model's vectors, so a switch in between cannot cause a
+    mismatch. `model` replaces the loaded model in tests."""
+    text = query_text if isinstance(query_text, str) else None
+    with _observed("vector_search_text", ctx, k=k, query_text=text) as obs:
+        ctx = _require_context(ctx)
+        f, k = _parse_filters(filters), _check_k(k)
+        _check_text(text)
+
+        def vector_for(active: ActiveEmbedding) -> list[float]:
+            return _embed_for(active, text, model)
+
+        return _nearest(ctx, obs, vector_for, k, f, refresh=True)
+
+
+def _nearest(
+    ctx: SearchContext,
+    obs: _Obs,
+    vector_for: Callable[[ActiveEmbedding], list[float]],
+    k: int,
+    f: SearchFilters,
+    *,
+    refresh: bool,
+) -> SearchResponse:
+    def work(conn: _Deadlined, active: ActiveEmbedding):
+        vec = vector_for(active)
+        _require_index_ready(conn, active)
+        where, params = _where(ctx, active, f)
+        col = active.column  # "embedding" | "embedding_next": from a closed set
+        order = f"chunks.{col} <=> %s::vector"
+        sql = (
+            f"SELECT {_select_columns(active)}, 1 - (chunks.{col} <=> %s::vector) AS score "
+            f"FROM chunks WHERE {where} ORDER BY {order} LIMIT %s"
         )
+        # Same query; the `+ 0` keeps the HNSW index out: an exact scan of allowed rows.
+        exact_sql = sql.replace(f"ORDER BY {order}", f"ORDER BY ({order}) + 0")
+
+        # HNSW finds neighbours first and the filter removes some afterwards, so a
+        # restricted user could get < k rows. Iterative scans (pgvector >= 0.8) keep
+        # scanning until k rows pass the filter; otherwise a larger ef_search is the fallback.
+        if db.supports_iterative_scan(conn):
+            conn.execute("SELECT set_config('hnsw.iterative_scan', 'strict_order', true)")
+            conn.execute(
+                "SELECT set_config('hnsw.max_scan_tuples', %s, true)",
+                (str(HNSW_MAX_SCAN_TUPLES),),
+            )
+        conn.execute(
+            "SELECT set_config('hnsw.ef_search', %s, true)", (str(min(1000, max(100, 4 * k))),)
+        )
+        args = [Vector(vec), *params, Vector(vec), k]
+        rows = conn.execute(sql, args).fetchall()
+        if len(rows) >= k:
+            return rows
+        # HNSW is approximate: some nodes are unreachable in the graph, so the index can
+        # still return fewer than k although more allowed rows exist. Complete the list
+        # with an exact scan over the (already permission-filtered) rows.
+        exact = conn.execute(exact_sql, args).fetchall()
+        return exact if len(exact) > len(rows) else rows
+
+    rows, active = _run(work, obs, refresh=refresh)
+    kept = _verified(ctx, active, f.include_superseded, rows, obs)
+    _finish(obs, kept, f)
+    ranked = [(r, float(r[_NCOLS])) for r in kept]
+    return _response(ctx, SearchType.VECTOR, active, ranked, obs)
+
+
+def _check_numbers(vec: Sequence[float]) -> list[float]:
     try:
         out = [float(x) for x in vec]
     except (TypeError, ValueError):
         raise _error(
             ErrorCode.B_INVALID_REQUEST, "query_vector must be a list of numbers"
         ) from None
-    if len(out) != active.dim:
-        raise _error(
-            ErrorCode.B_EMBEDDING_VERSION_MISMATCH,
-            f"query vector has {len(out)} dimensions, index serves {active.dim} ({active.version})",
-        )
     if not all(math.isfinite(x) for x in out):
         raise _error(ErrorCode.B_INVALID_REQUEST, "query_vector contains NaN or infinity")
     return out
+
+
+def _check_version(vec: list[float], given_version: str | None, active: ActiveEmbedding) -> None:
+    if given_version is not None and given_version != active.version:
+        raise _error(
+            ErrorCode.B_EMBEDDING_VERSION_MISMATCH,
+            f"query vector was made with {given_version!r}, index serves {active.version!r}: "
+            "embed the query again",
+            retryable=True,
+        )
+    if len(vec) != active.dim:
+        raise _error(
+            ErrorCode.B_EMBEDDING_VERSION_MISMATCH,
+            f"query vector has {len(vec)} dimensions, index serves {active.dim} "
+            f"({active.version}): embed the query again",
+            retryable=True,
+        )
+
+
+def _check_text(text: str | None) -> None:
+    if text is None or not text.strip():
+        raise _error(ErrorCode.B_INVALID_REQUEST, "query_text must be a non-empty string")
 
 
 def keyword_search(
@@ -530,11 +685,9 @@ def keyword_search(
     with _observed("keyword_search", ctx, k=k, query_text=text) as obs:
         ctx = _require_context(ctx)
         f, k = _parse_filters(filters), _check_k(k)
-        if text is None or not text.strip():
-            raise _error(ErrorCode.B_INVALID_REQUEST, "query_text must be a non-empty string")
-        started = time.perf_counter()
+        _check_text(text)
 
-        def work(conn: psycopg.Connection, active: ActiveEmbedding):
+        def work(conn: _Deadlined, active: ActiveEmbedding):
             where, params = _where(ctx, active, f)
             sql = (
                 f"SELECT {_select_columns(active)}, pdb.score(chunks.chunk_id) AS score "
@@ -544,11 +697,11 @@ def keyword_search(
             )
             return conn.execute(sql, [text, text, *params, k]).fetchall()
 
-        rows, active = _run(ctx, work, obs)
+        rows, active = _run(work, obs)
         kept = _verified(ctx, active, f.include_superseded, rows, obs)
         _finish(obs, kept, f)
         ranked = [(r, float(r[_NCOLS])) for r in kept]
-        return _response(ctx, SearchType.KEYWORD, active, ranked, started)
+        return _response(ctx, SearchType.KEYWORD, active, ranked, obs)
 
 
 # --- lookups --------------------------------------------------------------------------------
@@ -563,7 +716,7 @@ def get_chunks(
         ctx = _require_context(ctx)
         ids = _check_ids(chunk_ids)
 
-        def work(conn: psycopg.Connection, active: ActiveEmbedding):
+        def work(conn: _Deadlined, active: ActiveEmbedding):
             perm, params = _permission_sql(ctx, active, include_superseded)
             sql = (
                 f"SELECT {_select_columns(active)} FROM chunks "
@@ -571,7 +724,7 @@ def get_chunks(
             )
             return conn.execute(sql, [*params, ids]).fetchall()
 
-        rows, active = _run(ctx, work, obs)
+        rows, active = _run(work, obs)
         kept = _verified(ctx, active, include_superseded, rows, obs)
         _finish(obs, kept, SearchFilters(include_superseded=include_superseded))
         by_id = {r[0]: r for r in kept}
@@ -588,7 +741,7 @@ def get_origins(
         ctx = _require_context(ctx)
         ids = _check_ids(chunk_ids)
 
-        def work(conn: psycopg.Connection, active: ActiveEmbedding):
+        def work(conn: _Deadlined, active: ActiveEmbedding):
             perm, params = _permission_sql(ctx, active, include_superseded)
             sql = (
                 f"SELECT {_select_columns(active)}, o.origin FROM chunks "
@@ -597,7 +750,7 @@ def get_origins(
             )
             return conn.execute(sql, [*params, ids]).fetchall()
 
-        rows, active = _run(ctx, work, obs)
+        rows, active = _run(work, obs)
         by_id: dict[str, ChunkOrigin] = {}
         kept = _verified(ctx, active, include_superseded, rows, obs)
         _finish(obs, kept, SearchFilters(include_superseded=include_superseded))
@@ -671,7 +824,7 @@ def lookup_by_revision(
         ctx = _require_context(ctx)
         refs = _check_items(items)
 
-        def work(conn: psycopg.Connection, active: ActiveEmbedding):
+        def work(conn: _Deadlined, active: ActiveEmbedding):
             perm, params = _permission_sql(ctx, active, include_superseded)
             found, total = [], 0
             for ref in refs:  # one query per item, whether or not the caller may see it
@@ -697,7 +850,7 @@ def lookup_by_revision(
                 found.append(rows)
             return found
 
-        found, active = _run(ctx, work, obs)
+        found, active = _run(work, obs)
         out: list[LookupItem] = []
         all_kept: list[tuple] = []
         for ref, rows in zip(refs, found, strict=True):
@@ -721,7 +874,11 @@ def lookup_by_revision(
                 )
         _finish(obs, all_kept, SearchFilters(include_superseded=include_superseded))
         return RevisionLookupResponse(
-            request_id=ctx.request_id, index_version=active.version, items=out
+            request_id=ctx.request_id,
+            index_version=_index_version(active.version, [i.generation_id for i in out]),
+            embedding_version=active.version,
+            items=out,
+            took_ms=obs.took_ms(),
         )
 
 
@@ -739,24 +896,32 @@ def _check_ids(chunk_ids: Sequence[str]) -> list[str]:
 def get_parent(
     ctx: SearchContext, chunk_id: str, *, include_superseded: bool = False
 ) -> ParentChunk | None:
-    """The parent (section) text of a chunk. Visible only if the child chunk is visible to the
-    caller: the parent has no ACL of its own, it inherits the child's. None if not visible."""
+    """The parent (section) text of a chunk, or None. The parent has no ACL of its own and its
+    text joins all its children, so it is returned only if the child is visible to the caller
+    AND every other chunk of the section is in the caller's tenant and ACL. Otherwise expansion
+    is refused whole: the text is never cut or partly returned."""
     with _observed("get_parent", ctx) as obs:
         ctx = _require_context(ctx)
         if not isinstance(chunk_id, str) or not chunk_id:
             raise _error(ErrorCode.B_INVALID_REQUEST, "chunk_id must be a non-empty string")
 
-        def work(conn: psycopg.Connection, active: ActiveEmbedding):
+        def work(conn: _Deadlined, active: ActiveEmbedding):
             perm, params = _permission_sql(ctx, active, include_superseded)
             sql = (
                 f"SELECT {_select_columns(active)}, p.parent_id, p.document_id, "
                 "p.document_version, p.tenant_id, p.text, p.section_path, p.page_start, "
                 "p.page_end FROM chunks JOIN parent_chunks p ON p.parent_id = chunks.parent_id "
-                f"WHERE chunks.chunk_id = %s AND p.tenant_id = chunks.tenant_id AND {perm}"
+                f"WHERE chunks.chunk_id = %s AND p.tenant_id = chunks.tenant_id AND {perm} "
+                "AND NOT EXISTS (SELECT 1 FROM chunks s "
+                "WHERE s.document_id = chunks.document_id "
+                "AND s.document_version = chunks.document_version "
+                "AND s.parent_id = chunks.parent_id "
+                "AND (s.tenant_id <> %s OR NOT (s.access_control && %s::text[])))"
             )
-            return conn.execute(sql, [chunk_id, *params]).fetchall()
+            args = [chunk_id, *params, ctx.tenant_id, list(ctx.principals)]
+            return conn.execute(sql, args).fetchall()
 
-        rows, active = _run(ctx, work, obs)
+        rows, active = _run(work, obs)
         kept = _verified(ctx, active, include_superseded, rows, obs)
         _finish(obs, kept, SearchFilters(include_superseded=include_superseded))
         for row in kept:
@@ -797,7 +962,7 @@ def get_neighbors(
                     ErrorCode.B_INVALID_REQUEST, f"before/after must be integers 0..{MAX_NEIGHBORS}"
                 )
 
-        def work(conn: psycopg.Connection, active: ActiveEmbedding):
+        def work(conn: _Deadlined, active: ActiveEmbedding):
             perm, params = _permission_sql(ctx, active, include_superseded)
             sql = (
                 f"SELECT {_select_columns(active)} FROM chunks JOIN chunks a ON a.chunk_id = %s "
@@ -814,7 +979,7 @@ def get_neighbors(
                 sql, [chunk_id, list(ctx.principals), before, after, *params]
             ).fetchall()
 
-        rows, active = _run(ctx, work, obs)
+        rows, active = _run(work, obs)
         kept = _verified(ctx, active, include_superseded, rows, obs)
         _finish(obs, kept, SearchFilters(include_superseded=include_superseded))
         return [_record(r) for r in kept]
@@ -834,21 +999,58 @@ def active_embedding_version() -> str:
 
 def embed_query(text: str, *, model=None, **kwargs) -> list[float]:
     """Query vector for the ACTIVE embedding (after a re-embedding flip, the new model).
-    Same model, instruction prefix and L2 normalisation as M3."""
-    if model is not None:
-        return _embed_query(text, model=model, **kwargs)
-    try:
-        with db.connect() as conn:
-            active = load_active(conn)
-    except (psycopg.Error, ValueError):
-        active = default_active()
-    if active.version == default_active().version:
-        return _embed_query(text, **kwargs)
-    from component_b.embedder.model import named_model
+    Same model, instruction prefix and L2 normalisation as M3. Prefer `embed_query_versioned`:
+    a vector without its version cannot be checked."""
+    with _observed("embed_query", None) as obs:
+        if model is not None:
+            return _embed_query(text, model=model, **kwargs)
+        try:
+            with db.connect() as conn:
+                active = load_active(conn)
+        except (psycopg.Error, ValueError):
+            active = default_active()
+        obs.embedding_version = active.version
+        return _embed_for(active, text, None, **kwargs)
 
-    return _embed_query(
-        text, model=named_model(active.model, active.revision), dimension=active.dim, **kwargs
-    )
+
+def embed_query_versioned(text: str, *, model=None) -> QueryEmbedding:
+    """{vector, embedding_version}: the active version is read ONCE, from the database, and the
+    text is embedded with that model. Pass both to `vector_search`. Unlike `embed_query` it
+    never guesses the version: an unreachable database is B_BACKEND_UNAVAILABLE."""
+    with _observed("embed_query_versioned", None) as obs:
+        _check_text(text if isinstance(text, str) else None)
+        try:
+            with db.connect() as conn:
+                active = load_active(conn, refresh=True)
+        except (psycopg.Error, ValueError) as exc:
+            audit_log.error("database unavailable: %s", type(exc).__name__)
+            raise _error(
+                ErrorCode.B_BACKEND_UNAVAILABLE, "database unavailable", retryable=True
+            ) from None
+        obs.embedding_version = active.version
+        return QueryEmbedding(
+            vector=_embed_for(active, text, model), embedding_version=active.version
+        )
+
+
+def _embed_for(active: ActiveEmbedding, text: str, model, **kwargs) -> list[float]:
+    """Embed `text` for exactly this embedding."""
+    try:
+        if model is None and active.version != default_active().version:
+            from component_b.embedder.model import named_model
+
+            model = named_model(active.model, active.revision)
+        if model is not None:
+            kwargs = {"model": model, "dimension": active.dim, **kwargs}
+        return _embed_query(text, **kwargs)
+    except BException:
+        raise
+    except Exception as exc:  # the model could not be loaded
+        raise _error(
+            ErrorCode.B_EMBED_FAILED,
+            f"query embedding failed: {type(exc).__name__}",
+            retryable=True,
+        ) from None
 
 
 # --- health ---------------------------------------------------------------------------------
@@ -863,14 +1065,32 @@ EXPECTED_INDEXES = (
 
 def health() -> HealthStatus:
     """Active embedding version, chunk counts by status, and index status. Never raises: a
-    database that cannot be reached is reported as status "down"; an index that is missing or
+    database that cannot be reached is reported as status "down"; one that fails the readiness
+    check as "not_ready", with the reasons in `problems`; an index that is missing or
     still building is "degraded" (vector search then answers B_BACKEND_UNAVAILABLE, keyword
     search keeps working)."""
     with _observed("health", None) as obs:
         active = default_active()
         try:
-            with db.connect() as conn, conn.transaction():
+            with db.connect(vector=False) as conn, conn.transaction():
                 conn.execute("SELECT set_config('statement_timeout', '5000', true)")
+                reasons = readiness.check(conn)
+                readiness.remember(None if reasons else db.settings())
+                if reasons:
+                    try:
+                        with conn.transaction():
+                            active = load_active(conn)
+                    except (psycopg.Error, ValueError, KeyError, TypeError, AttributeError):
+                        pass  # the reasons already say what is wrong
+                    obs.embedding_version = active.version
+                    return HealthStatus(
+                        status="not_ready",
+                        embedding_version=active.version,
+                        counts_by_status={},
+                        stale_embedding_chunks=0,
+                        indexes={},
+                        problems=reasons,
+                    )
                 active = load_active(conn)
                 obs.embedding_version = active.version
                 counts = dict(conn.execute("SELECT status, count(*) FROM chunks GROUP BY status"))

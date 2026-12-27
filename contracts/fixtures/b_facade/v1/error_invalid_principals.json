@@ -24,6 +24,8 @@
     "document_id": null,
     "document_version": null,
     "request_id": "REQ-PRINCIPAL",
+    "index_version": "unknown|bm25-v1|gen:none",
+    "took_ms": 0,
     "resulting_state": null
   }
 }

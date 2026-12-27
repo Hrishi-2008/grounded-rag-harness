@@ -1,12 +1,13 @@
 """Fixtures for the edge-case table in docs/component_b.md section 14.
 
 Each one is a valid A NormalizedDocument (checked against A's own model) plus a manifest.
-`scripts/make_fixtures.py` calls `build()`; the records are built with tests.helpers.a_record.
+`scripts/make_fixtures.py` calls `build()`; the records are built with
+tests.component_b.helpers.a_record.
 """
 
 import hashlib
 
-from tests.helpers import TBL, H, P, a_record, paragraph, sentence  # noqa: I001
+from tests.component_b.helpers import TBL, H, P, a_record, paragraph, sentence  # noqa: I001
 
 MANIFEST = {"trust_level": "approved", "owner_department": "HR", "effective_date": "2026-01-01"}
 

@@ -1,5 +1,6 @@
-"""Session-wide fixtures. The store tests need real Postgres (pgvector + pg_search) through
-testcontainers; they are skipped with a clear message when Docker is not available."""
+"""Component B's fixtures, visible to tests/component_b only. The store tests need real Postgres
+(pgvector + pg_search) through testcontainers; they are skipped with a clear message when Docker
+is not available."""
 
 import os
 import time
@@ -10,6 +11,14 @@ import pytest
 from component_b.store import migrate
 
 IMAGE = "paradedb/paradedb:0.28.4-pg17"
+
+
+def pytest_configure(config):
+    # registered here, so they exist whichever root pytest config wins when the branches merge
+    config.addinivalue_line("markers", 'slow: loads the real embedding model (-m "not slow")')
+    config.addinivalue_line(
+        "markers", "packaging: builds the wheel and installs it outside the repo"
+    )
 
 
 @pytest.fixture(scope="session")
@@ -55,7 +64,9 @@ def db(pg_dsn):
     with psycopg.connect(pg_dsn, autocommit=True) as conn:
         conn.execute("TRUNCATE chunk_origins, chunks, parent_chunks, documents, search_audit")
         conn.execute("DELETE FROM index_config")
+    from component_b.facade import readiness
     from component_b.facade.active import reset_cache
 
     reset_cache()
+    readiness.remember(None)
     return pg_dsn

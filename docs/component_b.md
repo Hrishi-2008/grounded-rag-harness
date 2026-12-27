@@ -423,7 +423,9 @@ The facade's public functions (versioned contract: section 26). Every one requir
 
 | Function | What it does | Used by |
 | --- | --- | --- |
-| `embed_query(text)` | Turns the question into a vector with the **same** model and prefix as the chunks | C |
+| `embed_query_versioned(text)` | The question's vector (**same** model and prefix as the chunks) with its `embedding_version` (section 27) | C |
+| `embed_query(text)` | The vector only; kept for existing callers | C |
+| `vector_search_text(ctx, query_text, k, filters)` | Embeds and searches under one reading of the active version | C |
 | `vector_search(ctx, query_vector, k, filters)` | Top-k chunks by cosine similarity | C |
 | `keyword_search(ctx, query_text, k, filters)` | Top-k chunks by BM25 | C |
 | `get_chunks(ctx, chunk_ids)` | Fetch chunks by ID (still permission-checked) | C, D |
@@ -431,7 +433,8 @@ The facade's public functions (versioned contract: section 26). Every one requir
 | `get_origins(ctx, chunk_ids)` | Source map of each chunk (section 25) | D, E |
 | `get_neighbors(ctx, chunk_id, before, after)` | Fetch the chunks just before and after | D |
 | `lookup_by_revision(ctx, items)` | Record + source map of exact revisions | Platform registry (for D, E) |
-| `health()` | Index status, active embedding version, counts | Ops |
+| `health()` | Readiness, index status, active embedding version, counts | Ops |
+| `check_ready()` | Whether the database may be searched, with reasons (section 29) | Startup, ops |
 
 ### Request
 
@@ -463,7 +466,8 @@ The facade's public functions (versioned contract: section 26). Every one requir
   "schema_version": "component-b.search.v1",
   "request_id": "REQ-7f3a",
   "search_type": "keyword",
-  "index_version": "bge-small-en-v1.5@<rev>|bm25-v1",
+  "index_version": "bge-small-en-v1.5@<rev>|bm25-v1|gen:5f0c1d2e3a4b5c6d",
+  "embedding_version": "bge-small-en-v1.5@<rev>",
   "results": [
     { "rank": 1, "score": 12.84, "chunk": { "...": "full ChunkRecord, without the vector" } }
   ],
@@ -522,11 +526,11 @@ B’s one rule: **a document is either fully searchable or not searchable at all
 
 | Code | When | Retryable | What C should do |
 | --- | --- | --- | --- |
-| `B_CONTEXT_REQUIRED` | No `SearchContext`, or no tenant, request id or deadline | No | Fail the request. Never retry without identity |
+| `B_CONTEXT_REQUIRED` | No `SearchContext`, or no tenant, request id or positive deadline | No | Fail the request. Never retry without identity |
 | `B_INVALID_REQUEST` | `k` out of range, unknown filter, empty or non-canonical principals | No | Fix the call |
 | `B_TIMEOUT` | Deadline would be missed | Yes, within C’s retry budget | Retry once or continue with the other search type |
 | `B_BACKEND_UNAVAILABLE` | Database down | Yes | Retry with backoff, then report to E |
-| `B_EMBEDDING_VERSION_MISMATCH` | Query vector made with a different model version | No | Call `embed_query` from B |
+| `B_EMBEDDING_VERSION_MISMATCH` | Query vector made with a different model version | Yes, after re-embedding | Call `embed_query_versioned` again, or use `vector_search_text` |
 
 **Partial results:** if keyword search works but vector search times out, C still gets the keyword list and can decide. B never returns a mixed or guessed result to hide a failure.
 
@@ -856,9 +860,10 @@ A owns it and B never edits or redefines it.
 - B's input is A's `NormalizedDocument`, entered through `component_b/adapters/component_a.py`:
   `from_component_a(record, manifest, config) -> BInputDocument`. M1 `enrich(record, manifest, config)`
   calls it and returns `EnrichedDocument`.
-- B imports A's models in **one** place, `component_b/a_schema.py`. A's modules import each other as the
-  top-level package `app`, so `component_a/` is appended to `sys.path` and A is imported as
-  `app.schemas.output`. B has no `NormalizedDocument` of its own and never copies A's fields.
+- B takes A's models from **one** place, `component_b/a_schema.py`, which re-exports the pinned copy in
+  `component_b/upstream/a_contract/` (section 28). B imports none of A's code and never changes `sys.path`.
+  B has no `NormalizedDocument` of its own. Pass A's record as JSON or a dict: an instance of A's own
+  class is a different type and is refused.
 - `load_component_a(json)` parses a JSON record: an outcome record (A's file for stopped jobs, which has
   `error_code` and no `pages`) gives `B_UPSTREAM_INCOMPLETE`; anything that fails A's contract gives
   `B_INPUT_INVALID`, with field locations only and never document text.
@@ -954,7 +959,7 @@ A's traces.
 
 ### 18.10 Fixtures
 
-`tests/fixtures/component_a/` holds copies of A's `contracts/pipeline/*.json` and
+`tests/component_b/fixtures/component_a/` holds copies of A's `contracts/pipeline/*.json` and
 `contracts/samples/*.json`, a manifest for each, and test-only records: `handbook_pdf_v2.json` (version `v2`,
 `revision`, "20 days" changed to "24 days", A's join rule intact) and `table_25_rows.json` (a 25-row table
 with a caption, which A does not provide). `scripts/make_fixtures.py` rebuilds them; a test fails if a copy
@@ -994,8 +999,8 @@ drifts from A's file.
 - `component_b/facade/` is the only read path. Every function takes a `SearchContext` first; a missing or incomplete context raises `B_CONTEXT_REQUIRED`, and empty or non-canonical principals `B_INVALID_REQUEST`, before any connection is opened.
 - The permission filter is built in one function (`_permission_sql`): `tenant_id = ctx.tenant_id AND access_control && ctx.principals AND status AND (is_latest OR include_superseded) AND embedding_version = active`, parameterised. `include_superseded` adds SUPERSEDED rows (kept old versions) of documents the caller can already read; `status = 'ACTIVE'` alone would make it a no-op because superseded rows have status SUPERSEDED. Filters (`doc_type`, `trust_level`, `effective_on`, `include_superseded`) only add AND conditions; unknown keys such as `access_control` raise `B_INVALID_REQUEST`.
 - Every returned row is re-checked in Python (tenant, ACL, status, latest, embedding version). A failing row is dropped and logged on `component_b.security` as `SECURITY ALERT`; the count goes to the `component_b.audit` log and never to the caller (`filtered_out_by_acl` is always null).
-- `ctx.deadline_ms` becomes `statement_timeout` for the transaction; hitting it raises `B_TIMEOUT` (retryable). Connection failures raise `B_BACKEND_UNAVAILABLE`.
-- Vector search sets `hnsw.iterative_scan = strict_order` (pgvector >= 0.8) and a larger `hnsw.ef_search`. HNSW is approximate, so if it still returns fewer than `k` rows the facade completes the list with an exact scan of the already-filtered rows, within the remaining deadline.
+- `ctx.deadline_ms` covers the whole call (section 27); passing it raises `B_TIMEOUT` (retryable). Connection failures raise `B_BACKEND_UNAVAILABLE`.
+- Vector search sets `hnsw.iterative_scan = strict_order` (pgvector >= 0.8) and a larger `hnsw.ef_search`. HNSW is approximate, so if it still returns fewer than `k` rows the facade completes the list with an exact scan of the already-filtered rows; if the deadline passes during it the call is `B_TIMEOUT`, not a short list.
 - `query_vector` of the wrong dimension, or an explicit `embedding_version` that is not the active one, raises `B_EMBEDDING_VERSION_MISMATCH`.
 - Vector and keyword lists are returned separately; RRF is Component C's job.
 - DB role: migration 005 creates `b_facade` (NOLOGIN) with `SELECT` on `chunks` and `parent_chunks` only. Create a login role `IN ROLE b_facade` and point `B_FACADE_DATABASE_URL` at it. Sessions are also opened with `default_transaction_read_only=on`.
@@ -1006,7 +1011,7 @@ drifts from A's file.
 
 **Observability (section 12).** `component_b/telemetry.py`: OpenTelemetry spans around each ingest stage (`b.ingest.M1_enrich` to `M5_activate`, attributes `b.request_id` = A's `ingestion_id`, `b.trace_id` = A's `trace_id`) and every facade call (`b.facade.<op>`). One JSON log line per facade call and per ingest on logger `component_b.calls` (`op, request_id, trace_id, tenant_id, k, returned, acl_dropped, embedding_version, took_ms, status`), never with chunk or query text. Query text is written only to `search_audit` (migration 006; `b_facade` may insert, `b_auditor` reads). The audit write is best effort: a failure is logged as `AUDIT WRITE FAILED` and does not fail the search (open question: fail closed?). Metrics (histograms, p95) are not exported yet; the log lines carry the numbers.
 
-**Edge cases (section 14).** Fixtures `tests/fixtures/component_a/edge_*.json` (built by `scripts/edge_fixtures.py`) and `tests/test_edge_cases.py` cover each row. Where B differs from the table:
+**Edge cases (section 14).** Fixtures `tests/component_b/fixtures/component_a/edge_*.json` (built by `scripts/edge_fixtures.py`) and `tests/component_b/test_edge_cases.py` cover each row. Where B differs from the table:
 
 | Row | What B does |
 | --- | --- |
@@ -1147,8 +1152,64 @@ Closes B remediation item 3 on B's side. Schemas: `contracts/schemas/`. Recorded
 
 **SearchResponse** carries `schema_version: "component-b.search.v1"`. Existing fields keep their names. Additions in this version: `schema_version`, and `chunk.generation_id` on every `ChunkRecord`. All contracts reject unknown fields, so a reader that validates strictly must update its copy.
 
-**Error envelope.** Failures are raised as `BException`; `.error` is a `BError`: `error_code`, `message`, `retryable`, `stage`, plus nullable `document_id`, `document_version`, `request_id` (set by the facade), `resulting_state`. Messages name ids, fields, versions and limits, never document text, query text or connection details.
+**Error envelope.** Failures are raised as `BException`; `.error` is a `BError`: `error_code`, `message`, `retryable`, `stage`, plus nullable `document_id`, `document_version`, `resulting_state`, and `request_id`, `index_version`, `took_ms` (always set by the facade, section 27). Messages name ids, fields, versions and limits, never document text, query text or connection details.
 
 **Indistinguishable denial.** `get_chunks`, `get_parent`, `get_neighbors`, `get_origins` and `lookup_by_revision` filter in SQL and answer an unknown, forbidden, other-tenant, deleted or replaced id the same way: the same empty value, no error, no count, the same statements run and the same audit shape. This removes observable branches; it is not a constant-time guarantee (the database still does slightly different work for an id that exists).
 
 **Registry lookup.** `lookup_by_revision(ctx, items, include_superseded=False)`, `items` being 1..50 of `(document_id, document_version, generation_id, chunk_ids?)`, returns a `RevisionLookupResponse` (`component-b.lookup.v1`): per readable item its `ChunkRecord` + `ChunkOrigin` pairs. Same permission filter as search (only the latest version unless `include_superseded`). Unreadable items are absent. A chunk without a valid source map is left out. More than 1000 chunks in one call is `B_INVALID_REQUEST` (pass `chunk_ids`); nothing is truncated. D and E reach it through the platform adapter and never read B's tables.
+
+## 27. Query consistency, deadlines and concealment
+
+Closes B remediation item 4.
+
+**One reading of the active version.** A model switch (section 9.5) can happen between embedding a query and searching with it.
+
+| Call | Behaviour across a switch |
+| --- | --- |
+| `vector_search_text(ctx, query_text, k, filters)` | Reads the active version once, embeds with that model, searches that model's vectors. Never mismatches: a request in flight finishes on the version it started with |
+| `embed_query_versioned(text)`, then `vector_search(..., embedding_version=...)` | The version given is compared with the database (not the 5 s cache). After a switch: `B_EMBEDDING_VERSION_MISMATCH`, `retryable: true`. Embed again and retry |
+| `vector_search` without `embedding_version` | Only a dimension change is detected (also retryable). A switch to a model of the same dimension is **not**: always pass the version |
+
+`embed_query` still returns a bare vector. `keyword_search` and the id lookups may use a version reading up to 5 s old; they compare no vectors.
+
+**Input checks** run before any query: `k` 1..200, `query_text` non-blank, `query_vector` finite numbers (`B_INVALID_REQUEST`); `deadline_ms` a positive integer (`B_CONTEXT_REQUIRED`, as before). Vector dimension and version need the active version, so they are checked after that one read.
+
+**Deadline.** `deadline_ms` counts from the start of the call, including query embedding. What is left is recomputed before every query and set as its `statement_timeout`. A result that is ready late is discarded: `B_TIMEOUT`, `retryable: true`. Not covered: opening a connection is bounded in whole seconds (at least 2), a running model inference is not interrupted (the call fails after it), and the audit write that follows has its own 2 s limit so that timeouts are still recorded.
+
+**Envelope.** `SearchResponse` and `RevisionLookupResponse` carry `request_id`, `index_version`, `embedding_version`, `took_ms`; every facade `BError` carries `request_id`, `index_version`, `took_ms`. The list and parent reads return plain values as before.
+
+- `index_version` = `<embedding_version>|bm25-v1|gen:<digest>`. `bm25-v1` names the BM25 index definition. `gen` is the first 16 hex characters of the SHA-256 of the sorted `generation_id`s in the answer, `none` when it has none: it covers only what the caller was given. The embedding version itself contains `|`, so read `embedding_version` rather than splitting.
+- `request_id` is `"unknown"` when there was no context to take it from (including `embed_query*`). The version part is `unknown` when the call failed before reading it.
+- An unexpected exception becomes `B_BACKEND_UNAVAILABLE`, not retryable, `internal error: <class name>`: never its text, and no chained cause.
+
+**Concealment.** ACLs are per document, so a parent section cannot mix them through ingestion. `get_parent` does not rely on that: it returns the text only if the child is visible **and** every chunk of the section is in the caller's tenant and ACL, else `None`, with the same audit shape as an unknown id. The text is never trimmed. `get_neighbors` filters each neighbour. Chunk text is in neither `search_audit` (the caller's own query text, ids and filters only) nor the logs. Overlapping child text is safe only while ACLs are per document: per-section ACLs would need parents and overlap built per ACL scope.
+
+## 28. Packaging, tests and A's pinned contract
+
+Closes B remediation item 5 together with section 29.
+
+**Pinned copy of A's schema (temporary).** `component_b/upstream/a_contract/` holds A's `NormalizedDocument`, its nested models and validators, the constants and code enums they use, and A's exported JSON Schema, all from **A commit `8de33b3`**. `releasable()` is not copied. It exists only until A publishes its schema as an installable package; then delete the folder and depend on the package.
+
+**Action for the team lead: tell A's owner** that B carries this copy, that any change to `component_a/app/schemas/output.py`, `errors.py` or the exported schema must be announced to B, and that B asks for a schema-only package (models and JSON Schema, no scanner or OCR dependencies). `tests/component_b/test_a_contract_drift.py` compares the copy with A's files by syntax tree and fails naming what changed; it skips where `component_a/` is absent.
+
+**Packaging proof.** `python scripts/packaging_smoke.py` builds the wheel, installs it (versions from `uv.lock`) into a new virtualenv outside the repository that also holds an unrelated package called `app`, then validates an A fixture through the adapter and chunks it with no database. `tests/component_b/test_packaging.py` runs it (marker `packaging`; deselect with `-m "not packaging"`).
+
+**Tests** live in `tests/component_b/` with their own `conftest.py`, so the ParadeDB fixtures are visible to B's tests only: `pytest tests/component_b`. There is no `tests/conftest.py`. Development tools (pytest, hypothesis, testcontainers, jsonschema, ruff) are the `dev` dependency group (`uv sync`), not runtime dependencies.
+
+## 29. Startup readiness
+
+`facade.check_ready()` returns `Readiness(ready, reasons)`; call it at startup. The reads run it themselves until it passes.
+
+| Check | Not ready when |
+| --- | --- |
+| Extensions | `vector` or `pg_search` is not installed |
+| Migrations | any `component_b/store/migrations/*.sql` is not in `schema_migrations` (010 lets `b_facade` read it) |
+| Active embedding | the setting is invalid, `chunks` has no vector column of its dimension, or there are ACTIVE chunks and none carries the active version |
+| Facade role | `b_facade` is missing, has administrative attributes, or its privileges on the `public` schema's tables, views and sequences are not exactly those of migrations 005-010; or a non-superuser login made from it holds more |
+
+- While not ready, `vector_search`, `vector_search_text`, `keyword_search` and every read by id raise `B_BACKEND_UNAVAILABLE` (retryable), `facade not ready: <reason>`. `health()` reports `not_ready` with the reasons in `problems`; an unreachable database is still `down`.
+- A failed check is repeated on the next call, so fixing the cause needs no restart. A passed one is remembered per connection settings; `health()` and `check_ready()` run it again and can withdraw it. Call one of them periodically to catch later drift.
+- A missing or building HNSW index stays `degraded`, not `not_ready`: keyword search still works.
+- The grant check is about `b_facade` and logins made from it. A facade pointed at a superuser or table owner is not detected: deploy with a login `IN ROLE b_facade`.
+- Not checked: functions, other schemas, other databases.
+

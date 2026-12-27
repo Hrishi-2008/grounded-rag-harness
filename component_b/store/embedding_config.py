@@ -78,15 +78,21 @@ def serving(active: ActiveEmbedding) -> Iterator[None]:
         _override.reset(token)
 
 
-def load_active(conn: psycopg.Connection, *, fresh: bool = False) -> ActiveEmbedding:
+def load_active(
+    conn: psycopg.Connection, *, fresh: bool = False, refresh: bool = False
+) -> ActiveEmbedding:
     """The active embedding. `fresh=True` bypasses the per-process cache and the `serving`
-    override (ingestion and lifecycle use it: they must write and check what is really active)."""
+    override (ingestion and lifecycle use it: they must write and check what is really active).
+    `refresh=True` reads the database and updates the cache but keeps the override (a search
+    that compares versions)."""
     global _cache
     forced = None if fresh else _override.get()
     if forced is not None:
         return forced
     with _lock:
-        fresh_enough = not fresh and _cache is not None and _cache[0] > time.monotonic()
+        fresh_enough = (
+            not (fresh or refresh) and _cache is not None and _cache[0] > time.monotonic()
+        )
         row = _cache[1] if fresh_enough else None
     if not fresh_enough:
         found = conn.execute(

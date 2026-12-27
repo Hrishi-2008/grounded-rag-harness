@@ -1,20 +1,12 @@
-"""The one place where Component A's schema is imported. B never redefines A's fields.
+"""The one place where B takes Component A's schema from. B never redefines A's fields.
 
-A's modules import each other as the top-level package `app` (e.g. `from app.schemas.errors
-import ...`), so `component_a.app.schemas.output` cannot be imported directly: it would fail on
-`import app`. We therefore put `component_a/` on sys.path (appended, so it never shadows anything)
-and import A's package as `app`. Only A's schema modules are used; they need nothing but pydantic.
+The classes come from the pinned copy in `component_b.upstream.a_contract` (temporary, until A
+publishes a package), so B imports none of A's scanner or OCR code, needs no top-level `app`
+package and never changes sys.path. Hand B A's record as JSON or a dict (`load_component_a`):
+an instance of A's own class is a different type and is refused.
 """
 
-import sys
-from pathlib import Path
-
-A_ROOT = Path(__file__).resolve().parents[1] / "component_a"
-if str(A_ROOT) not in sys.path:
-    sys.path.append(str(A_ROOT))
-
-from app.schemas.errors import WarningCode  # noqa: E402
-from app.schemas.output import (  # noqa: E402
+from component_b.upstream.a_contract import (
     Block,
     Location,
     NormalizedDocument,
@@ -23,10 +15,10 @@ from app.schemas.output import (  # noqa: E402
     PageWarning,
     Provenance,
     Table,
+    WarningCode,
 )
 
 __all__ = [
-    "A_ROOT",
     "Block",
     "Location",
     "NormalizedDocument",

@@ -19,7 +19,15 @@ from component_b.errors import BException
 from component_b.lifecycle import activate, delete
 from component_b.metadata import enrich
 from component_b.store import connect, ingest, write_staging
-from tests.helpers import FakeModel, H, P, a_record, default_manifest, load_fixture, load_raw
+from tests.component_b.helpers import (
+    FakeModel,
+    H,
+    P,
+    a_record,
+    default_manifest,
+    load_fixture,
+    load_raw,
+)
 
 S = DocumentState
 ACME = "TENANT_ACME"

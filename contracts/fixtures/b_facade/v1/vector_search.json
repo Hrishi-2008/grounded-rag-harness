@@ -408,7 +408,8 @@
     "schema_version": "component-b.search.v1",
     "request_id": "REQ-VECTOR",
     "search_type": "vector",
-    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1",
+    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1|bm25-v1|gen:c066dad1787db535",
+    "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1",
     "results": [
       {
         "rank": 1,

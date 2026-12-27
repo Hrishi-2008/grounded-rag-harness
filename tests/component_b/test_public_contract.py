@@ -16,9 +16,9 @@ from component_b.errors import BException
 from component_b.lifecycle import delete
 from component_b.store import connect, ingest
 from scripts.make_facade_fixtures import OUT_DIR, build, render
-from tests.helpers import FakeModel, load_fixture
+from tests.component_b.helpers import FakeModel, load_fixture
 
-ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).parents[2]
 SCHEMAS = ROOT / "contracts" / "schemas"
 TENANT = "TENANT_ACME"
 
@@ -144,6 +144,8 @@ def trace(dsn, monkeypatch, call):
     with monkeypatch.context() as m:
         m.setattr(psycopg.Connection, "execute", record)
         result = call()
+    if hasattr(result, "took_ms"):  # timing is the one field allowed to differ
+        result = result.model_copy(update={"took_ms": 0})
     with psycopg.connect(dsn) as conn:
         audit = conn.execute(
             "SELECT returned_chunk_ids, acl_dropped, status, error_code FROM search_audit "
@@ -185,7 +187,7 @@ def test_lookup_returns_records_and_origins_of_allowed_items_only(world):
         assert c.chunk.generation_id == c.origin.generation_id == public.generation_id
         assert c.origin.chunk_id == c.chunk.chunk_id
     assert set(response.model_dump()) == {
-        "schema_version", "request_id", "index_version", "items",
+        "schema_version", "request_id", "index_version", "embedding_version", "items", "took_ms",
     }  # fmt: skip
 
     everything = facade.lookup_by_revision(ctx("group:hr", "group:all-employees"), [ref(secret)])

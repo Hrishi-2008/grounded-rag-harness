@@ -13,7 +13,7 @@ from component_b.errors import BException
 from component_b.store import PostgresEmbeddingCache, connect, ingest, write_staging
 from component_b.store import writer as writer_module
 from component_b.store.migrate import migrate
-from tests.helpers import FakeModel, enriched_fixture, load_fixture
+from tests.component_b.helpers import FakeModel, enriched_fixture, load_fixture
 
 
 def counts(dsn: str, document_id: str | None = None) -> dict[str, int]:

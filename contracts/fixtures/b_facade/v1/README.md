@@ -8,6 +8,8 @@ Consumers: Component C's adapter and the platform registry adapter used by D and
 - Each file has `description`, `call`, `request`, `response` or `error`, and `schemas`, naming the
   file in `contracts/schemas/` for each part (`["ChunkRecord"]` means a list).
 - `request` mirrors the call's arguments. `filters` and `k` omitted mean the defaults.
+- `request_id` is `unknown` and `index_version` starts `unknown` where there was nothing to read
+  them from. `gen:` in `index_version` changes with the generations answered.
 - **Not real values:** `took_ms` is always 0, floats are rounded to 4 decimals, and vectors and
   vector scores come from a fake deterministic model. BM25 scores are real for this 3-document
   corpus. Do not set thresholds from any of them.
@@ -20,10 +22,12 @@ Consumers: Component C's adapter and the platform registry adapter used by D and
 | --- | --- | --- |
 | `keyword_search.json` | `keyword_search` | BM25 results |
 | `vector_search.json` | `vector_search` | PDF chunks with pages; DOCX chunk with null page and a locator; table chunks with null offsets |
+| `vector_search_text.json` | `vector_search_text` | search from text, one version reading |
+| `embed_query_versioned.json` | `embed_query_versioned` | `{vector, embedding_version}` (vector cut to 4 numbers) |
 | `empty_result.json` | `keyword_search` | `status: "ok"`, `results: []` |
 | `get_chunks.json` | `get_chunks` | request order; unknown id absent |
 | `get_origins.json` | `get_origins` | source maps of the same ids |
-| `get_parent.json` | `get_parent` | parent section |
+| `get_parent.json` | `get_parent` | parent section; null if any chunk of it is hidden from the caller |
 | `get_neighbors.json` | `get_neighbors` | neighbouring chunk |
 | `lookup_by_revision.json` | `lookup_by_revision` | record + origin; a forbidden item is absent |
 | `lookup_by_revision_denied.json` | `lookup_by_revision` | `items: []` |
@@ -31,7 +35,7 @@ Consumers: Component C's adapter and the platform registry adapter used by D and
 | `error_invalid_request.json` | search | `B_INVALID_REQUEST` (permission filter) |
 | `error_invalid_principals.json` | any | `B_INVALID_REQUEST` (un-prefixed principal) |
 | `error_timeout.json` | any | `B_TIMEOUT`, `retryable: true` |
-| `error_embedding_version_mismatch.json` | `vector_search` | `B_EMBEDDING_VERSION_MISMATCH` |
+| `error_embedding_version_mismatch.json` | `vector_search` | `B_EMBEDDING_VERSION_MISMATCH`, `retryable: true` |
 | `error_backend_unavailable.json` | any | `B_BACKEND_UNAVAILABLE`, `retryable: true` |
 
 ## C -> B (blueprint interface rows)
@@ -39,11 +43,11 @@ Consumers: Component C's adapter and the platform registry adapter used by D and
 | Blueprint row | Answered by | Field | What C does |
 | --- | --- | --- | --- |
 | `query, filt, k` -> `ctx, text, k` | `keyword_search.json` | `request.context`, `request.query_text`, `request.k`; `request.filters` in `error_invalid_request.json` | build a `SearchContext` first; filters only narrow |
-| `query` -> `query_vector` | `vector_search.json` | `request.query_vector` | call `facade.embed_query(text)`; never pass the string |
-| `embedding_version` (absent in C) | `vector_search.json`, `error_embedding_version_mismatch.json` | `request.embedding_version`, `response.index_version`, `results[].chunk.embedding_version` | read `facade.active_embedding_version()` with the vector and pass it back |
+| `query` -> `query_vector` | `vector_search_text.json`, `embed_query_versioned.json`, `vector_search.json` | `request.query_text`; or `response.vector` -> `request.query_vector` | call `vector_search_text`, or `embed_query_versioned` then `vector_search` |
+| `embedding_version` (absent in C) | `vector_search.json`, `error_embedding_version_mismatch.json` | `request.embedding_version`, `response.embedding_version`, `response.index_version`, `error.retryable` | pass back the version that came with the vector; on a mismatch embed again, or use `vector_search_text` |
 | `ids, filt` -> `ctx, ids` | `get_chunks.json` | `request.context`, `request.chunk_ids`, `request.include_superseded` | hydration takes no search filters |
 | filter principals -> `principals` | every file; `error_invalid_principals.json` | `request.context.principals` | send `group:<name>`, `user:<name>`, `role:<name>`; B adds no prefix |
-| remaining budget -> `deadline_ms` | `error_timeout.json` | `request.context.deadline_ms` | positive integer milliseconds, recomputed before each call |
+| remaining budget -> `deadline_ms` | `error_timeout.json` | `request.context.deadline_ms` | positive integer milliseconds left for this call; B recomputes it before each query and never answers late |
 | `top_k` -> `k` | `keyword_search.json` | `request.k` | 1..200, else `B_INVALID_REQUEST` |
 
 ## B -> C (blueprint interface rows)
@@ -57,7 +61,7 @@ Consumers: Component C's adapter and the platform registry adapter used by D and
 | `page_start/end` -> `page_number` | `vector_search.json` | `results[].chunk.page_start`, `page_end` (both null outside PDF) | keep the range |
 | `locator` -> `location` | `vector_search.json` | `results[].chunk.locator` (`kind`, `start`, `end`, `ref`, `page_label`) | map per `kind` |
 | metadata dates | `vector_search.json` | `results[].chunk.metadata.effective_date` (`YYYY-MM-DD`) | keep the ISO string |
-| `BError.retryable` | `error_*.json` | `error.error_code`, `error.retryable`, `error.message`, `error.stage` | retry only when true |
+| `BError.retryable` | `error_*.json` | `error.error_code`, `error.retryable`, `error.message`, `error.stage`, `error.request_id`, `error.index_version`, `error.took_ms` | retry only when true (a mismatch: re-embed first) |
 
 ## B <-> D / E, through the platform registry
 

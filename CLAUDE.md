@@ -8,8 +8,8 @@ clean documents from Component A into a searchable, versioned, permission-aware 
 Postgres (pgvector + BM25) that Component C queries. The full design is in `docs/component_b.md`; read it
 before changing anything.
 
-Layout: `component_b/{adapters,contracts,metadata,chunker,embedder,store,lifecycle,facade}`, `eval/`, tests in `tests/`
-(fixtures in `tests/fixtures/component_a/`, copies of A's records plus manifests), exported JSON Schemas in `contracts/schemas/`, helper scripts in `scripts/`.
+Layout: `component_b/{adapters,contracts,metadata,chunker,embedder,store,lifecycle,facade}`, `eval/`, tests in `tests/component_b/`
+(fixtures in `tests/component_b/fixtures/component_a/`, copies of A's records plus manifests), exported JSON Schemas in `contracts/schemas/`, helper scripts in `scripts/`.
 
 ## Commands
 

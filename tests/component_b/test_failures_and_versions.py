@@ -20,7 +20,7 @@ from component_b.lifecycle import activate, delete, list_failed, record_failure
 from component_b.store import connect, ingest, write_staging
 from component_b.store import writer as writer_module
 from scripts import reembed
-from tests.helpers import FakeModel, enriched_fixture, load_a, load_fixture
+from tests.component_b.helpers import FakeModel, enriched_fixture, load_a, load_fixture
 
 S = DocumentState
 TENANT = "TENANT_ACME"
@@ -110,7 +110,7 @@ def test_ingest_after_switching_the_active_version_is_found_by_vector_search(fac
             "SELECT chunk_id, embedding_next FROM chunks ORDER BY chunk_id LIMIT 1"
         ).fetchone()
     response = facade.vector_search(ctx(), vec.to_list(), k=5, embedding_version=active.version)
-    assert response.index_version == active.version
+    assert response.embedding_version == active.version
     assert response.results[0].chunk.chunk_id == chunk_id
 
 

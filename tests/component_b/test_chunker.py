@@ -1,4 +1,4 @@
-"""M2 unit tests, on A's fixtures and on synthetic A records (tests/helpers.py)."""
+"""M2 unit tests, on A's fixtures and on synthetic A records (tests/component_b/helpers.py)."""
 
 import hashlib
 
@@ -9,7 +9,7 @@ from component_b.chunker import chunker as chunker_module
 from component_b.chunker.tokens import count_tokens
 from component_b.contracts import ChunkType, ErrorCode
 from component_b.errors import BException
-from tests.helpers import (
+from tests.component_b.helpers import (
     ACCEPTED,
     NON_PDF,
     TBL,

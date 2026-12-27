@@ -20,10 +20,10 @@ Component C  --SearchContext-->  facade (M6)  -->  Postgres  <-----+
 Python 3.11, [uv](https://docs.astral.sh/uv/). On Windows without `make` use `./scripts/dev.ps1 <task>`.
 
 ```bash
-make install                       # venv + dependencies
+make install                       # uv sync: venv, runtime and dev dependencies
 docker compose up -d --wait        # paradedb/paradedb:0.28.4-pg17 on localhost:5433
 python -m component_b.store.migrate   # applies component_b/store/migrations/*.sql in order
-make test                          # needs Docker for the store/facade tests (testcontainers)
+make test                          # or: uv run pytest tests/component_b (needs Docker)
 make lint
 make eval                          # retrieval eval for chunk sizes 128 / 256 / 384
 ```
@@ -31,14 +31,22 @@ make eval                          # retrieval eval for chunk sizes 128 / 256 / 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `B_DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/component_b` | ingestion and lifecycle |
-| `B_FACADE_DATABASE_URL` | falls back to `B_DATABASE_URL` | facade connection; should be a login role `IN ROLE b_facade` (SELECT on `chunks`, `parent_chunks`; INSERT on `search_audit`) |
+| `B_FACADE_DATABASE_URL` | falls back to `B_DATABASE_URL` | facade connection; should be a login role `IN ROLE b_facade` (checked at startup, `docs/component_b.md` section 29) |
 | `B_TEST_DATABASE_URL` | unset | run the tests against an existing migrated database instead of a container |
 | `HF_HUB_OFFLINE=1` | unset | use the cached embedding model without network |
 
 Other commands: `make schemas` (re-export JSON Schemas to `contracts/schemas/` after changing a
-contract), `make fixtures` (rebuild `tests/fixtures/component_a/`), `python eval/label.py`
+contract), `make fixtures` (rebuild `tests/component_b/fixtures/component_a/`), `python eval/label.py`
 (rewrite `chunk_ids` in `eval/golden.jsonl` after a chunker change),
 `python scripts/reembed.py --help` (model upgrade dry run).
+
+`facade.check_ready()` says whether the database may be searched (extensions, migrations, active
+embedding, facade grants). Until it passes, reads are refused and `health()` reports `not_ready`.
+Run `python -m component_b.store.migrate` after upgrading: migration 010 is required.
+
+B does not import Component A: its schema is a temporary pinned copy in
+`component_b/upstream/a_contract/` (section 28). `python scripts/packaging_smoke.py` proves the
+wheel installs and runs on its own.
 
 ## Add a document
 
@@ -160,15 +168,18 @@ keyword = facade.keyword_search(ctx, "annual leave entitlement", k=30)
 
 | Function | Returns | Notes |
 | --- | --- | --- |
-| `embed_query(text)` | `list[float]` | active model, query instruction, L2-normalised |
-| `vector_search(ctx, query_vector, k=30, filters=None, *, embedding_version=None)` | `SearchResponse` | cosine, best first; wrong dimension or version: `B_EMBEDDING_VERSION_MISMATCH` |
+| `embed_query_versioned(text)` | `QueryEmbedding` | `{vector, embedding_version}`, the active version read once from the database |
+| `embed_query(text)` | `list[float]` | same vector without its version; prefer the one above |
+| `vector_search_text(ctx, query_text, k=30, filters=None)` | `SearchResponse` | embeds and searches under one reading of the active version: never mismatches |
+| `vector_search(ctx, query_vector, k=30, filters=None, *, embedding_version=None)` | `SearchResponse` | cosine, best first; wrong dimension or version: `B_EMBEDDING_VERSION_MISMATCH` (retryable: embed again) |
 | `keyword_search(ctx, query_text, k=30, filters=None)` | `SearchResponse` | BM25 over context header + text |
 | `get_chunks(ctx, chunk_ids)` | `list[ChunkRecord]` | request order; unknown and forbidden ids are both absent |
-| `get_parent(ctx, chunk_id)` | `ParentChunk \| None` | inherits the child's permission |
+| `get_parent(ctx, chunk_id)` | `ParentChunk \| None` | None unless the child and every other chunk of its section are readable |
 | `get_origins(ctx, chunk_ids)` | `list[ChunkOrigin]` | source maps; same permission filter as `get_chunks` |
 | `get_neighbors(ctx, chunk_id, before=1, after=1)` | `list[ChunkRecord]` | same section, by ordinal, anchor excluded |
 | `lookup_by_revision(ctx, items)` | `RevisionLookupResponse` | for the platform registry: record + source map of exact generations, allowed items only |
-| `health()` | `HealthStatus` | active embedding version, counts by status, index status (`ok`/`degraded`/`down`) |
+| `check_ready()` | `Readiness` | may the database be searched, and if not why |
+| `health()` | `HealthStatus` | active embedding version, counts by status, index status (`ok`/`degraded`/`not_ready`/`down`) |
 
 - **Filters** (`SearchFilters`): `doc_type`, `trust_level`, `effective_on`, `include_superseded`.
   They only narrow. Any other key (for example `access_control`, `tenant_id`) is rejected with
@@ -178,7 +189,10 @@ keyword = facade.keyword_search(ctx, "annual leave entitlement", k=30)
   (`access_control && principals`), `status`, latest version, active embedding version.
 - `SearchResponse.filtered_out_by_acl` is always `null`. Empty result = `status: "ok"`, `results: []`;
   results are never padded. Vector and keyword lists are separate; fuse them in C (RRF).
-- `ctx.deadline_ms` becomes the Postgres `statement_timeout` (`B_TIMEOUT` when hit).
+- `ctx.deadline_ms` covers the whole call: what is left becomes the `statement_timeout` of each
+  query, and an answer ready after it is not returned (`B_TIMEOUT`).
+- Every `SearchResponse`, `RevisionLookupResponse` and facade error carries `request_id`,
+  `index_version` and `took_ms`.
 - For restricted users the vector search uses pgvector iterative scans and, if HNSW is still short,
   completes the list with an exact scan, so `k` results come back whenever `k` are allowed.
 - Responses validate against `contracts/schemas/*.schema.json`.
@@ -203,11 +217,11 @@ Raised as `component_b.errors.BException` carrying a `BError` (`error_code`, `me
 | `B_STALE_GENERATION` | M4, M5 | no | input older than the live or staged generation (`provenance.ingested_at`), a replaced generation without a newer input, or a staged generation with an older ACL; nothing is written or activated |
 | `B_DUPLICATE_VERSION` | `ingest` | n/a | same generation already stored: no-op (info on the result, not raised) |
 | `B_INVALID_TRANSITION` | M5 | no | the state machine does not allow that transition |
-| `B_CONTEXT_REQUIRED` | facade | no | no `SearchContext`, or no tenant, request id or deadline (no query ran) |
+| `B_CONTEXT_REQUIRED` | facade | no | no `SearchContext`, or no tenant, request id or positive deadline (no query ran) |
 | `B_INVALID_REQUEST` | facade | no | `k` out of 1..200, unknown filter key, bad ids or lookup items, non-canonical principals |
 | `B_TIMEOUT` | facade | yes | `deadline_ms` exceeded |
-| `B_BACKEND_UNAVAILABLE` | facade | yes | database down, or the HNSW index is missing or still building (keyword search still works) |
-| `B_EMBEDDING_VERSION_MISMATCH` | facade | no | query vector from another model or dimension: use `facade.embed_query` |
+| `B_BACKEND_UNAVAILABLE` | facade | yes | database down, or the HNSW index is missing or still building (keyword search still works), or the facade is not ready; not retryable for an internal error |
+| `B_EMBEDDING_VERSION_MISMATCH` | facade | yes | query vector from another model or dimension: embed again, or use `vector_search_text` |
 
 ## Observability
 

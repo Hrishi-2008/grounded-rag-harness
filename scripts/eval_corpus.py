@@ -3,12 +3,12 @@
 A's small fixtures are mostly one chunk per section, so chunk size would not change anything.
 These four documents have sections of 300 to 450 tokens so that 128, 256 and 384 token chunks
 really differ. Each is a valid A NormalizedDocument plus a manifest, built with
-tests.helpers.a_record by `scripts/make_fixtures.py`.
+tests.component_b.helpers.a_record by `scripts/make_fixtures.py`.
 """
 
 import hashlib
 
-from tests.helpers import H, P, a_record
+from tests.component_b.helpers import H, P, a_record
 
 MANIFEST = {"trust_level": "approved", "owner_department": "HR", "effective_date": "2026-01-01"}
 

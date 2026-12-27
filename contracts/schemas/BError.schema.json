@@ -72,6 +72,19 @@
     "error_code": {
       "$ref": "#/$defs/ErrorCode"
     },
+    "index_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Set on every facade error, 'unknown|...' before it was read.",
+      "title": "Index Version"
+    },
     "message": {
       "title": "Message",
       "type": "string"
@@ -107,6 +120,20 @@
       "description": "Pipeline stage, e.g. 'M1_metadata'.",
       "title": "Stage",
       "type": "string"
+    },
+    "took_ms": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Set on every facade error.",
+      "title": "Took Ms"
     }
   },
   "required": [

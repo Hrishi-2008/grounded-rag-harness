@@ -25,9 +25,9 @@ from component_b.errors import BException
 from component_b.facade import search as facade_search
 from component_b.lifecycle import delete, update_acl
 from component_b.store import connect, ingest
-from tests.helpers import FakeModel, load_a, load_manifest
+from tests.component_b.helpers import FakeModel, load_a, load_manifest
 
-SCHEMAS = Path(__file__).parent.parent / "contracts" / "schemas"
+SCHEMAS = Path(__file__).parents[2] / "contracts" / "schemas"
 TENANT = "TENANT_ACME"
 ENGINEER = ["group:engineering", "group:all-employees"]
 HR = ["group:hr", "group:all-employees"]
@@ -341,10 +341,11 @@ def test_embedding_version_mismatch(world):
         facade.vector_search(ctx(), qvec("x"), k=5, embedding_version="other-model@1|norm=l2")
     assert exc.value.error_code == ErrorCode.B_EMBEDDING_VERSION_MISMATCH
     ok = facade.vector_search(ctx(), qvec("x"), k=5, embedding_version=EMBEDDING_VERSION)
-    assert ok.index_version == EMBEDDING_VERSION and ok.returned > 0
+    assert ok.embedding_version == EMBEDDING_VERSION and ok.returned > 0
 
 
 def test_chunks_of_another_embedding_version_are_never_searched(world, monkeypatch):
+    assert facade.check_ready().ready  # passed before the drift: the row filter is what is left
     monkeypatch.setattr(embedder_module, "EMBEDDING_VERSION", "new-model@2|norm=l2")
     assert facade.keyword_search(ctx(HR), "salary band", k=5).results == []
     assert facade.vector_search(ctx(HR), qvec("x"), k=5).results == []
@@ -485,9 +486,17 @@ def test_health(world, monkeypatch):
     assert h.counts_by_status.get("ACTIVE", 0) > 0 and h.stale_embedding_chunks == 0
     assert set(h.indexes.values()) == {"valid"} and len(h.indexes) == 4
     validate(h, "HealthStatus")
-    monkeypatch.setattr(embedder_module, "EMBEDDING_VERSION", "new-model@2|norm=l2")
+    with psycopg.connect(world, autocommit=True) as conn:
+        conn.execute(
+            "UPDATE chunks SET embedding_version = 'old-model' WHERE chunk_id = "
+            "(SELECT min(chunk_id) FROM chunks)"
+        )
     stale = facade.health()
-    assert stale.status == "degraded" and stale.stale_embedding_chunks > 0
+    assert stale.status == "degraded" and stale.stale_embedding_chunks == 1
+    monkeypatch.setattr(embedder_module, "EMBEDDING_VERSION", "new-model@2|norm=l2")
+    unusable = facade.health()  # nothing searchable has the active version
+    assert unusable.status == "not_ready" and "new-model@2" in unusable.problems[0]
+    validate(unusable, "HealthStatus")
 
 
 # --- the facade's DB role ---------------------------------------------------------------------

@@ -27,7 +27,7 @@ from component_b.embedder import InMemoryEmbeddingCache  # noqa: E402
 from component_b.errors import BException  # noqa: E402
 from component_b.store import ingest, migrate  # noqa: E402
 from component_b.store.db import default_dsn  # noqa: E402
-from tests.helpers import FakeModel, load_fixture  # noqa: E402
+from tests.component_b.helpers import FakeModel, load_fixture  # noqa: E402
 
 OUT_DIR = ROOT / "contracts" / "fixtures" / "b_facade" / "v1"
 TENANT = "TENANT_ACME"
@@ -89,7 +89,9 @@ def _ok(description, call, request, response, request_schema, response_schema) -
     return {
         "description": description,
         "call": f"facade.{call}",
-        "schemas": {"request": request_schema, "response": response_schema},
+        "schemas": {
+            k: v for k, v in (("request", request_schema), ("response", response_schema)) if v
+        },
         "request": _wire(request),
         "response": _wire(response),
     }
@@ -142,6 +144,30 @@ def _record_calls(dsn: str, model: FakeModel, generations: dict[str, str]) -> di
     pdf_text = next(c for c in chunks if c.document_id == "DOC001" and c.chunk_type == "text")
     table = next(c for c in chunks if c.chunk_type == "table")
     docx = next(c for c in chunks if c.document_id == "DOC002" and c.page_start is None)
+
+    ctx = _ctx("REQ-TEXT")
+    out["vector_search_text"] = _ok(
+        "Vector search from text: embedded and searched under one reading of the active version.",
+        "vector_search_text",
+        {"context": ctx, "query_text": QUERY, "k": 5},
+        facade.vector_search_text(ctx, QUERY, k=5, model=model),
+        "SearchRequest",
+        "SearchResponse",
+    )
+
+    embedded = facade.embed_query_versioned(QUERY, model=model)
+    out["embed_query_versioned"] = _ok(
+        "A query vector and its version, read once. The vector is from a FAKE model, cut to 4 "
+        "of its 384 numbers here.",
+        "embed_query_versioned",
+        {"text": QUERY},
+        {
+            "vector": [round(x, 6) for x in embedded.vector[:4]],
+            "embedding_version": embedded.embedding_version,
+        },
+        None,
+        "QueryEmbedding",
+    )
 
     ctx = _ctx("REQ-EMPTY")
     out["empty_result"] = _ok(

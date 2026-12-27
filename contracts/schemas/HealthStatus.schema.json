@@ -50,6 +50,7 @@
       "enum": [
         "ok",
         "degraded",
+        "not_ready",
         "down"
       ],
       "title": "Status",
