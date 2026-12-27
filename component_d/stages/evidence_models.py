@@ -194,10 +194,16 @@ class QueryAspect(Record):
     intent: str = "unspecified"
     entities: tuple[str, ...] = ()
     requires_decomposition: bool = False
+    original_query: str | None = None
+    temporal_constraints: tuple[str, ...] = ()
+    numerical_constraints: tuple[str, ...] = ()
+    conditions: tuple[str, ...] = ()
+    dependencies: tuple[str, ...] = ()
+    expected_evidence: str = "unspecified"
 
 
 class SupportJudgment(Record):
-    status: Literal["supported", "partial", "unsupported", "unknown"]
+    status: Literal["supported", "partial", "unsupported", "unknown", "contradicted"]
     confidence: float = Field(ge=0, le=1)
     quote: str = ""
 
@@ -221,6 +227,10 @@ class Coverage(Record):
     requirements: tuple[QueryAspect, ...] = ()
     matrix: tuple[CoverageCell, ...] = ()
     pairs_skipped: int = Field(default=0, ge=0)
+    skipped_by_requirement: dict[str, int] = Field(default_factory=dict)
+    unresolved_dependencies: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    contradicted: tuple[str, ...] = ()
+    analysis_qualified: bool = False
 
 
 class ContextItem(Record):
@@ -230,6 +240,8 @@ class ContextItem(Record):
     truncated: bool = False
     compression: str = "none"
     source_spans: tuple[str, ...] = ()
+    inclusion_reason: str = "ranked_evidence"
+    source_offsets: tuple[tuple[int, int], ...] = ()
 
 
 class PackedContext(Record):
@@ -239,3 +251,4 @@ class PackedContext(Record):
     warnings: tuple[str, ...] = ()
     token_count_mode: str = "unspecified"
     prompt_count_mode: str = "reserved"
+    exclusions: tuple[dict[str, str], ...] = ()

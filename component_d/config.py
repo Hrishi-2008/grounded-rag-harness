@@ -109,6 +109,8 @@ class ComponentDConfig:
     max_context_tokens: int = 4000
     reserved_tokens_for_instructions: int = 600
     reserved_tokens_for_generation: int = 800
+    reserved_tokens_for_metadata: int = 0
+    max_context_candidates: int = 1000
     enable_abstractive_compression: bool = False
     min_chunk_overlap_tokens: int = 3
 
@@ -117,6 +119,7 @@ class ComponentDConfig:
     conditional_score_threshold: float = 0.45
     coverage_score_weight: float = 0.6
     relevance_score_weight: float = 0.4
+    dimension_weights: Mapping[str, float] | None = None
     require_registered_sources: bool = True
     require_current_sources: bool = False
     require_authority_policy_reference: bool = False
@@ -130,6 +133,10 @@ class ComponentDConfig:
     max_parallel_workers: int = 4
     max_retries: int = 2
     retry_backoff_seconds: float = 0.05
+    provider_slot_timeout_seconds: float = 30.0
+    enable_observability: bool = False
+    observability_log_level: str = "INFO"
+    trace_max_events: int = 256
     max_requests_per_second: float = 0.0
     provider_rate_limits: Mapping[str, float] = field(default_factory=dict)
 
@@ -198,8 +205,12 @@ class ComponentDConfig:
             raise ValueError("reserved_tokens_for_instructions must be >= 0")
         if self.reserved_tokens_for_generation < 0:
             raise ValueError("reserved_tokens_for_generation must be >= 0")
+        if type(self.reserved_tokens_for_metadata) is not int or self.reserved_tokens_for_metadata < 0:
+            raise ValueError("reserved_tokens_for_metadata must be a non-negative integer")
+        if type(self.max_context_candidates) is not int or self.max_context_candidates <= 0:
+            raise ValueError("max_context_candidates must be a positive integer")
         if self.max_context_tokens <= (
-            self.reserved_tokens_for_instructions + self.reserved_tokens_for_generation
+            self.reserved_tokens_for_instructions + self.reserved_tokens_for_generation + self.reserved_tokens_for_metadata
         ):
             raise ValueError(
                 "max_context_tokens must exceed combined instruction and generation reserves"
@@ -235,12 +246,26 @@ class ComponentDConfig:
         if (not 0 <= self.coverage_score_weight <= 1 or not 0 <= self.relevance_score_weight <= 1
                 or self.coverage_score_weight + self.relevance_score_weight <= 0):
             raise ValueError("Decision weights must be in [0, 1] with a positive sum")
+        if self.dimension_weights is not None:
+            names = {"coverage", "relevance", "conflicts", "provenance", "temporal", "integrity",
+                     "analysis", "context", "dependencies"}
+            weights = dict(self.dimension_weights)
+            if (not weights or set(weights) - names or any(type(v) not in (int, float) or not 0 <= v <= 1
+                    for v in weights.values()) or sum(weights.values()) <= 0):
+                raise ValueError("Invalid dimension weights")
+            object.__setattr__(self, "dimension_weights", MappingProxyType(weights))
         if self.cache_ttl_seconds < 0:
             raise ValueError("cache_ttl_seconds must be >= 0")
         if self.cache_max_entries <= 0:
             raise ValueError("cache_max_entries must be > 0")
         if not 0 <= self.retry_backoff_seconds <= 60:
             raise ValueError("retry_backoff_seconds must be between 0 and 60")
+        if type(self.provider_slot_timeout_seconds) not in (int, float) or not 0 < self.provider_slot_timeout_seconds <= 3600:
+            raise ValueError("provider_slot_timeout_seconds must be in (0, 3600]")
+        if type(self.enable_observability) is not bool or self.observability_log_level not in ("DEBUG", "INFO", "WARNING", "ERROR"):
+            raise ValueError("Invalid observability configuration")
+        if type(self.trace_max_events) is not int or not 1 <= self.trace_max_events <= 10000:
+            raise ValueError("trace_max_events must be in [1, 10000]")
         if not 0 <= self.max_requests_per_second <= 100000:
             raise ValueError("max_requests_per_second must be between 0 and 100000")
         if any(not isinstance(k, str) or not k or not 0 < v <= 100000

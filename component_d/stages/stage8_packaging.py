@@ -42,6 +42,8 @@ def package_evidence(
     validation_rejections: dict[str, int] | None = None,
     require_temporal_validity: bool = False,
     temporal_reference_missing: bool = False,
+    original_query: str | None = None,
+    rejected_evidence: Sequence[dict] = (),
 ) -> EvidencePackage:
     """Score evidence while keeping mandatory and conflict gates authoritative."""
     if report is not None and tuple(conflicts) != report.conflicts:
@@ -72,10 +74,6 @@ def package_evidence(
     weight = config.coverage_score_weight + config.relevance_score_weight
     raw_score = ((config.coverage_score_weight * coverage.weighted_ratio
                   + config.relevance_score_weight * relevance) / weight) if context.items else 0.0
-    score = calibrator(raw_score) if calibrator else raw_score
-    if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 1 or not math.isfinite(score):
-        raise ValueError("Calibrator must return a finite score between 0 and 1")
-
     gates = []
     mandatory = {a.id for a in coverage.requirements if a.mandatory}
     missing_mandatory = mandatory - (set(coverage.covered) & delivered_support)
@@ -85,6 +83,17 @@ def package_evidence(
         gates.append("missing_mandatory_requirements")
     if any(c.material for c in conflicts):
         gates.append("material_conflict")
+    invalid_times = {"expired", "not_yet_effective", "stale", "future_published", "superseded"}
+    invalid_time_ids = {(e.ranked.chunk.document_id, e.ranked.chunk.document_version, e.ranked.chunk.chunk_id)
+                        for e in delivered_evidence if e.recency in invalid_times}
+    invalid_time_support = {c.requirement_id for c in coverage.matrix if c.status == "supported"
+                            and (c.document_id, c.document_version, c.chunk_id) in invalid_time_ids
+                            and c.quote and c.quote in delivered.get((c.document_id, c.document_version, c.chunk_id), "")}
+    valid_time_support = {c.requirement_id for c in coverage.matrix if c.status == "supported"
+                          and (c.document_id, c.document_version, c.chunk_id) not in invalid_time_ids
+                          and c.quote and c.quote in delivered.get((c.document_id, c.document_version, c.chunk_id), "")}
+    if mandatory.intersection(invalid_time_support - valid_time_support):
+        gates.append("invalid_temporal_evidence")
     if any(e.provenance_state == "invalid" or e.content_verification == "mismatch" or e.identity_mismatch
            for e in delivered_evidence):
         gates.append("provenance_integrity_failure")
@@ -116,17 +125,49 @@ def package_evidence(
         incomplete_reasons.append("conflict_report_missing")
     if pool_truncated:
         incomplete_reasons.append("ranked_pool_truncated")
-    if coverage.pairs_skipped:
+    mandatory_pairs_skipped = bool(coverage.pairs_skipped and (
+        not coverage.skipped_by_requirement or mandatory.intersection(coverage.skipped_by_requirement)))
+    if mandatory_pairs_skipped:
         incomplete_reasons.append("coverage_pairs_skipped")
+    if mandatory.intersection(coverage.unresolved_dependencies):
+        incomplete_reasons.append("coverage_dependencies_unresolved")
     if report and report.comparisons_skipped:
         incomplete_reasons.append("conflict_comparisons_skipped")
     if report and report.comparisons_unresolved:
         incomplete_reasons.append("conflict_comparisons_unresolved")
     if report and any(g.reason == "claim_limit_reached" for g in report.gaps):
         incomplete_reasons.append("claim_limit_reached")
+    # Known budget/dependency failures are blocking. A missing report or
+    # rejected record remains qualified for compatibility with existing clients.
+    blocking_analysis = {"coverage_pairs_skipped", "coverage_dependencies_unresolved",
+                         "conflict_comparisons_skipped", "conflict_comparisons_unresolved",
+                         "claim_limit_reached", "ranked_pool_truncated"}
+    if blocking_analysis.intersection(incomplete_reasons):
+        gates.append("incomplete_mandatory_analysis")
+    if missing_mandatory and context.exclusions:
+        gates.append("critical_context_excluded")
+    dimensions = {
+        "coverage": coverage.mandatory_ratio if not missing_mandatory else 0.0,
+        "relevance": relevance,
+        "conflicts": float(not any(c.material for c in conflicts)),
+        "provenance": float("source_requirements_unmet" not in gates),
+        "temporal": float(not temporal_reference_missing and all(
+            e.recency == "current" if require_temporal_validity or config.require_current_sources else
+            e.recency not in ("expired", "not_yet_effective", "stale", "future_published", "superseded")
+            for e in delivered_evidence)),
+        "integrity": float("provenance_integrity_failure" not in gates),
+        "analysis": float(not incomplete_reasons),
+        "context": float(bool(context.items) and not missing_mandatory and not any(i.truncated for i in context.items)),
+        "dependencies": float(not mandatory.intersection(coverage.unresolved_dependencies)),
+    }
+    if config.dimension_weights:
+        raw_score = sum(dimensions[k] * w for k, w in config.dimension_weights.items()) / sum(config.dimension_weights.values())
+    score = calibrator(raw_score) if calibrator else raw_score
+    if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 1 or not math.isfinite(score):
+        raise ValueError("Calibrator must return a finite score between 0 and 1")
     eligible_for_sufficient = (not incomplete_reasons and report is not None and coverage.mandatory_ratio >= config.mandatory_coverage_threshold
-          and not any(c.material for c in conflicts) and not coverage.missing and not coverage.pairs_skipped and not pool_truncated
-          and set(coverage.covered) <= delivered_support
+          and not any(c.material for c in conflicts) and not missing_mandatory and not mandatory_pairs_skipped and not pool_truncated
+          and (set(coverage.covered) & mandatory) <= delivered_support
            and not (report and (report.comparisons_skipped or report.comparisons_unresolved or
                                any(g.reason == "claim_limit_reached" for g in report.gaps)))
           and not any(item.truncated for item in context.items))
@@ -150,6 +191,21 @@ def package_evidence(
         for e in (provenance_evidence if provenance_evidence is not None else evidence)
     ]
     details = {"hard_gate_failures": gates, "missing_mandatory": sorted(missing_mandatory),
+               "original_query": original_query,
+               "dimension_scores": dimensions, "score_kind": "heuristic",
+               "dimension_weights": dict(config.dimension_weights) if config.dimension_weights else None,
+               "supported_mandatory": sorted(mandatory - missing_mandatory),
+               "unresolved_dependencies": coverage.unresolved_dependencies,
+               "contradicted_requirements": coverage.contradicted,
+               "rejected_evidence": tuple(rejected_evidence[:1000]),
+               "rejected_evidence_count": sum((validation_rejections or {}).values()),
+               "hard_gate_results": {name: name not in gates for name in (
+                   "no_supported_evidence", "missing_mandatory_requirements", "material_conflict",
+                   "provenance_integrity_failure", "source_requirements_unmet", "invalid_temporal_evidence",
+                   "incomplete_mandatory_analysis", "critical_context_excluded")},
+               "additional_evidence_needed": sorted(missing_mandatory),
+               "decision_limitations": tuple(dict.fromkeys((*gates, *incomplete_reasons,
+                   *(("context_truncated",) if any(i.truncated for i in context.items) else ())))),
                "raw_score": raw_score, "calibrator_applied": calibrator is not None,
                "calibrated": False, "calibration_validation": "not_verified",
                "score_components": {"coverage": coverage.weighted_ratio, "relevance": relevance,
@@ -161,6 +217,10 @@ def package_evidence(
                "calibration_id": getattr(calibrator, "calibration_id", "external_callable_unidentified")
                                  if calibrator else "identity",
                "token_count_mode": context.token_count_mode, "prompt_count_mode": context.prompt_count_mode,
+                 "context_exclusions": context.exclusions,
+                 "context_trace": [{"citation": i.citation.model_dump(), "reason": i.inclusion_reason,
+                                    "compression": i.compression, "source_offsets": i.source_offsets}
+                                   for i in context.items],
                "analysis_incomplete": bool(incomplete_reasons),
                "incomplete_reasons": incomplete_reasons,
                "validation_completeness": validation_completeness.value,

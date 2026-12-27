@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import re
+from collections import deque
 from collections.abc import Callable, Sequence
-from itertools import islice, product
+from graphlib import CycleError, TopologicalSorter
+from itertools import islice
 from numbers import Integral, Real
 from typing import Protocol
 
@@ -12,7 +14,7 @@ from ..contracts import CandidateChunk
 from .evidence_models import (
     AuthorityEvidence, ConflictReport, Coverage, CoverageCell, QueryAspect, SupportJudgment,
 )
-from .stage5_conflicts import NLIProvider
+from .stage5_conflicts import NLIProvider, _validated_scores
 
 SupportVerifier = Callable[[QueryAspect, CandidateChunk], SupportJudgment]
 
@@ -38,15 +40,13 @@ class NLISupportVerifier:
         hypotheses = [self.builder(aspect) for aspect, _ in pairs]
         active = [(i, chunk.text, hypothesis) for i, ((_, chunk), hypothesis)
                   in enumerate(zip(pairs, hypotheses, strict=True)) if hypothesis]
-        scores = list(self.nli.classify([(text, hypothesis) for _, text, hypothesis in active])) if active else []
-        if len(scores) != len(active):
-            raise ValueError("NLI returned an incorrect number of support results")
+        scores = _validated_scores(self.nli, [(text, hypothesis) for _, text, hypothesis in active]) if active else []
         results = [SupportJudgment(status="unknown", confidence=0) for _ in pairs]
         for (i, text, _), score in zip(active, scores, strict=True):
             if score.entailment >= self.threshold:
                 results[i] = SupportJudgment(status="supported", confidence=score.entailment, quote=text)
             elif score.contradiction >= self.threshold:
-                results[i] = SupportJudgment(status="unsupported", confidence=score.contradiction)
+                results[i] = SupportJudgment(status="contradicted", confidence=score.contradiction, quote=text)
             else:
                 results[i] = SupportJudgment(status="unknown", confidence=score.neutral)
         return results
@@ -96,6 +96,8 @@ def plan_coverage(query: str) -> tuple[QueryAspect, ...]:
     parts = [part.strip() for part in re.split(
         r"[?;]+|\s+and\s+(?=(?:how|what|when|where|who|why|which)\b)", query,
         flags=re.IGNORECASE) if part.strip()]
+    if len(parts) > 128:
+        raise ValueError("At most 128 requirements are supported")
     result = []
     for i, part in enumerate(parts, 1):
         optional = bool(re.match(r"^optional\s*:", part, re.IGNORECASE))
@@ -112,9 +114,52 @@ def plan_coverage(query: str) -> tuple[QueryAspect, ...]:
         # individual requirements cannot be separated reliably by these rules.
         unquoted = re.sub(r'"[^"]*"', "", text)
         coordinated = bool(re.search(r"\b(?:and|or)\b", unquoted, re.IGNORECASE))
+        temporal = tuple(re.findall(r"\b(?:in|during|as of|before|after|until|since)\s+\d{4}(?:-\d{2}-\d{2})?\b", text, re.I))
+        numerical = tuple(re.findall(r"\b(?:at least|at most|up to|more than|less than)\s+\d+(?:\.\d+)?\s*\w*", text, re.I))
+        conditions = tuple(re.findall(r"\b(?:if|unless|except|provided that)\b[^?;]+", text, re.I))
         result.append(QueryAspect(id=f"q{i}", text=text, mandatory=not optional,
-                                  intent=intent, entities=names, requires_decomposition=coordinated))
+                                  intent=intent, entities=names, requires_decomposition=coordinated,
+                                  original_query=query, temporal_constraints=temporal,
+                                  numerical_constraints=numerical, conditions=conditions,
+                                  expected_evidence=intent))
     return tuple(result)
+
+
+def _schedule(aspects, chunks, budget):
+    """Round-robin mandatory requirements first, preserving evidence rank."""
+    for mandatory in (True, False):
+        active = deque((a, iter(chunks)) for a in aspects if a.mandatory == mandatory)
+        while active and budget:
+            aspect, stream = active.popleft()
+            chunk = next(stream, None)
+            if chunk is not None:
+                yield aspect, chunk
+                budget -= 1
+                active.append((aspect, stream))
+
+
+def _constraints_observed(aspect: QueryAspect, quote: str) -> bool:
+    """Conservative checks for explicit bounds and years, not general entailment."""
+    for constraint in aspect.temporal_constraints:
+        year = re.search(r"\b\d{4}\b", constraint)
+        if not year or not re.search(rf"\b{year.group()}\b", quote):
+            return False
+    for constraint in aspect.numerical_constraints:
+        bound = re.fullmatch(r"(at least|at most|up to|more than|less than)\s+(\d+(?:\.\d+)?)\s*(\w*)",
+                             constraint.strip(), re.I)
+        if not bound:
+            return False
+        unit = bound[3].casefold().rstrip("s")
+        values = re.finditer(r"\b(\d+(?:\.\d+)?)\s*(\w*)", quote)
+        def meets(match):
+            if unit and match[2].casefold().rstrip("s") != unit:
+                return False
+            value, target = float(match[1]), float(bound[2])
+            return {"at least": value >= target, "at most": value <= target, "up to": value <= target,
+                    "more than": value > target, "less than": value < target}[bound[1].casefold()]
+        if not any(meets(m) for m in values):
+            return False
+    return True
 
 
 def assess_coverage(
@@ -126,9 +171,18 @@ def assess_coverage(
     """Retain a requirement/evidence matrix. Lexical overlap never proves support."""
     if len({a.id for a in aspects}) != len(aspects):
         raise ValueError("Requirement IDs must be unique")
+    if len(aspects) > 128:
+        raise ValueError("At most 128 requirements are supported")
+    ids = {a.id for a in aspects}
+    if any(set(a.dependencies) - ids for a in aspects):
+        raise ValueError("Unknown requirement dependency")
+    try:
+        dependency_order = tuple(TopologicalSorter({a.id: a.dependencies for a in aspects}).static_order())
+    except CycleError as exc:
+        raise ValueError("Cyclic requirement dependencies") from exc
     chunks = [item.ranked.chunk for item in evidence]
     total = len(aspects) * len(chunks)
-    pairs = list(islice(product(aspects, chunks), min(total, config.max_coverage_pairs)))
+    pairs = list(_schedule(aspects, chunks, config.max_coverage_pairs))
     contested = {(doc, version, chunk) for conflict in (report.conflicts if report else ())
                  if conflict.material for doc, version, chunk in (
                      (conflict.left_document_id, conflict.left_version, conflict.left_id),
@@ -139,7 +193,7 @@ def assess_coverage(
         if verifier is None:
             judgments = [SupportJudgment(status="unknown", confidence=0) for _ in batch]
         elif hasattr(verifier, "assess_batch"):
-            judgments = list(verifier.assess_batch(batch))
+            judgments = list(islice(verifier.assess_batch(batch), len(batch) + 1))
         else:
             judgments = [verifier(a, c) for a, c in batch]
         if len(judgments) != len(batch):
@@ -148,11 +202,13 @@ def assess_coverage(
             if not isinstance(judgment, SupportJudgment):
                 raise ValueError("Support verifier must return SupportJudgment")
             status = judgment.status
-            if status in ("supported", "partial") and (not judgment.quote or judgment.quote not in chunk.text):
+            if status in ("supported", "partial", "contradicted") and (not judgment.quote or judgment.quote not in chunk.text):
                 raise ValueError("Supporting quote must be present in the source chunk")
-            if status == "supported" and judgment.confidence < config.support_confidence_threshold:
+            if status in ("supported", "contradicted") and judgment.confidence < config.support_confidence_threshold:
                 status = "partial"
             if status == "supported" and aspect.requires_decomposition:
+                status = "partial"
+            if status == "supported" and not _constraints_observed(aspect, judgment.quote):
                 status = "partial"
             if status == "supported" and (chunk.document_id, chunk.document_version, chunk.chunk_id) in contested:
                 status = "contested"
@@ -162,12 +218,35 @@ def assess_coverage(
     covered, partial, missing = [], [], []
     for aspect in aspects:
         statuses = {cell.status for cell in matrix if cell.requirement_id == aspect.id}
-        if "supported" in statuses:
+        if "supported" in statuses and not statuses & {"contradicted", "contested"}:
             covered.append(aspect.id)
         else:
             missing.append(aspect.id)
-            if statuses & {"partial", "contested"}:
+            if statuses & {"partial", "contested", "contradicted"}:
                 partial.append(aspect.id)
+    contradicted = tuple(a.id for a in aspects if any(c.requirement_id == a.id and
+                         c.status in ("contradicted", "contested") for c in matrix))
+    covered_set = set(covered)
+    by_id = {a.id: a for a in aspects}
+    unresolved = {}
+    for id in dependency_order:
+        missing_deps = tuple(d for d in by_id[id].dependencies if d not in covered_set)
+        if missing_deps:
+            unresolved[id] = missing_deps
+            covered_set.discard(id)
+    for id in tuple(covered):
+        if id not in covered_set:
+            covered.remove(id)
+            if id not in missing:
+                missing.append(id)
+            if id not in partial:
+                partial.append(id)
+    matrix = [cell.model_copy(update={"status": "dependency_unresolved"})
+              if cell.requirement_id in unresolved and cell.status == "supported" else cell for cell in matrix]
+    evaluated = {a.id: 0 for a in aspects}
+    for cell in matrix:
+        evaluated[cell.requirement_id] += 1
+    skipped = {a.id: len(chunks) - evaluated[a.id] for a in aspects if evaluated[a.id] < len(chunks)}
     mandatory = [a for a in aspects if a.mandatory]
     mandatory_weight = sum(a.weight for a in mandatory)
     ratio = sum(a.weight for a in mandatory if a.id in covered) / mandatory_weight if mandatory_weight else 1.0
@@ -176,4 +255,7 @@ def assess_coverage(
                     for a in aspects) / total_weight) if total_weight else 0.0
     return Coverage(covered=tuple(covered), missing=tuple(missing), partial=tuple(partial),
                     mandatory_ratio=ratio, weighted_ratio=weighted, requirements=tuple(aspects),
-                    matrix=tuple(matrix), pairs_skipped=total - len(pairs))
+                    matrix=tuple(matrix), pairs_skipped=total - len(pairs),
+                    skipped_by_requirement=skipped, unresolved_dependencies=unresolved,
+                    contradicted=contradicted, analysis_qualified=bool(
+                        skipped or unresolved or (report and (report.comparisons_skipped or report.comparisons_unresolved))))

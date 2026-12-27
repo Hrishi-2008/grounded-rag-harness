@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from collections.abc import Callable
 from collections import Counter
 from datetime import date
 from itertools import islice
@@ -9,7 +10,10 @@ from typing import Any
 
 from .config import ComponentDConfig
 from .contracts import EvidenceInput, EvidencePackage, ProcessingError, ProcessingStatus
-from .optimization import ExecutionLimits, OptimizationRuntime
+from .optimization import (ExecutionCancelled, ExecutionControl, ExecutionDeadlineExceeded,
+                           ExecutionLimits, OptimizationRuntime)
+from .optimization.runtime import ProviderLimitError, TransientProviderError
+from .observability import PipelineObserver
 from .stages.evidence_models import QueryAspect, RankedEvidence
 from .stages.stage1_validation import ValidationCompleteness, validate_candidates
 from .stages.stage2_reranking import BatchRelevanceScorer, RelevanceScorer, adaptive_pool, rerank
@@ -43,7 +47,7 @@ class _ObservedSupport:
     def assess_batch(self, pairs):
         def evaluate():
             if hasattr(self.provider, "assess_batch"):
-                return tuple(self.provider.assess_batch(pairs))
+                return tuple(islice(self.provider.assess_batch(pairs), len(pairs) + 1))
             return tuple(self.provider(a, c) for a, c in pairs)
 
         key = (id(self.provider), tuple((a.model_dump_json(), c.model_dump_json()) for a, c in pairs))
@@ -84,6 +88,7 @@ def assess(
     entity_resolver: EntityResolver | None = None,
     support_verifier: SupportVerifier | BatchSupportVerifier | None = None,
     token_counter: TokenCounter = count_tokens,
+    verification_token_counter: TokenCounter | None = None,
     prompt_renderer: PromptRenderer | None = None,
     compression_validator: CompressionValidator | None = None,
     calibrator: ScoreCalibrator | None = None,
@@ -91,19 +96,34 @@ def assess(
     retrieval_strategy: str | None = None,
     query_requirements: Sequence[QueryAspect] | None = None,
     execution_limits: ExecutionLimits | None = None,
+    execution_control: ExecutionControl | None = None,
+    trace_sink: Callable[[dict], None] | None = None,
 ) -> EvidencePackage:
     """Assess one retrieval result. Provider operations must be idempotent."""
-    runtime = OptimizationRuntime(config, limits=execution_limits)
+    observer = PipelineObserver(request.request_id, config, trace_sink) if config.enable_observability else None
+    runtime = OptimizationRuntime(config, limits=execution_limits, observer=observer, control=execution_control)
+    if observer:
+        observer.emit("pipeline_start", "pipeline")
+
+    def finish(package):
+        if not observer:
+            return package
+        status = package.evidence_status.value if package.evidence_status else "processing_error"
+        trace = observer.finish(status)
+        return package.model_copy(update={"decision_details": {**package.decision_details, "observability": trace}})
+
     stage = "input"
     try:
+        if execution_control:
+            execution_control.checkpoint()
         if request.upstream_error:
-            return EvidencePackage(request_id=request.request_id,
+            return finish(EvidencePackage(request_id=request.request_id,
                                    processing_status=ProcessingStatus.ERROR,
-                                   error=request.upstream_error, warnings=request.upstream_warnings)
+                                   error=request.upstream_error, warnings=request.upstream_warnings))
         if request.upstream_status == "error":
-            return EvidencePackage(request_id=request.request_id, processing_status=ProcessingStatus.ERROR,
+            return finish(EvidencePackage(request_id=request.request_id, processing_status=ProcessingStatus.ERROR,
                 error=ProcessingError(code="upstream_error", message="Component C reported an error",
-                                      stage="component_c"), warnings=request.upstream_warnings)
+                                      stage="component_c"), warnings=request.upstream_warnings))
         if request.upstream_status not in ("completed", "empty", "exhausted"):
             raise ValueError("Unrecognized upstream status")
         if raw_candidates is not None and request.candidates:
@@ -119,6 +139,9 @@ def assess(
         stage = "validation"
         validated = runtime.measure(stage, lambda: validate_candidates(
             incoming, config, retrieval_strategy=retrieval_strategy, retrieval_attempt=request.attempt))
+        if observer:
+            observer.summary("validation", input_count=len(incoming), valid=len(validated.accepted),
+                             invalid=len(validated.rejected), duplicates=len(validated.exact_duplicates))
         aspects = (tuple(query_requirements) if query_requirements is not None else
                    runtime.measure("query_planning", lambda: plan_coverage(request.original_query)))
         stage = "reranking"
@@ -128,6 +151,10 @@ def assess(
 
         ranked = runtime.measure(stage, lambda: rerank(request.original_query, validated.accepted,
             config, scorer=relevance_scorer, runtime=runtime, apply_adaptive=False))
+        if observer:
+            observer.summary("reranking", candidates=len(validated.accepted), ranked=len(ranked),
+                             reduced=len(validated.accepted) - len(ranked),
+                             fallback_count=sum(e.fallback_used for e in ranked))
         stage = "selection"
 
         def rank_parent(parent):
@@ -152,6 +179,10 @@ def assess(
                 - config.reserved_tokens_for_instructions - config.reserved_tokens_for_generation
                 - count_tokens(request.original_query))))
         selected = selection.selected
+        if observer:
+            observer.summary("selection", selected=len(selected), expanded=len(selection.expanded),
+                             documents=len({(e.chunk.document_id, e.chunk.document_version) for e in selected}),
+                             warnings=len(selection.warnings))
         stage = "authority_conflicts"
         observed_nli = _ObservedNLI(nli, runtime) if nli else None
         authoritative, report = runtime.parallel((
@@ -163,6 +194,14 @@ def assess(
                 entity_resolver=entity_resolver, registry=source_registry,
                 nli_compare_unmatched_subjects=nli_compare_unmatched_subjects)),
         ))
+        if observer:
+            observer.summary("authority", assessed=len(authoritative),
+                             invalid=sum(e.provenance_state == "invalid" for e in authoritative),
+                             registered=sum(e.registry_status == "registered" for e in authoritative),
+                             temporal_failures=sum(e.recency in ("expired", "superseded", "not_yet_effective", "stale")
+                                                   for e in authoritative))
+            observer.summary("conflicts", comparisons=len(report.comparisons), skipped=report.comparisons_skipped,
+                             unresolved=report.comparisons_unresolved, conflicts=len(report.conflicts))
         stage = "coverage"
         verifier = _ObservedSupport(support_verifier, runtime) if support_verifier else None
 
@@ -170,6 +209,10 @@ def assess(
             return assess_coverage(aspects, items, report=report, verifier=verifier, config=config)
 
         coverage = runtime.measure(stage, lambda: coverage_for(authoritative))
+        if observer:
+            observer.summary("coverage", mandatory=sum(a.mandatory for a in aspects),
+                             supported=len(coverage.covered), partial=len(coverage.partial),
+                             unresolved=len(coverage.missing), skipped=coverage.pairs_skipped)
         stage = "context"
 
         def counted(text):
@@ -186,10 +229,15 @@ def assess(
         context = runtime.measure(stage, lambda: pack_context(
             authoritative, config, compressor=compressed if compressor else None,
             compression_validator=validated_compression if compression_validator else None,
-            token_counter=counted, query=request.original_query, coverage=coverage, report=report,
+            token_counter=counted, verification_token_counter=verification_token_counter,
+            query=request.original_query, coverage=coverage, report=report,
             prompt_renderer=prompt_renderer, token_count_mode=(
                 "approximate" if token_counter is count_tokens else
                 "provided_tokenizer" if isinstance(token_counter, TokenizerCounter) else "provided")))
+        if observer:
+            observer.summary("context", budget=context.token_usage.get("budget", 0),
+                             consumed=context.token_usage.get("context", 0), items=len(context.items),
+                             compressed=sum(i.truncated for i in context.items), excluded=len(context.exclusions))
         delivered = {(item.citation.document_id, item.citation.document_version, item.citation.chunk_id): item.text
                      for item in context.items}
         packed_evidence = []
@@ -226,21 +274,36 @@ def assess(
             warnings=warnings, report=report, calibrator=calibrator, pool_truncated=pool_truncated,
             validation_completeness=validated.completeness,
             validation_rejections=dict(Counter(item.reason for item in validated.rejected)),
+            original_query=request.original_query,
+            rejected_evidence=tuple({"index": item.index, "chunk_id": item.chunk_id, "reason": item.reason}
+                                    for item in validated.rejected[:1000]),
             require_temporal_validity=temporal_mode in ("current", "historical"),
             temporal_reference_missing=temporal_mode in ("current", "historical") and as_of is None,
             provenance_evidence=authoritative))
-        return package.model_copy(update={"decision_details": {
+        if observer:
+            observer.summary("packaging", status=package.evidence_status.value,
+                             failed_gates=len(package.decision_details.get("hard_gate_failures", ())))
+        return finish(package.model_copy(update={"decision_details": {
             **package.decision_details, "execution_metrics": runtime.metrics(),
             "selection_metrics": {"similarity_comparisons": selection.similarity_comparisons,
                                   "estimated_tokens": selection.estimated_tokens,
-                                  "expanded_parents": len(selection.expanded)}}})
+                                  "expanded_parents": len(selection.expanded)}}}))
     except Exception as exc:
-        return EvidencePackage(
+        category = ("cancelled" if isinstance(exc, ExecutionCancelled) else
+                    "deadline" if isinstance(exc, ExecutionDeadlineExceeded) else
+                    "rate_limit" if isinstance(exc, ProviderLimitError) else
+                    "timeout" if isinstance(exc, TimeoutError) else
+                    "provider" if isinstance(exc, (TransientProviderError, ConnectionError)) else
+                    "validation" if isinstance(exc, ValueError) and stage in ("input", "validation") else "internal")
+        if observer:
+            observer.emit("pipeline_error", stage, error_category=category)
+        return finish(EvidencePackage(
             request_id=request.request_id, processing_status=ProcessingStatus.ERROR,
-            error=ProcessingError(code="assessment_failed", message=str(exc) or type(exc).__name__,
+            error=ProcessingError(code={"cancelled": "execution_cancelled", "deadline": "deadline_exceeded"}.get(
+                                      category, "assessment_failed"), message=str(exc) or type(exc).__name__,
                                   stage=stage),
-            decision_details={"execution_metrics": runtime.metrics()},
-        )
+            decision_details={"execution_metrics": runtime.metrics(), "error_category": category},
+        ))
 
 
 def assess_component_c(payload: Any, config: ComponentDConfig = ComponentDConfig(), *,
