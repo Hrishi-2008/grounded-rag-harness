@@ -1,8 +1,11 @@
 """Stage 06 Protect: normalize, mask personal data and secrets everywhere, then re-scan.
 
 Everything B could read is covered: block text, heading paths, table headers and cells, and the title.
-Table headers are column labels: they are checked for emails, phones, IDs and secrets but not for names,
-because the name model mistakes single words such as "Token" for a person.
+Table headers are column labels: they are checked for emails, phones, IDs and secrets, and for names
+only when the finding is a full name of two or more capitalised words ("Priya Raman"), because the
+name model mistakes single labels such as "Token" for a person. In a column whose header says it
+holds names ("Name", "Employee name", "Approved by" ...), every non-empty cell is masked as [PERSON],
+so a name the model misses there is still hidden.
 Text is normalized first, so the detector sees clean text. Table cells are masked in the context of
 their row ("Name: Priya Raman | Leave: 20 days"), and table blocks are rebuilt from the masked cells,
 so tables[] and the table blocks always agree. Heading paths reuse the masked heading text, so they
@@ -11,6 +14,7 @@ match the heading blocks exactly. Block IDs, types and locations never change.
 After masking, a re-scan looks for anything left (every category except PERSON, plus secrets). If
 anything is found, the job stops with REDACTION_FAILED and nothing is delivered.
 """
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -42,6 +46,18 @@ class Protected:
 # found by exact patterns, then names found by the language model.
 LABEL_PRIORITY = {"SECRET": 3, "GOV_ID": 2, "EMAIL": 2, "PHONE": 2, "PERSON": 1}
 
+FULL_NAME = re.compile(r"^[A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*)+$")   # two or more capitalised words
+NAME_HEADERS = {
+    "name", "full name", "employee name", "person", "person name", "contact name", "contact person",
+    "manager name", "reporting manager", "staff name", "candidate name", "approved by", "requested by",
+    "submitted by",
+}
+PLACEHOLDER = re.compile(r"^(?:\[[A-Z_]+\]\s*)+$")
+
+
+def holds_names(label: str) -> bool:
+    return " ".join(normalize(label).lower().strip(" :").split()) in NAME_HEADERS
+
 
 def merge(spans: list[Span]) -> list[Span]:
     """Overlapping findings become one span, labelled by LABEL_PRIORITY."""
@@ -67,6 +83,7 @@ class Masker:
         self.analyzer = load_analyzer(settings.spacy_model)
         self.entities = entities_for(settings.pii_categories)
         self.rescan_entities = entities_for([c for c in settings.pii_categories if c != "PERSON"])
+        self.person_entities = entities_for(["PERSON"]) if "PERSON" in settings.pii_categories else []
         self.min_score = settings.pii_min_score
         self.counts: Counter = Counter()
         self.memo: dict[str, tuple[str, list[str]]] = {}      # clean text -> (masked text, labels found)
@@ -106,10 +123,30 @@ class Masker:
                  if any(sp[0] < hi and sp[1] > lo for lo, hi in bounds)]
         self.counts.update(label for _, _, label in spans)
         masked = []
-        for value, (lo, hi) in zip(values, bounds):
+        for i, (value, (lo, hi)) in enumerate(zip(values, bounds)):
             local = [(max(s, lo) - lo, min(e, hi) - lo, label) for s, e, label in spans if s < hi and e > lo]
-            masked.append(apply(value, merge(local)))
+            cell = apply(value, merge(local))
+            if (self.person_entities and names and labels and holds_names(labels[i])
+                    and cell.strip() and not PLACEHOLDER.match(cell)):
+                cell = "[PERSON]"                               # a names column: hide the whole cell
+                if not local:                                   # findings in it were counted already
+                    self.counts.update(["PERSON"])
+            masked.append(cell)
         return masked
+
+    def header_cells(self, values: list[str]) -> list[str]:
+        """Column labels: the usual checks, plus names only when they are a full name."""
+        out = []
+        for value in values:
+            clean = normalize(value)
+            spans = self.find(clean, names=False)
+            if self.person_entities:
+                spans += [sp for sp in pii_spans(self.analyzer, clean, self.person_entities, self.min_score)
+                          if FULL_NAME.match(clean[sp[0]:sp[1]])]
+            spans = merge(spans)
+            self.counts.update(label for _, _, label in spans)
+            out.append(apply(clean, spans))
+        return out
 
     def leftovers(self, text: str) -> bool:
         return bool(pii_spans(self.analyzer, text, self.rescan_entities, self.min_score) or secret_spans(text))
@@ -127,7 +164,7 @@ def protect(parsed: ParseResult, title: str | None, settings: Settings) -> Prote
 
     tables, table_texts = [], {}
     for table in parsed.tables:
-        headers = masker.cells(table.headers, None, names=False)   # labels, not people: see module notes
+        headers = masker.header_cells(table.headers)                # labels; full names only: see notes
         rows = [masker.cells(row, table.headers) for row in table.rows]
         safe = Table.model_validate({**table.model_dump(), "headers": headers, "rows": rows,
                                      "heading_path": masker.path(table.heading_path),

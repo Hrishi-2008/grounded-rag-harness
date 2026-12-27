@@ -1,10 +1,13 @@
 """Stage 01, first half: check who is asking, then read the bytes within the size limit.
 
-The access context is verified before a single byte of the file is read.
+The access context is verified before a single byte of the file is read: first the signature, then its
+shape. Fail closed: a missing or empty group list, a blank or padded group name, or a name in the wrong
+format stops the job, so B never receives a document nobody (or the wrong principal) can read.
 """
 import hashlib
 import hmac
 import json
+import re
 from typing import BinaryIO
 
 from app.schemas.errors import ErrorCode, IngestionError
@@ -38,6 +41,30 @@ def verify_context(key: bytes, tenant_id: str | None, source_id: str, source_ref
     expected = sign_context(key, tenant_id, source_id, source_ref, access_context)
     if not signature or not hmac.compare_digest(signature, expected):   # constant-time comparison
         raise IngestionError(ErrorCode.UNVERIFIED_ACCESS_CONTEXT)
+
+
+TENANT_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")              # after lowercasing
+BARE_GROUP = re.compile(r"^(?!(?:group|user|role):)[^\s:][^\s]*$")        # "all-employees"
+CANONICAL_GROUP = re.compile(r"^group:\S(.*\S)?$")                       # "group:all-employees"
+
+
+def check_access(tenant_id: str, access_context: dict, principal_format: str, tenant_id_case: str) -> str:
+    """Checks a signed context's shape and returns the tenant ID to use from here on.
+
+    principal_format "bare": every allowed group is a plain name and B adds "group:" once.
+    principal_format "canonical": every allowed group is already "group:<name>".
+    user: and role: principals never belong in allowed_groups. Raises IngestionError, never with values.
+    """
+    tenant = tenant_id.strip().lower() if tenant_id_case == "lower" else tenant_id
+    if tenant_id_case == "lower" and not TENANT_PATTERN.match(tenant):
+        raise IngestionError(ErrorCode.UNVERIFIED_ACCESS_CONTEXT)
+    groups = access_context.get("allowed_groups")
+    if not isinstance(groups, list) or not groups:
+        raise IngestionError(ErrorCode.MISSING_ACCESS_CONTEXT)
+    pattern = CANONICAL_GROUP if principal_format == "canonical" else BARE_GROUP
+    if not all(isinstance(g, str) and pattern.match(g) for g in groups):
+        raise IngestionError(ErrorCode.UNVERIFIED_ACCESS_CONTEXT)
+    return tenant
 
 
 def read_limited(file: bytes | BinaryIO, max_bytes: int) -> bytes:

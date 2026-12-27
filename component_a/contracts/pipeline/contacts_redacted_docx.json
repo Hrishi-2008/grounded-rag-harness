@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261226-d37493b5",
-  "trace_id": "TRACE-f02c0d226696",
+  "ingestion_id": "ING-20261227-61b0213a",
+  "trace_id": "TRACE-96d16c933e1d",
   "document_id": "DOC006",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
-  "content_hash": "sha256:d0a272267487d7e2b9bc46cf782c097620fd24390d3e8acaff56dba6e98bcfc7",
-  "tenant_id": "TENANT_ACME",
+  "content_hash": "sha256:76b030136904c85f6ef2d88af4c6b0fa2567c03be0c26b483e4bcfc9c2d574ec",
+  "tenant_id": "acme",
   "source_type": "docx",
   "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "title": "Notes by [PERSON]",
@@ -16,13 +16,13 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/contacts_redacted_docx",
-    "ingested_at": "2026-12-26T15:43:12.447242Z",
-    "pipeline_version": "component-a/1.1.0",
+    "ingested_at": "2026-12-27T13:48:47.968584Z",
+    "pipeline_version": "component-a/1.2.0",
     "extractors": {
       "docx": "python-docx-1.2.0"
     },
     "security_policy_version": "sec-v1",
-    "redaction_policy_version": "redact-v1"
+    "redaction_policy_version": "redact-v2"
   },
   "access_context": {
     "supplied_by": "hr-portal",

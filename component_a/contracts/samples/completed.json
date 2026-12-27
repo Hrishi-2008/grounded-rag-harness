@@ -7,7 +7,7 @@
   "version_action": "new",
   "previous_version": null,
   "content_hash": "sha256:fe4ff2e09d34e06acb09a709c21a4510e6268e198f134fa7fd18de5c2ae7407b",
-  "tenant_id": "TENANT_ACME",
+  "tenant_id": "acme",
   "source_type": "txt",
   "mime_type": "text/plain",
   "title": "Holiday calendar 2027",
@@ -17,12 +17,12 @@
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/5102",
     "ingested_at": "2026-12-20T06:15:00Z",
-    "pipeline_version": "component-a/1.0.0",
+    "pipeline_version": "component-a/1.2.0",
     "extractors": {
       "txt": "python-3.11"
     },
     "security_policy_version": "sec-v1",
-    "redaction_policy_version": "redact-v1"
+    "redaction_policy_version": "redact-v2"
   },
   "access_context": {
     "supplied_by": "hr-portal",

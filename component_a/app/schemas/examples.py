@@ -16,8 +16,8 @@ def _hash(label: str) -> str:
 def _provenance(source_ref: str, extractors: dict) -> dict:
     return {
         "source_id": "hr-portal", "source_ref": source_ref, "ingested_at": WHEN,
-        "pipeline_version": "component-a/1.0.0", "extractors": extractors,
-        "security_policy_version": "sec-v1", "redaction_policy_version": "redact-v1",
+        "pipeline_version": "component-a/1.2.0", "extractors": extractors,
+        "security_policy_version": "sec-v1", "redaction_policy_version": "redact-v2",
     }
 
 
@@ -48,7 +48,7 @@ def completed() -> NormalizedDocument:
         "ingestion_id": "ING-20261220-0101", "trace_id": "TRACE-0101",
         "document_id": "DOC002", "document_version": "v1", "version_action": "new",
         "content_hash": _hash("synthetic holiday calendar v1"),
-        "tenant_id": "TENANT_ACME", "source_type": "txt", "mime_type": "text/plain",
+        "tenant_id": "acme", "source_type": "txt", "mime_type": "text/plain",
         "title": "Holiday calendar 2027", "language": "en", "page_count": 1,
         "provenance": _provenance("hr-portal://documents/5102", {"txt": "python-3.11"}),
         "access_context": ACCESS,
@@ -81,7 +81,7 @@ def redacted() -> NormalizedDocument:
         "ingestion_id": "ING-20261220-0102", "trace_id": "TRACE-0102",
         "document_id": "DOC001", "document_version": "v2", "version_action": "revision",
         "previous_version": "v1", "content_hash": _hash("synthetic employee handbook v2"),
-        "tenant_id": "TENANT_ACME", "source_type": "pdf", "mime_type": "application/pdf",
+        "tenant_id": "acme", "source_type": "pdf", "mime_type": "application/pdf",
         "title": "Employee Handbook 2026", "language": "en", "page_count": 2,
         "provenance": _provenance("hr-portal://documents/4821",
                                   {"pdf": "pdfplumber-0.11", "render": "pypdfium2-5", "ocr": "tesseract-5"}),
@@ -112,7 +112,7 @@ def partial() -> NormalizedDocument:
         "ingestion_id": "ING-20261220-0103", "trace_id": "TRACE-0103",
         "document_id": "DOC003", "document_version": "v1", "version_action": "new",
         "content_hash": _hash("synthetic travel policy v1"),
-        "tenant_id": "TENANT_ACME", "source_type": "pdf", "mime_type": "application/pdf",
+        "tenant_id": "acme", "source_type": "pdf", "mime_type": "application/pdf",
         "title": "Travel policy", "language": "en", "page_count": 3,
         "provenance": _provenance("hr-portal://documents/6230",
                                   {"pdf": "pdfplumber-0.11", "render": "pypdfium2-5", "ocr": "tesseract-5"}),
@@ -129,7 +129,7 @@ def failed() -> OutcomeRecord:
     """A job held because a checker timed out. This never reaches B."""
     return OutcomeRecord.model_validate({
         "ingestion_id": "ING-20261220-0104", "trace_id": "TRACE-0104",
-        "tenant_id": "TENANT_ACME", "document_id": "DOC004", "document_version": None,
+        "tenant_id": "acme", "document_id": "DOC004", "document_version": None,
         "content_hash": _hash("synthetic expense form v1"),
         "processing_status": "failed", "error_code": "SCAN_FAILED",
         "message": "Risk checker timed out", "failed_pages": [], "retryable": True,

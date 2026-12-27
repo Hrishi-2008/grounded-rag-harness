@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261226-96e27c00",
-  "trace_id": "TRACE-3f9d82b3120a",
+  "ingestion_id": "ING-20261227-ec862a32",
+  "trace_id": "TRACE-56bef11d995f",
   "document_id": "DOC005",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
   "content_hash": "sha256:6b80a7a248a97820db23114d194f3a66d6b280313f6f91415e1a3cb4aa9d3842",
-  "tenant_id": "TENANT_ACME",
+  "tenant_id": "acme",
   "source_type": "html",
   "mime_type": "text/html",
   "title": "Employee Handbook",
@@ -16,13 +16,13 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/handbook_html",
-    "ingested_at": "2026-12-26T15:43:12.290630Z",
-    "pipeline_version": "component-a/1.1.0",
+    "ingested_at": "2026-12-27T13:48:47.736197Z",
+    "pipeline_version": "component-a/1.2.0",
     "extractors": {
       "html": "beautifulsoup4-4.15.0"
     },
     "security_policy_version": "sec-v1",
-    "redaction_policy_version": "redact-v1"
+    "redaction_policy_version": "redact-v2"
   },
   "access_context": {
     "supplied_by": "hr-portal",

@@ -29,7 +29,7 @@ from typing import BinaryIO, Callable
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.ingestion.receiver import read_limited, verify_context
+from app.ingestion.receiver import check_access, read_limited, verify_context
 from app.ingestion.validator import Validated, validate
 from app.ingestion.version_tracker import VersionTracker, decide_version, policy_key
 from app.parsers import PARSERS, ParseResult
@@ -114,6 +114,9 @@ def receive(job: Job, tracker: VersionTracker) -> None:
     r, s = job.request, job.settings
     verify_context(s.context_signing_key.get_secret_value().encode(), r.tenant_id, r.source_id,
                    r.source_ref, r.access_context, r.context_signature)
+    tenant = check_access(r.tenant_id, r.access_context, s.principal_format, s.tenant_id_case)
+    if tenant != r.tenant_id:                             # one spelling of the tenant from here on
+        job.request = r = r.model_copy(update={"tenant_id": tenant})
     job.data = read_limited(job.file, s.max_file_size_mb * 1024 * 1024)
     job.validated = validate(job.data, r.filename, r.declared_mime_type, s.allowed_types, s.max_pages,
                              s.max_render_pixels, s.ocr_dpi)

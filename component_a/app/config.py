@@ -2,6 +2,8 @@
 
 Values load from environment variables prefixed COMPONENT_A_ (or a local .env file).
 """
+from typing import Literal
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -32,6 +34,13 @@ class Settings(BaseSettings):
     pii_categories: list[str] = ["PERSON", "EMAIL", "PHONE", "GOV_ID"]   # ADDRESS once a tested recognizer passes
     pii_min_score: float = 0.3           # Presidio findings scored lower are ignored (phones score 0.4)
     security_policy_version: str = "sec-v1"
-    redaction_policy_version: str = "redact-v1"
-    pipeline_version: str = "component-a/1.1.0"
+    redaction_policy_version: str = "redact-v2"     # v2: "password is ..." secrets, names in tables
+    pipeline_version: str = "component-a/1.2.0"
+    # How allowed_groups are written in the signed access context (decision OD-01):
+    #   bare       "all-employees": B adds the "group:" prefix once (B's current adapter)
+    #   canonical  "group:all-employees": already prefixed, as B's search side expects
+    principal_format: Literal["bare", "canonical"] = "bare"
+    # Tenant IDs (decision OD-02): "lower" trims and lowercases them after the signature check,
+    # so "ACME" and "acme" are one tenant everywhere; "exact" keeps them as signed.
+    tenant_id_case: Literal["lower", "exact"] = "lower"
     dev_mode: bool = True                          # synthetic files only; real uploads stay off

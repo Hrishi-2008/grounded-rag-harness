@@ -1,8 +1,8 @@
 {
   "schema_version": "component-a.notice/1",
-  "ingestion_id": "ING-20261226-ccf07efc",
-  "trace_id": "TRACE-25593e660ea7",
-  "tenant_id": "TENANT_ACME",
+  "ingestion_id": "ING-20261227-0a690168",
+  "trace_id": "TRACE-62896e261827",
+  "tenant_id": "acme",
   "document_id": "DOC001",
   "document_version": "v1",
   "status": "duplicate",
@@ -10,6 +10,6 @@
   "retryable": false,
   "failed_pages": [],
   "warning_codes": [],
-  "existing_representation_id": "rep-aa9064a322566fb533de5f6140bcf162",
+  "existing_representation_id": "rep-cfb0924514137934cef1e0f017afdbcb",
   "indexable": false
 }

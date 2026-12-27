@@ -2,35 +2,35 @@
   "schema_version": "component-a.delivery/1",
   "representation": {
     "schema_version": "component-a.representation/1",
-    "representation_id": "rep-e91db4198359a69debffdd96c1461b18",
+    "representation_id": "rep-f8cfc25c191c1f99cbe4d2daecc34924",
     "generation": 1,
     "representation_action": "new",
     "supersedes": null,
-    "tenant_id": "TENANT_ACME",
+    "tenant_id": "acme",
     "document_id": "DOC002",
     "document_version": "v1",
-    "ingestion_id": "ING-20261226-568ef797",
+    "ingestion_id": "ING-20261227-6030e808",
     "content_hash": "sha256:1647eecbc014b272ada8e2bd244896a5803ecbc1bd3f7953589e61379462fe04",
-    "protected_digest": "sha256:944ff39ea5fc61528e3fd4bcbd96f5a730b717c1b2e61e0ac2e4dd35ed9b9d33",
+    "protected_digest": "sha256:c95f337ee76a78f7fad3f2e49fd48cb0834f4e91eebf842cbaaa539b9b45def2",
     "access_digest": "sha256:f5328554130c38937d58dc21a761b2c6125bcafcc66d9884fae01fbffdd64990",
-    "policy_version": "sec-v1|redact-v1",
-    "extractor_version": "component-a/1.1.0",
+    "policy_version": "sec-v1|redact-v2",
+    "extractor_version": "component-a/1.2.0",
     "lineage_ref": "hr-portal:hr-portal://documents/leave",
     "processing_status": "completed",
     "warning_codes": [],
     "merged_cell_tables": [],
-    "released_at": "2026-12-26T15:43:15Z"
+    "released_at": "2026-12-27T13:48:52Z"
   },
   "document": {
     "schema_version": "1.0",
-    "ingestion_id": "ING-20261226-568ef797",
-    "trace_id": "TRACE-0fb8bd35d7b6",
+    "ingestion_id": "ING-20261227-6030e808",
+    "trace_id": "TRACE-06e235b492e1",
     "document_id": "DOC002",
     "document_version": "v1",
     "version_action": "new",
     "previous_version": null,
     "content_hash": "sha256:1647eecbc014b272ada8e2bd244896a5803ecbc1bd3f7953589e61379462fe04",
-    "tenant_id": "TENANT_ACME",
+    "tenant_id": "acme",
     "source_type": "csv",
     "mime_type": "text/csv",
     "title": null,
@@ -39,13 +39,13 @@
     "provenance": {
       "source_id": "hr-portal",
       "source_ref": "hr-portal://documents/leave",
-      "ingested_at": "2026-12-26T15:43:15.774583Z",
-      "pipeline_version": "component-a/1.1.0",
+      "ingested_at": "2026-12-27T13:48:52.509996Z",
+      "pipeline_version": "component-a/1.2.0",
       "extractors": {
         "csv": "python-3.11"
       },
       "security_policy_version": "sec-v1",
-      "redaction_policy_version": "redact-v1"
+      "redaction_policy_version": "redact-v2"
     },
     "access_context": {
       "supplied_by": "hr-portal",

@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261226-4e204bbf",
-  "trace_id": "TRACE-8aa386d0c9ea",
+  "ingestion_id": "ING-20261227-de789960",
+  "trace_id": "TRACE-a206f2c1c0b2",
   "document_id": "DOC001",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
   "content_hash": "sha256:3b65822c748fbf8552a8f3f5d2711fc5144faeade93f3b696c9018581bdce1bc",
-  "tenant_id": "TENANT_ACME",
+  "tenant_id": "acme",
   "source_type": "pdf",
   "mime_type": "application/pdf",
   "title": "Employee Handbook 2026",
@@ -16,13 +16,13 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/handbook_pdf",
-    "ingested_at": "2026-12-26T15:43:11.889367Z",
-    "pipeline_version": "component-a/1.1.0",
+    "ingested_at": "2026-12-27T13:48:47.134887Z",
+    "pipeline_version": "component-a/1.2.0",
     "extractors": {
       "pdf": "pdfplumber-0.11.11"
     },
     "security_policy_version": "sec-v1",
-    "redaction_policy_version": "redact-v1"
+    "redaction_policy_version": "redact-v2"
   },
   "access_context": {
     "supplied_by": "hr-portal",

@@ -2,35 +2,35 @@
   "schema_version": "component-a.delivery/1",
   "representation": {
     "schema_version": "component-a.representation/1",
-    "representation_id": "rep-aa9064a322566fb533de5f6140bcf162",
+    "representation_id": "rep-cfb0924514137934cef1e0f017afdbcb",
     "generation": 1,
     "representation_action": "new",
     "supersedes": null,
-    "tenant_id": "TENANT_ACME",
+    "tenant_id": "acme",
     "document_id": "DOC001",
     "document_version": "v1",
-    "ingestion_id": "ING-20261226-37f16021",
+    "ingestion_id": "ING-20261227-749b185d",
     "content_hash": "sha256:3b65822c748fbf8552a8f3f5d2711fc5144faeade93f3b696c9018581bdce1bc",
-    "protected_digest": "sha256:dc693a6da3f5cc5c4de7f27feaa7bc38af69bbc158e8d790638ca9ee8b359787",
+    "protected_digest": "sha256:ea216b940b2691bcf9f764ac7142d96dec79a09c0eceb25c0c60f84d5a63e8dc",
     "access_digest": "sha256:f5328554130c38937d58dc21a761b2c6125bcafcc66d9884fae01fbffdd64990",
-    "policy_version": "sec-v1|redact-v1",
-    "extractor_version": "component-a/1.1.0",
+    "policy_version": "sec-v1|redact-v2",
+    "extractor_version": "component-a/1.2.0",
     "lineage_ref": "hr-portal:hr-portal://documents/handbook",
     "processing_status": "completed",
     "warning_codes": [],
     "merged_cell_tables": [],
-    "released_at": "2026-12-26T15:43:15Z"
+    "released_at": "2026-12-27T13:48:52Z"
   },
   "document": {
     "schema_version": "1.0",
-    "ingestion_id": "ING-20261226-37f16021",
-    "trace_id": "TRACE-f1acd2b5d5d4",
+    "ingestion_id": "ING-20261227-749b185d",
+    "trace_id": "TRACE-def46c4a6666",
     "document_id": "DOC001",
     "document_version": "v1",
     "version_action": "new",
     "previous_version": null,
     "content_hash": "sha256:3b65822c748fbf8552a8f3f5d2711fc5144faeade93f3b696c9018581bdce1bc",
-    "tenant_id": "TENANT_ACME",
+    "tenant_id": "acme",
     "source_type": "pdf",
     "mime_type": "application/pdf",
     "title": "Employee Handbook 2026",
@@ -39,13 +39,13 @@
     "provenance": {
       "source_id": "hr-portal",
       "source_ref": "hr-portal://documents/handbook",
-      "ingested_at": "2026-12-26T15:43:15.586690Z",
-      "pipeline_version": "component-a/1.1.0",
+      "ingested_at": "2026-12-27T13:48:52.206584Z",
+      "pipeline_version": "component-a/1.2.0",
       "extractors": {
         "pdf": "pdfplumber-0.11.11"
       },
       "security_policy_version": "sec-v1",
-      "redaction_policy_version": "redact-v1"
+      "redaction_policy_version": "redact-v2"
     },
     "access_context": {
       "supplied_by": "hr-portal",

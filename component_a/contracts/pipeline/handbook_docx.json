@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261226-2b49ce51",
-  "trace_id": "TRACE-0183c71de427",
+  "ingestion_id": "ING-20261227-3396263a",
+  "trace_id": "TRACE-4ea289830577",
   "document_id": "DOC002",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
-  "content_hash": "sha256:92b8ca746e1c49b1ddc25e9544fc3472e50dda0817f0038821d6ea58ec192350",
-  "tenant_id": "TENANT_ACME",
+  "content_hash": "sha256:ac49835c4a12ab1efd2ba910ee588cd328a18ed721b711024308160d2fe94605",
+  "tenant_id": "acme",
   "source_type": "docx",
   "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "title": "4 Employee Benefits",
@@ -16,13 +16,13 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/handbook_docx",
-    "ingested_at": "2026-12-26T15:43:12.018383Z",
-    "pipeline_version": "component-a/1.1.0",
+    "ingested_at": "2026-12-27T13:48:47.365461Z",
+    "pipeline_version": "component-a/1.2.0",
     "extractors": {
       "docx": "python-docx-1.2.0"
     },
     "security_policy_version": "sec-v1",
-    "redaction_policy_version": "redact-v1"
+    "redaction_policy_version": "redact-v2"
   },
   "access_context": {
     "supplied_by": "hr-portal",

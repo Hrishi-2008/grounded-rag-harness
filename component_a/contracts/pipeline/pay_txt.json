@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261226-83b22776",
-  "trace_id": "TRACE-909edee02735",
+  "ingestion_id": "ING-20261227-c47e80c8",
+  "trace_id": "TRACE-2074b9e1b24e",
   "document_id": "DOC003",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
   "content_hash": "sha256:d17efc23d5694acb98a193203ac44cf0110703688dc443f533a1d475d00162ab",
-  "tenant_id": "TENANT_ACME",
+  "tenant_id": "acme",
   "source_type": "txt",
   "mime_type": "text/plain",
   "title": "Pay and leave",
@@ -16,13 +16,13 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/pay_txt",
-    "ingested_at": "2026-12-26T15:43:12.072893Z",
-    "pipeline_version": "component-a/1.1.0",
+    "ingested_at": "2026-12-27T13:48:47.445378Z",
+    "pipeline_version": "component-a/1.2.0",
     "extractors": {
       "txt": "python-3.11"
     },
     "security_policy_version": "sec-v1",
-    "redaction_policy_version": "redact-v1"
+    "redaction_policy_version": "redact-v2"
   },
   "access_context": {
     "supplied_by": "hr-portal",

@@ -1,8 +1,8 @@
 {
   "schema_version": "component-a.notice/1",
-  "ingestion_id": "ING-20261226-45879449",
-  "trace_id": "TRACE-6995e3754521",
-  "tenant_id": "TENANT_ACME",
+  "ingestion_id": "ING-20261227-e1f06ac3",
+  "trace_id": "TRACE-2b1b688503e1",
+  "tenant_id": "acme",
   "document_id": null,
   "document_version": null,
   "status": "rejected",
