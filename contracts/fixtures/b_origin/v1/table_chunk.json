@@ -1,0 +1,169 @@
+{
+  "description": "A table chunk: rendered header and separators, one cell segment per value.",
+  "a_fixture": "handbook_pdf",
+  "chunk_text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
+  "origin": {
+    "schema_version": "component-b.chunk-origin.v1",
+    "offset_unit": "unicode_code_point",
+    "chunk_id": "6ea5ad3c9448c894b57e",
+    "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+    "representation_id": null,
+    "exact_digest": "sha256:d13030dfd2daf39b2cb78e8cac875a264e3c196f44ca2c1673c5d27d3dfb18bb",
+    "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
+    "source_block_ids": [
+      "p2-b3"
+    ],
+    "segments": [
+      {
+        "chunk_start": 0,
+        "chunk_end": 29,
+        "kind": "rendered",
+        "role": "header"
+      },
+      {
+        "chunk_start": 29,
+        "chunk_end": 30,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 30,
+        "chunk_end": 36,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 0,
+        "column_index": 0,
+        "column": "Employee level"
+      },
+      {
+        "chunk_start": 36,
+        "chunk_end": 39,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 39,
+        "chunk_end": 46,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 0,
+        "column_index": 1,
+        "column": "Annual leave"
+      },
+      {
+        "chunk_start": 46,
+        "chunk_end": 47,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 47,
+        "chunk_end": 56,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 1,
+        "column_index": 0,
+        "column": "Employee level"
+      },
+      {
+        "chunk_start": 56,
+        "chunk_end": 59,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 59,
+        "chunk_end": 66,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 1,
+        "column_index": 1,
+        "column": "Annual leave"
+      }
+    ],
+    "page_start": 2,
+    "page_end": 2,
+    "heading_path": [
+      "Employee Handbook",
+      "4 Employee Benefits",
+      "4.2 Leave Policy"
+    ]
+  },
+  "source": {
+    "pages": [
+      {
+        "page_index": 1,
+        "page_number": 2,
+        "text": "4.2 Leave Policy\n\nPaid leave is 20 days per year. Unused leave carries over to the next year.\n\nEmployee level: Intern | Annual leave: 10 days\nEmployee level: Associate | Annual leave: 20 days"
+      }
+    ],
+    "tables": [
+      {
+        "table_id": "t1",
+        "page_number": 2,
+        "location": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null
+        },
+        "heading_path": [
+          "Employee Handbook",
+          "4 Employee Benefits",
+          "4.2 Leave Policy"
+        ],
+        "caption": null,
+        "headers": [
+          "Employee level",
+          "Annual leave"
+        ],
+        "rows": [
+          [
+            "Intern",
+            "10 days"
+          ],
+          [
+            "Associate",
+            "20 days"
+          ]
+        ]
+      }
+    ]
+  }
+}

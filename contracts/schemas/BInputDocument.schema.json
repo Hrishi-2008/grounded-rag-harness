@@ -355,6 +355,21 @@
           "default": null,
           "title": "Row Pages"
         },
+        "row_sources": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RowSource"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Sources"
+        },
         "rows": {
           "items": {
             "items": {
@@ -574,6 +589,45 @@
         "redaction_policy_version"
       ],
       "title": "Provenance",
+      "type": "object"
+    },
+    "RowSource": {
+      "additionalProperties": false,
+      "description": "Where one row of a merged (continued) table came from in A's record.",
+      "properties": {
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "row_index": {
+          "description": "Index in that A table's rows.",
+          "minimum": 0,
+          "title": "Row Index",
+          "type": "integer"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_id",
+        "row_index",
+        "locator"
+      ],
+      "title": "RowSource",
       "type": "object"
     },
     "TrustLevel": {

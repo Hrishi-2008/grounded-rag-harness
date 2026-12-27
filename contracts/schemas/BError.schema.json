@@ -25,9 +25,11 @@
         "B_ACL_MISSING",
         "B_METADATA_INVALID",
         "B_CHUNK_INVARIANT",
+        "B_SOURCE_MAP_AMBIGUOUS",
         "B_EMBED_FAILED",
         "B_INDEX_WRITE_FAILED",
         "B_VERSION_CONFLICT",
+        "B_STALE_GENERATION",
         "B_INVALID_TRANSITION",
         "B_DUPLICATE_VERSION",
         "B_CONTEXT_REQUIRED",
@@ -41,6 +43,7 @@
     }
   },
   "additionalProperties": false,
+  "description": "The error envelope. Raised inside `component_b.errors.BException`; `message` names ids,\nfields and limits only, never document text.",
   "properties": {
     "document_id": {
       "anyOf": [

@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "e2745ba9a969436df904",
+      "parent_id": "6d60d80e8f73013a8a73",
       "document_id": "DOC001",
       "document_version": "v2",
       "text": "This section describes leave, insurance and learning benefits.",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "parent_id": "d26ad73427db1e1246b5",
+      "parent_id": "c6d58d768a005c114a37",
       "document_id": "DOC001",
       "document_version": "v2",
       "text": "Paid leave is 20 days. Contact [PERSON] at [EMAIL].",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "parent_id": "00a24518ced2ec1704df",
+      "parent_id": "77b36c38175329d6443d",
       "document_id": "DOC001",
       "document_version": "v2",
       "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
@@ -59,8 +59,8 @@
   ],
   "children": [
     {
-      "chunk_id": "6e495f6d3007e3730221",
-      "parent_id": "e2745ba9a969436df904",
+      "chunk_id": "79f1c5cbe2a81c602159",
+      "parent_id": "6d60d80e8f73013a8a73",
       "document_id": "DOC001",
       "document_version": "v2",
       "tenant_id": "TENANT_ACME",
@@ -101,11 +101,11 @@
           "p1-b2"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "1b5c5de607dd172e84f0",
-      "parent_id": "d26ad73427db1e1246b5",
+      "chunk_id": "7cdf78c944b977a10c27",
+      "parent_id": "c6d58d768a005c114a37",
       "document_id": "DOC001",
       "document_version": "v2",
       "tenant_id": "TENANT_ACME",
@@ -147,11 +147,11 @@
           "p2-b2"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "224945fef1205f220e5a",
-      "parent_id": "00a24518ced2ec1704df",
+      "chunk_id": "4884ecf05dc2a559d485",
+      "parent_id": "77b36c38175329d6443d",
       "document_id": "DOC001",
       "document_version": "v2",
       "tenant_id": "TENANT_ACME",
@@ -171,8 +171,8 @@
         "ref": null,
         "page_label": "2"
       },
-      "char_start": 0,
-      "char_end": 0,
+      "char_start": null,
+      "char_end": null,
       "ordinal": 1,
       "token_count": 13,
       "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
@@ -193,7 +193,7 @@
           "p2-b3"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     }
   ]
 }

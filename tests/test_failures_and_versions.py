@@ -268,21 +268,28 @@ def test_index_failed_on_activation_check_is_stored(db):
     nothing_searchable(db)
 
 
-def test_a_failure_record_never_overwrites_a_live_version(db):
+def test_a_failure_record_never_overwrites_a_live_generation(db):
     from component_b.contracts import BError
 
     put(db, "handbook_pdf")
+    live = enriched_fixture("handbook_pdf").generation
     error = BError(
         error_code=ErrorCode.B_EMBED_FAILED, message="x", retryable=True, stage="M3_embed",
         resulting_state=S.EMBED_FAILED,
     )  # fmt: skip
+    common = dict(
+        from_state=S.CHUNKED, tenant_id=TENANT, document_id="DOC001", document_version="v1",
+        content_hash="sha256:" + "0" * 64,
+    )  # fmt: skip
     with connect(db) as conn:
-        stored = record_failure(
-            conn, error, from_state=S.CHUNKED, tenant_id=TENANT, document_id="DOC001",
-            document_version="v1", content_hash="sha256:" + "0" * 64,
-        )  # fmt: skip
-    assert stored is False
-    assert rows(db, "SELECT state, error_code FROM documents") == [("ACTIVE", None)]
+        # the live generation itself is never overwritten
+        assert record_failure(conn, error, generation=live, **common) is False
+        # a failed attempt at ANOTHER generation is stored next to it; the live one keeps serving
+        assert record_failure(conn, error, **common) is True
+    assert sorted(rows(db, "SELECT state, error_code FROM documents")) == [
+        ("ACTIVE", None),
+        ("EMBED_FAILED", "B_EMBED_FAILED"),
+    ]
     assert searchable(db) > 0
 
 

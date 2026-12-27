@@ -1,38 +1,38 @@
-{"id": "q01", "question": "How many days of paid annual leave do full-time employees get?", "must_contain": ["24 days of paid annual leave"], "chunk_ids": ["e2234067aae8e78fa1e6"]}
-{"id": "q02", "question": "How many unused leave days can I carry over into next year?", "must_contain": ["Up to 5 unused days"], "chunk_ids": ["e2234067aae8e78fa1e6"]}
-{"id": "q03", "question": "Until when must carried-over leave be used?", "must_contain": ["31 March"], "chunk_ids": ["e2234067aae8e78fa1e6"]}
-{"id": "q04", "question": "How many days of sick leave do I get per year?", "must_contain": ["12 days of paid sick leave"], "chunk_ids": ["e2234067aae8e78fa1e6"]}
-{"id": "q05", "question": "When do I need to bring a medical certificate?", "must_contain": ["medical certificate is required"], "chunk_ids": ["e2234067aae8e78fa1e6"]}
-{"id": "q06", "question": "By what time must I tell my manager that I am sick?", "must_contain": ["before 10:00 on the first day"], "chunk_ids": ["e2234067aae8e78fa1e6"]}
-{"id": "q07", "question": "How long is paid maternity leave?", "must_contain": ["26 weeks of paid maternity leave"], "chunk_ids": ["bd0690be955ed6f07ed0"]}
-{"id": "q08", "question": "How many weeks of paternity leave do partners receive?", "must_contain": ["4 weeks of paid paternity leave"], "chunk_ids": ["bd0690be955ed6f07ed0"]}
-{"id": "q09", "question": "How many days of bereavement leave if a parent dies?", "must_contain": ["5 days of paid bereavement leave"], "chunk_ids": ["bd0690be955ed6f07ed0"]}
-{"id": "q10", "question": "How many public holidays does the company observe each year?", "must_contain": ["11 public holidays"], "chunk_ids": ["bd0690be955ed6f07ed0"]}
-{"id": "q11", "question": "How far in advance must I request more than five days of leave?", "must_contain": ["at least 14 days in advance"], "chunk_ids": ["7a41c3ed4ffa69ac7a13"]}
-{"id": "q12", "question": "Which portal must be used to book flights?", "must_contain": ["Wayfinder"], "chunk_ids": ["2cba01721895f10ccc19"]}
-{"id": "q13", "question": "What is the hotel price limit per night in major cities?", "must_contain": ["180 euros per night"], "chunk_ids": ["2cba01721895f10ccc19"]}
-{"id": "q14", "question": "How much is the daily meal allowance on international trips?", "must_contain": ["65 euros on international trips"], "chunk_ids": ["2cba01721895f10ccc19"]}
-{"id": "q15", "question": "What is the mileage rate when I use my private car for work?", "must_contain": ["0.42 euros per kilometre"], "chunk_ids": ["2cba01721895f10ccc19"]}
-{"id": "q16", "question": "Within how many days must an expense report be submitted?", "must_contain": ["within 30 days of the end of the trip"], "chunk_ids": ["8d68c716406086472fd1"]}
-{"id": "q17", "question": "Above which amount do I need original receipts?", "must_contain": ["above 25 euros"], "chunk_ids": ["8d68c716406086472fd1"]}
-{"id": "q18", "question": "Who has to approve a single expense above 2,000 euros?", "must_contain": ["2,000 euros needs prior written approval from a director"], "chunk_ids": ["8d68c716406086472fd1"]}
-{"id": "q19", "question": "How long do I have to repay personal purchases made on the corporate card?", "must_contain": ["repaid within 14 days"], "chunk_ids": ["8d68c716406086472fd1"]}
-{"id": "q20", "question": "How long must a password be?", "must_contain": ["at least 14 characters"], "chunk_ids": ["4272d190206f1ea8fdcf"]}
-{"id": "q21", "question": "After how many minutes of inactivity does a company laptop lock?", "must_contain": ["after 5 minutes of inactivity"], "chunk_ids": ["4272d190206f1ea8fdcf"]}
-{"id": "q22", "question": "Within what time must a suspected security incident be reported?", "must_contain": ["within one hour"], "chunk_ids": ["f86c0f17c8f9d1222ef4"]}
-{"id": "q23", "question": "Which phone extension reaches the security desk?", "must_contain": ["extension 5555"], "chunk_ids": ["f86c0f17c8f9d1222ef4"]}
-{"id": "q24", "question": "What are the data classification levels?", "must_contain": ["Public, Internal, Confidential or Restricted"], "chunk_ids": ["f86c0f17c8f9d1222ef4"]}
-{"id": "q25", "question": "How often are simulated phishing tests sent to employees?", "must_contain": ["every quarter"], "chunk_ids": ["f86c0f17c8f9d1222ef4"]}
-{"id": "q26", "question": "How quickly must a vendor tell us about a breach?", "must_contain": ["within 24 hours"], "chunk_ids": ["f86c0f17c8f9d1222ef4"]}
-{"id": "q27", "question": "How many days per week may I work remotely?", "must_contain": ["up to 3 days per week"], "chunk_ids": ["00b7e175ef6e7834b5c8"]}
-{"id": "q28", "question": "What are the core hours for remote employees?", "must_contain": ["between 10:00 and 15:00"], "chunk_ids": ["00b7e175ef6e7834b5c8"]}
-{"id": "q29", "question": "How much is the one-time home office allowance?", "must_contain": ["300 euros"], "chunk_ids": ["6ab7257b0600f67798cf"]}
-{"id": "q30", "question": "How much does the company contribute to home internet costs?", "must_contain": ["30 euros per month"], "chunk_ids": ["6ab7257b0600f67798cf"]}
-{"id": "q31", "question": "How long may I work from another country without HR approval?", "must_contain": ["more than 14 days per year"], "chunk_ids": ["6ab7257b0600f67798cf"]}
-{"id": "q32", "question": "Within how many hours must a work injury at home be reported?", "must_contain": ["within 48 hours"], "chunk_ids": ["6ab7257b0600f67798cf"]}
-{"id": "q33", "question": "How many days of paid leave does the employee handbook give?", "must_contain": ["Paid leave is 24 days per year"], "chunk_ids": ["37da7cfed2018cea8dca"]}
-{"id": "q34", "question": "How many days of annual leave does an intern get?", "must_contain": ["Intern | 10 days"], "chunk_ids": ["2d8ef6b9e54468bfa4ca", "6b0d61f7fca0e5e43afb", "bab0c7c4db77f60f6bf2", "90c8c387dd8394d34681"]}
-{"id": "q35", "question": "What is the monthly salary band?", "must_contain": ["Salary band"], "chunk_ids": ["0807acf74112d04eac13"]}
-{"id": "q36", "question": "How do I apply for leave?", "must_contain": ["Apply through the HR portal"], "chunk_ids": ["0cacb3cb3cd67c80fc84", "91fcb4fe6646de1a1ce3", "786a067b560d8d444116"]}
-{"id": "q37", "question": "How many days of annual leave does a manager have?", "must_contain": ["Manager | 25 days"], "chunk_ids": ["90c8c387dd8394d34681"]}
-{"id": "q38", "question": "What behaviour is expected towards colleagues?", "must_contain": ["Treat colleagues with respect"], "chunk_ids": ["1404d40773107dc27578", "08eddc2e7e5b3bbdb30d"]}
+{"id": "q01", "question": "How many days of paid annual leave do full-time employees get?", "must_contain": ["24 days of paid annual leave"], "chunk_ids": ["a5077127a661ea609f8f"]}
+{"id": "q02", "question": "How many unused leave days can I carry over into next year?", "must_contain": ["Up to 5 unused days"], "chunk_ids": ["a5077127a661ea609f8f"]}
+{"id": "q03", "question": "Until when must carried-over leave be used?", "must_contain": ["31 March"], "chunk_ids": ["a5077127a661ea609f8f"]}
+{"id": "q04", "question": "How many days of sick leave do I get per year?", "must_contain": ["12 days of paid sick leave"], "chunk_ids": ["a5077127a661ea609f8f"]}
+{"id": "q05", "question": "When do I need to bring a medical certificate?", "must_contain": ["medical certificate is required"], "chunk_ids": ["a5077127a661ea609f8f"]}
+{"id": "q06", "question": "By what time must I tell my manager that I am sick?", "must_contain": ["before 10:00 on the first day"], "chunk_ids": ["a5077127a661ea609f8f"]}
+{"id": "q07", "question": "How long is paid maternity leave?", "must_contain": ["26 weeks of paid maternity leave"], "chunk_ids": ["704d5ee26903b7798643"]}
+{"id": "q08", "question": "How many weeks of paternity leave do partners receive?", "must_contain": ["4 weeks of paid paternity leave"], "chunk_ids": ["704d5ee26903b7798643"]}
+{"id": "q09", "question": "How many days of bereavement leave if a parent dies?", "must_contain": ["5 days of paid bereavement leave"], "chunk_ids": ["704d5ee26903b7798643"]}
+{"id": "q10", "question": "How many public holidays does the company observe each year?", "must_contain": ["11 public holidays"], "chunk_ids": ["704d5ee26903b7798643"]}
+{"id": "q11", "question": "How far in advance must I request more than five days of leave?", "must_contain": ["at least 14 days in advance"], "chunk_ids": ["8be49668eb096d64e3fe"]}
+{"id": "q12", "question": "Which portal must be used to book flights?", "must_contain": ["Wayfinder"], "chunk_ids": ["7826ef1a0f80b6fb93e5"]}
+{"id": "q13", "question": "What is the hotel price limit per night in major cities?", "must_contain": ["180 euros per night"], "chunk_ids": ["7826ef1a0f80b6fb93e5"]}
+{"id": "q14", "question": "How much is the daily meal allowance on international trips?", "must_contain": ["65 euros on international trips"], "chunk_ids": ["7826ef1a0f80b6fb93e5"]}
+{"id": "q15", "question": "What is the mileage rate when I use my private car for work?", "must_contain": ["0.42 euros per kilometre"], "chunk_ids": ["7826ef1a0f80b6fb93e5"]}
+{"id": "q16", "question": "Within how many days must an expense report be submitted?", "must_contain": ["within 30 days of the end of the trip"], "chunk_ids": ["676ed0e582bf319a50bb"]}
+{"id": "q17", "question": "Above which amount do I need original receipts?", "must_contain": ["above 25 euros"], "chunk_ids": ["676ed0e582bf319a50bb"]}
+{"id": "q18", "question": "Who has to approve a single expense above 2,000 euros?", "must_contain": ["2,000 euros needs prior written approval from a director"], "chunk_ids": ["676ed0e582bf319a50bb"]}
+{"id": "q19", "question": "How long do I have to repay personal purchases made on the corporate card?", "must_contain": ["repaid within 14 days"], "chunk_ids": ["676ed0e582bf319a50bb"]}
+{"id": "q20", "question": "How long must a password be?", "must_contain": ["at least 14 characters"], "chunk_ids": ["12134c8e8d9967743230"]}
+{"id": "q21", "question": "After how many minutes of inactivity does a company laptop lock?", "must_contain": ["after 5 minutes of inactivity"], "chunk_ids": ["12134c8e8d9967743230"]}
+{"id": "q22", "question": "Within what time must a suspected security incident be reported?", "must_contain": ["within one hour"], "chunk_ids": ["bd80b0da557c4f563128"]}
+{"id": "q23", "question": "Which phone extension reaches the security desk?", "must_contain": ["extension 5555"], "chunk_ids": ["bd80b0da557c4f563128"]}
+{"id": "q24", "question": "What are the data classification levels?", "must_contain": ["Public, Internal, Confidential or Restricted"], "chunk_ids": ["bd80b0da557c4f563128"]}
+{"id": "q25", "question": "How often are simulated phishing tests sent to employees?", "must_contain": ["every quarter"], "chunk_ids": ["bd80b0da557c4f563128"]}
+{"id": "q26", "question": "How quickly must a vendor tell us about a breach?", "must_contain": ["within 24 hours"], "chunk_ids": ["bd80b0da557c4f563128"]}
+{"id": "q27", "question": "How many days per week may I work remotely?", "must_contain": ["up to 3 days per week"], "chunk_ids": ["75e652324b545580cce9"]}
+{"id": "q28", "question": "What are the core hours for remote employees?", "must_contain": ["between 10:00 and 15:00"], "chunk_ids": ["75e652324b545580cce9"]}
+{"id": "q29", "question": "How much is the one-time home office allowance?", "must_contain": ["300 euros"], "chunk_ids": ["ed07df26487a5797bdcb"]}
+{"id": "q30", "question": "How much does the company contribute to home internet costs?", "must_contain": ["30 euros per month"], "chunk_ids": ["ed07df26487a5797bdcb"]}
+{"id": "q31", "question": "How long may I work from another country without HR approval?", "must_contain": ["more than 14 days per year"], "chunk_ids": ["ed07df26487a5797bdcb"]}
+{"id": "q32", "question": "Within how many hours must a work injury at home be reported?", "must_contain": ["within 48 hours"], "chunk_ids": ["ed07df26487a5797bdcb"]}
+{"id": "q33", "question": "How many days of paid leave does the employee handbook give?", "must_contain": ["Paid leave is 24 days per year"], "chunk_ids": ["ba10ab8eacb9d2ba3920"]}
+{"id": "q34", "question": "How many days of annual leave does an intern get?", "must_contain": ["Intern | 10 days"], "chunk_ids": ["9b9f81ff4c1c9bc00bff", "d8db68cdd4b1c9a6510a", "2bfaf37d4044c13d5d3e", "c7490f60b8ee109f345f"]}
+{"id": "q35", "question": "What is the monthly salary band?", "must_contain": ["Salary band"], "chunk_ids": ["a8cbc5c99250702f7ddb"]}
+{"id": "q36", "question": "How do I apply for leave?", "must_contain": ["Apply through the HR portal"], "chunk_ids": ["e7ef304420003177095e", "189b3474fad8e9e03491", "b0cce04262950a2a482a"]}
+{"id": "q37", "question": "How many days of annual leave does a manager have?", "must_contain": ["Manager | 25 days"], "chunk_ids": ["c7490f60b8ee109f345f"]}
+{"id": "q38", "question": "What behaviour is expected towards colleagues?", "must_contain": ["Treat colleagues with respect"], "chunk_ids": ["863853e89968cd53670d", "7a86989fffade13f0d8b"]}

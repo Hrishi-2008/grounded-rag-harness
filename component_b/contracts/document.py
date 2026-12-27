@@ -6,7 +6,7 @@ The adapter turns it plus the manifest into `BInputDocument`; M1 turns that into
 Provenance) are reused here.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -92,6 +92,15 @@ class InputSection(Strict):
     block_id: str
 
 
+class RowSource(Strict):
+    """Where one row of a merged (continued) table came from in A's record."""
+
+    table_id: str
+    row_index: int = Field(ge=0, description="Index in that A table's rows.")
+    page_number: int | None = Field(default=None, ge=1)
+    locator: Locator
+
+
 class InputTable(Strict):
     """From A's `tables`: A's `headers` is `header_row` here. `caption` is usually null."""
 
@@ -104,6 +113,7 @@ class InputTable(Strict):
     page_end: int | None = Field(default=None, ge=1)
     table_ids: list[str] = Field(default_factory=list)
     row_pages: list[int] | None = None
+    row_sources: list[RowSource] | None = None
     locator: Locator
     heading_path: list[str]
     caption: str | None = None
@@ -141,6 +151,21 @@ class BInputDocument(Strict):
     access_control: list[str] = Field(min_length=1)
 
 
+class Generation(Strict):
+    """Identity of one indexed rendition of (tenant_id, document_id, document_version); see
+    component_b/generation.py. `representation_id` is None until A sends a descriptor."""
+
+    generation_id: str
+    original_content_hash: str = Field(description="A's content_hash of the original bytes.")
+    protected_digest: str = Field(description="sha256 of the protected page texts B indexes.")
+    acl_digest: str
+    policy_digest: str
+    chunker_version: str
+    embedding_version: str
+    representation_id: str | None = None
+    source_ingested_at: datetime = Field(description="A's provenance.ingested_at.")
+
+
 class EnrichedDocument(BInputDocument):
     """Output of M1: `doc_type` and `title` are resolved, derived counts and flags added."""
 
@@ -149,3 +174,4 @@ class EnrichedDocument(BInputDocument):
     page_count: int = Field(ge=0)
     section_count: int = Field(ge=0)
     flags: list[str] = Field(default_factory=list)
+    generation: Generation

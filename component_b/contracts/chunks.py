@@ -59,8 +59,13 @@ class ChildChunk(Strict):
     page_start: int | None = Field(default=None, ge=1)
     page_end: int | None = Field(default=None, ge=1)
     locator: Locator | None = None
-    char_start: int = Field(ge=0)
-    char_end: int = Field(ge=0)
+    char_start: int | None = Field(
+        default=None,
+        ge=0,
+        description="Code point offset of the text in A's page text. Null for table chunks, whose "
+        "text is rendered by B: use ChunkOrigin.",
+    )
+    char_end: int | None = Field(default=None, ge=0)
     ordinal: int = Field(ge=0)
     token_count: int = Field(ge=1)
     text_hash: str = Field(pattern=SHA256_PATTERN)
@@ -77,7 +82,11 @@ class ChildChunk(Strict):
             raise ValueError("page_end must be >= page_start")
         if self.page_start is None and self.locator is None:
             raise ValueError("every chunk needs a page or a locator")
-        if self.char_end < self.char_start:
+        if (self.char_start is None) != (self.char_end is None):
+            raise ValueError("char_start and char_end are set together")
+        if (self.chunk_type == ChunkType.TABLE) != (self.char_start is None):
+            raise ValueError("table chunks have no page offsets; other chunks have them")
+        if self.char_start is not None and self.char_end < self.char_start:
             raise ValueError("char_end must be >= char_start")
         return self
 
@@ -95,6 +104,9 @@ class EmbeddedChunk(ChildChunk):
 class ChunkRecord(ChildChunk):
     """What C and D receive. Never carries the vector."""
 
+    generation_id: str = Field(
+        min_length=1, description="The indexed rendition of this document version."
+    )
     status: DocumentState
     is_latest: bool
     embedding_version: str

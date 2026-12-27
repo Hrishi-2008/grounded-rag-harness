@@ -2,6 +2,7 @@
   "$defs": {
     "BError": {
       "additionalProperties": false,
+      "description": "The error envelope. Raised inside `component_b.errors.BException`; `message` names ids,\nfields and limits only, never document text.",
       "properties": {
         "document_id": {
           "anyOf": [
@@ -161,14 +162,31 @@
       "description": "What C and D receive. Never carries the vector.",
       "properties": {
         "char_end": {
-          "minimum": 0,
-          "title": "Char End",
-          "type": "integer"
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Char End"
         },
         "char_start": {
-          "minimum": 0,
-          "title": "Char Start",
-          "type": "integer"
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Code point offset of the text in A's page text. Null for table chunks, whose text is rendered by B: use ChunkOrigin.",
+          "title": "Char Start"
         },
         "chunk_id": {
           "title": "Chunk Id",
@@ -207,6 +225,12 @@
         },
         "embedding_version": {
           "title": "Embedding Version",
+          "type": "string"
+        },
+        "generation_id": {
+          "description": "The indexed rendition of this document version.",
+          "minLength": 1,
+          "title": "Generation Id",
           "type": "string"
         },
         "is_latest": {
@@ -314,13 +338,12 @@
         "context_header",
         "chunk_type",
         "section_path",
-        "char_start",
-        "char_end",
         "ordinal",
         "token_count",
         "text_hash",
         "metadata",
         "chunker_version",
+        "generation_id",
         "status",
         "is_latest",
         "embedding_version"
@@ -362,9 +385,11 @@
         "B_ACL_MISSING",
         "B_METADATA_INVALID",
         "B_CHUNK_INVARIANT",
+        "B_SOURCE_MAP_AMBIGUOUS",
         "B_EMBED_FAILED",
         "B_INDEX_WRITE_FAILED",
         "B_VERSION_CONFLICT",
+        "B_STALE_GENERATION",
         "B_INVALID_TRANSITION",
         "B_DUPLICATE_VERSION",
         "B_CONTEXT_REQUIRED",
@@ -529,6 +554,12 @@
       "minimum": 0,
       "title": "Returned",
       "type": "integer"
+    },
+    "schema_version": {
+      "const": "component-b.search.v1",
+      "default": "component-b.search.v1",
+      "title": "Schema Version",
+      "type": "string"
     },
     "search_type": {
       "$ref": "#/$defs/SearchType"

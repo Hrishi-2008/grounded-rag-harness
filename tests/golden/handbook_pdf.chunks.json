@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "07d9f0a48df33b1cef85",
+      "parent_id": "a1ae78785f2e56078894",
       "document_id": "DOC001",
       "document_version": "v1",
       "text": "This handbook applies to all employees.",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "parent_id": "e98294cb6f78a36e7f27",
+      "parent_id": "4e7c2f8d5391348fae5e",
       "document_id": "DOC001",
       "document_version": "v1",
       "text": "Benefits start on the first day.",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "parent_id": "eb8de00a05a58da58b8e",
+      "parent_id": "57608a8a6270f10fd4c7",
       "document_id": "DOC001",
       "document_version": "v1",
       "text": "Paid leave is 20 days per year. Unused leave carries over to the next year.",
@@ -58,7 +58,7 @@
       }
     },
     {
-      "parent_id": "5a7ed9d1cc6370710aae",
+      "parent_id": "db3adcef5dcbcd6b65ba",
       "document_id": "DOC001",
       "document_version": "v1",
       "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
@@ -80,8 +80,8 @@
   ],
   "children": [
     {
-      "chunk_id": "9a4cd34cab6fd5e5a7fb",
-      "parent_id": "07d9f0a48df33b1cef85",
+      "chunk_id": "4ceda7c14a788a970807",
+      "parent_id": "a1ae78785f2e56078894",
       "document_id": "DOC001",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -122,11 +122,11 @@
           "p1-b2"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "d3795c81ae5ab59bbc11",
-      "parent_id": "e98294cb6f78a36e7f27",
+      "chunk_id": "4326c53d08b397fc6bf4",
+      "parent_id": "4e7c2f8d5391348fae5e",
       "document_id": "DOC001",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -168,11 +168,11 @@
           "p1-b4"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "7066ec706ec016f75bb7",
-      "parent_id": "eb8de00a05a58da58b8e",
+      "chunk_id": "8881e8e2784266d60f26",
+      "parent_id": "57608a8a6270f10fd4c7",
       "document_id": "DOC001",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -215,11 +215,11 @@
           "p2-b2"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "3e75d6377ecf4129e371",
-      "parent_id": "5a7ed9d1cc6370710aae",
+      "chunk_id": "6ea5ad3c9448c894b57e",
+      "parent_id": "db3adcef5dcbcd6b65ba",
       "document_id": "DOC001",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -240,8 +240,8 @@
         "ref": null,
         "page_label": "2"
       },
-      "char_start": 0,
-      "char_end": 0,
+      "char_start": null,
+      "char_end": null,
       "ordinal": 1,
       "token_count": 13,
       "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
@@ -262,7 +262,7 @@
           "p2-b3"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     }
   ]
 }

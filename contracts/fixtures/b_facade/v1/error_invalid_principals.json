@@ -1,0 +1,29 @@
+{
+  "description": "An un-prefixed principal is refused, never turned into 'group:hr'.",
+  "call": "facade.keyword_search",
+  "schemas": {
+    "error": "BError"
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "hr"
+      ],
+      "request_id": "REQ-PRINCIPAL",
+      "deadline_ms": 10000,
+      "trace_id": "TRACE-REQ-PRINCIPAL"
+    },
+    "query_text": "paid leave days per year"
+  },
+  "error": {
+    "error_code": "B_INVALID_REQUEST",
+    "message": "ctx.principals must be a non-empty list of canonical principals ('group:<name>', 'user:<name>' or 'role:<name>')",
+    "retryable": false,
+    "stage": "M6_facade",
+    "document_id": null,
+    "document_version": null,
+    "request_id": "REQ-PRINCIPAL",
+    "resulting_state": null
+  }
+}

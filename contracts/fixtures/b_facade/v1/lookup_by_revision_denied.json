@@ -1,0 +1,33 @@
+{
+  "description": "Nothing readable: the same answer as for a revision that does not exist.",
+  "call": "facade.lookup_by_revision",
+  "schemas": {
+    "request": "LookupRequest",
+    "response": "RevisionLookupResponse"
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "group:all-employees"
+      ],
+      "request_id": "REQ-DENIED",
+      "deadline_ms": 10000,
+      "trace_id": "TRACE-REQ-DENIED"
+    },
+    "items": [
+      {
+        "document_id": "DOC003",
+        "document_version": "v1",
+        "generation_id": "7d2b77f10084a1e3c384eaf911957e6fb35f0988d84ea7f57f82dccb25ece057",
+        "chunk_ids": null
+      }
+    ]
+  },
+  "response": {
+    "schema_version": "component-b.lookup.v1",
+    "request_id": "REQ-DENIED",
+    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1",
+    "items": []
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "description": "Chunks next to the anchor in the same section; the anchor is not included.",
+  "call": "facade.get_neighbors",
+  "schemas": {
+    "request": "ChunkRequest",
+    "response": [
+      "ChunkRecord"
+    ]
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "group:all-employees"
+      ],
+      "request_id": "REQ-NEIGHBORS",
+      "deadline_ms": 10000,
+      "trace_id": "TRACE-REQ-NEIGHBORS"
+    },
+    "chunk_id": "d8db68cdd4b1c9a6510a",
+    "before": 1,
+    "after": 1
+  },
+  "response": [
+    {
+      "chunk_id": "e7ef304420003177095e",
+      "parent_id": "4d9c3ec4389f8de95a11",
+      "document_id": "DOC002",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Paid leave is 20 days per year.\n\n- Apply through the HR portal\n- Give two weeks notice",
+      "context_header": "4 Employee Benefits > 4.2 Leave Policy",
+      "chunk_type": "text",
+      "section_path": [
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "paragraphs",
+        "start": 4,
+        "end": 6,
+        "ref": null,
+        "page_label": null
+      },
+      "char_start": 39,
+      "char_end": 125,
+      "ordinal": 0,
+      "token_count": 19,
+      "text_hash": "sha256:ee4c78ccbc608a2cfd6fe9f67656d63291d1de5783973eaa20f12e5f832fe779",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "handbook",
+        "title": "4 Employee Benefits",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-d4911f2fbd34",
+        "source_block_ids": [
+          "s2-b3",
+          "s2-b4"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0",
+      "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+      "status": "ACTIVE",
+      "is_latest": true,
+      "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
+    }
+  ]
+}

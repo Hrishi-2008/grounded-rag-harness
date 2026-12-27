@@ -1,6 +1,6 @@
 """Chunker constants. Changing any value that alters output must bump CHUNKER_VERSION."""
 
-CHUNKER_VERSION = "chunker-1.0.0"
+CHUNKER_VERSION = "chunker-1.1.0"
 
 TOKENIZER_NAME = "BAAI/bge-small-en-v1.5"
 

@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from component_b.contracts import (
     ChildChunk,
     ChunkMetadata,
+    ChunkOrigin,
     ChunkType,
     EnrichedDocument,
     ErrorCode,
@@ -41,6 +42,7 @@ from .config import (
     PARENT_MAX_TOKENS,
     TABLE_ROWS_PER_CHUNK,
 )
+from .origin import Source, TableSource, TextSource, build_origins, render_table
 from .text import Span, split_sentences, split_token_windows
 from .tokens import count_tokens
 
@@ -63,15 +65,33 @@ def _sha20(key: str) -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:20]
 
 
-def chunk_id_for(document_id: str, version: str, path: tuple[str, ...], ordinal: int) -> str:
-    return _sha20(f"{document_id}|{version}|{'/'.join(path)}|{ordinal}|{CHUNKER_VERSION}")
+def chunk_id_for(
+    tenant_id: str,
+    generation_id: str,
+    document_id: str,
+    version: str,
+    path: tuple[str, ...],
+    ordinal: int,
+) -> str:
+    # tenant and generation are part of the identity: the same text under another tenant, ACL or
+    # policy is another chunk (docs section 24).
+    key = f"{tenant_id}|{generation_id}|{document_id}|{version}|{'/'.join(path)}|{ordinal}"
+    return _sha20(f"{key}|{CHUNKER_VERSION}")
 
 
-def parent_id_for(document_id: str, version: str, path: tuple[str, ...], index: int) -> str:
+def parent_id_for(
+    tenant_id: str,
+    generation_id: str,
+    document_id: str,
+    version: str,
+    path: tuple[str, ...],
+    index: int,
+) -> str:
     # The first parent of a path is "parent"; further parents of the same path (size split or
     # repeated heading) get "parent~1", "parent~2", ... so IDs stay unique.
     tag = "parent" if index == 0 else f"parent~{index}"
-    return _sha20(f"{document_id}|{version}|{'/'.join(path)}|{tag}|{CHUNKER_VERSION}")
+    key = f"{tenant_id}|{generation_id}|{document_id}|{version}|{'/'.join(path)}|{tag}"
+    return _sha20(f"{key}|{CHUNKER_VERSION}")
 
 
 def _header(title: str, path: tuple[str, ...], extra: str | None = None) -> str:
@@ -266,14 +286,6 @@ def _split_run(text: str, paras: list[Span]) -> list[Piece]:
 # --------------------------------------------------------------------------- tables
 
 
-def _render_table(header: list[str], rows: list[list[str]]) -> str:
-    def line(cells: list[str]) -> str:
-        return " | ".join(normalize(c) for c in cells)
-
-    lines = ([line(header)] if header else []) + [line(r) for r in rows]
-    return "\n".join(lines)
-
-
 def _group_pages(
     table: InputTable, groups: list[list[list[str]]]
 ) -> list[tuple[int | None, int | None]]:
@@ -296,11 +308,11 @@ def _table_groups(doc: EnrichedDocument, table: InputTable) -> list[list[list[st
     cur: list[list[str]] = []
     for row in table.rows:
         trial = [*cur, row]
-        fits = count_tokens(_render_table(table.header_row, trial)) <= CHILD_MAX_TOKENS
+        fits = count_tokens(render_table(table.header_row, trial)) <= CHILD_MAX_TOKENS
         if cur and (len(cur) >= TABLE_ROWS_PER_CHUNK or not fits):
             groups.append(cur)
             cur, trial = [], [row]
-            fits = count_tokens(_render_table(table.header_row, trial)) <= CHILD_MAX_TOKENS
+            fits = count_tokens(render_table(table.header_row, trial)) <= CHILD_MAX_TOKENS
         if not fits:
             raise_b(
                 ErrorCode.B_CHUNK_INVARIANT,
@@ -323,11 +335,12 @@ def _table_groups(doc: EnrichedDocument, table: InputTable) -> list[list[list[st
 class _Draft:
     text: str
     page_number: int | None
-    char_start: int
-    char_end: int
+    char_start: int | None
+    char_end: int | None
     chunk_type: ChunkType
     locator: Locator
     block_ids: list[str]
+    source: Source
     page_end: int | None = None
     split_reason: str | None = None
 
@@ -337,6 +350,7 @@ class _Builder:
         self.doc = doc
         self.parents: list[ParentChunk] = []
         self.children: list[ChildChunk] = []
+        self.sources: dict[str, Source] = {}  # chunk_id -> where the chunk was taken from
         self._parent_idx: Counter[tuple[str, ...]] = Counter()
         self._ordinal: Counter[tuple[str, ...]] = Counter()
         self._seen: set[tuple[tuple[str, ...], str]] = set()
@@ -361,7 +375,10 @@ class _Builder:
         locator: Locator,
     ) -> str:
         d = self.doc
-        pid = parent_id_for(d.document_id, d.document_version, path, self._parent_idx[path])
+        pid = parent_id_for(
+            d.tenant_id, d.generation.generation_id, d.document_id, d.document_version, path,
+            self._parent_idx[path],
+        )  # fmt: skip
         self._parent_idx[path] += 1
         self.parents.append(
             ParentChunk(
@@ -391,7 +408,14 @@ class _Builder:
             self._ordinal[path] += 1
             self.children.append(
                 ChildChunk(
-                    chunk_id=chunk_id_for(d.document_id, d.document_version, path, ordinal),
+                    chunk_id=chunk_id_for(
+                        d.tenant_id,
+                        d.generation.generation_id,
+                        d.document_id,
+                        d.document_version,
+                        path,
+                        ordinal,
+                    ),  # fmt: skip
                     parent_id=parent_id,
                     document_id=d.document_id,
                     document_version=d.document_version,
@@ -413,6 +437,7 @@ class _Builder:
                     chunker_version=CHUNKER_VERSION,
                 )
             )
+            self.sources[self.children[-1].chunk_id] = dr.source
 
 
 def _fold_locators(locs: list[Locator]) -> Locator:
@@ -490,6 +515,7 @@ def _text_parents(b: _Builder, doc: EnrichedDocument, groups: list[list[Body]]) 
                                 and b.char_end > pc.start
                             ],
                             split_reason=pc.split_reason,
+                            source=TextSource(run[0].page_index, pc.start, pc.end),
                         )
                     )
                 i = j
@@ -515,7 +541,7 @@ def _table_parents(b: _Builder, doc: EnrichedDocument) -> None:
         cur: list[list[list[str]]] = []
         cur_tokens = 0
         for g in groups:
-            t = count_tokens(_render_table([], g))
+            t = count_tokens(render_table([], g))
             if cur and cur_tokens + t > PARENT_MAX_TOKENS:
                 pieces.append(cur)
                 cur, cur_tokens = [], 0
@@ -527,28 +553,32 @@ def _table_parents(b: _Builder, doc: EnrichedDocument) -> None:
         block_ids = [b.block_id for page in doc.pages for b in page.blocks if b.table_id in ids]
         spans = _group_pages(table, groups)  # (first page, last page) per row group
         g_index = 0
+        row_index = 0  # first row of the next group, in the (possibly merged) table
         for piece in pieces:
             rows = [r for g in piece for r in g]
-            body = _render_table(table.header_row, rows)
+            body = render_table(table.header_row, rows)
             parent_text = f"{caption}\n{body}" if caption else body
             piece_spans = spans[g_index : g_index + len(piece)]
             g_index += len(piece)
             first = min((s[0] for s in piece_spans if s[0] is not None), default=None)
             last = max((s[1] for s in piece_spans if s[1] is not None), default=None)
             pid = b.add_parent(path, parent_text, first, last, table.locator)
-            drafts = [
-                _Draft(
-                    text=_render_table(table.header_row, g),
-                    page_number=span[0],
-                    page_end=span[1],
-                    char_start=0,
-                    char_end=0,
-                    chunk_type=ChunkType.TABLE,
-                    locator=table.locator,
-                    block_ids=block_ids,
+            drafts = []
+            for g, span in zip(piece, piece_spans, strict=True):
+                drafts.append(
+                    _Draft(
+                        text=render_table(table.header_row, g),
+                        page_number=span[0],
+                        page_end=span[1],
+                        char_start=None,  # rendered text: see the chunk's ChunkOrigin
+                        char_end=None,
+                        chunk_type=ChunkType.TABLE,
+                        locator=table.locator,
+                        block_ids=block_ids,
+                        source=TableSource(table, row_index, len(g)),
+                    )
                 )
-                for g, span in zip(piece, piece_spans, strict=True)
-            ]
+                row_index += len(g)
             b.add_children(pid, path, header, drafts)
 
 
@@ -582,9 +612,24 @@ def _check_invariants(
         )
 
 
-def chunk(doc: EnrichedDocument) -> tuple[list[ParentChunk], list[ChildChunk]]:
+def chunk_sources(
+    doc: EnrichedDocument,
+) -> tuple[list[ParentChunk], list[ChildChunk], dict[str, Source]]:
+    """`chunk` plus where each child was taken from (input of `build_origins`)."""
     builder = _Builder(doc)
     _text_parents(builder, doc, _merge_tiny(_build_bodies(doc)))
     _table_parents(builder, doc)
     _check_invariants(doc, builder.parents, builder.children)
-    return builder.parents, builder.children
+    return builder.parents, builder.children, builder.sources
+
+
+def chunk(doc: EnrichedDocument) -> tuple[list[ParentChunk], list[ChildChunk]]:
+    parents, children, _ = chunk_sources(doc)
+    return parents, children
+
+
+def chunk_with_origins(
+    doc: EnrichedDocument,
+) -> tuple[list[ParentChunk], list[ChildChunk], list[ChunkOrigin]]:
+    parents, children, sources = chunk_sources(doc)
+    return parents, children, build_origins(doc, children, sources)

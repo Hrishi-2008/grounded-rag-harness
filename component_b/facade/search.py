@@ -15,6 +15,7 @@ Rules enforced here (docs/component_b.md sections 4 M6 and 10):
 
 import logging
 import math
+import re
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -27,13 +28,22 @@ from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
 from component_b import telemetry
+from component_b.chunker.origin import exact_digest
 from component_b.contracts import (
+    MAX_LOOKUP_CHUNKS,
+    MAX_LOOKUP_ITEMS,
+    PRINCIPAL_PATTERN,
     BError,
+    ChunkOrigin,
     ChunkRecord,
     DocumentState,
     ErrorCode,
     HealthStatus,
+    LookupChunk,
+    LookupItem,
     ParentChunk,
+    RevisionLookupResponse,
+    RevisionRef,
     SearchContext,
     SearchFilters,
     SearchResponse,
@@ -55,15 +65,18 @@ security_log = logging.getLogger("component_b.security")
 audit_log = logging.getLogger("component_b.audit")
 
 T = TypeVar("T")
+_PRINCIPAL = re.compile(PRINCIPAL_PATTERN)
 
 __all__ = [
     "active_embedding_version",
     "embed_query",
     "get_chunks",
     "get_neighbors",
+    "get_origins",
     "get_parent",
     "health",
     "keyword_search",
+    "lookup_by_revision",
     "vector_search",
 ]
 
@@ -72,7 +85,7 @@ _BASE_COLUMNS = [
     "context_header", "chunk_type", "section_path", "page_start", "page_end", "locator",
     "char_start", "char_end", "ordinal", "token_count", "text_hash", "metadata",
     "access_control", "acl_version", "status", "is_latest", "embedding_version",
-    "chunker_version",
+    "chunker_version", "generation_id",
 ]  # fmt: skip
 _NCOLS = len(_BASE_COLUMNS)
 
@@ -117,13 +130,15 @@ def _observed(
     with telemetry.span(
         f"b.facade.{op}", request_id=request_id, tenant_id=tenant_id, k=obs.k
     ) as sp:
-        trace_id = telemetry.current_trace_id()
+        trace_id = getattr(ctx, "trace_id", None) or telemetry.current_trace_id()
         if trace_id:
             sp.set_attribute("b.trace_id", trace_id)
         try:
             yield obs
         except BException as exc:
             status, error_code = "error", str(exc.error_code)
+            if isinstance(request_id, str) and exc.error.request_id is None:
+                exc.error = exc.error.model_copy(update={"request_id": request_id})
             raise
         except Exception as exc:
             status, error_code = "error", type(exc).__name__
@@ -181,13 +196,23 @@ def _require_context(ctx: object) -> SearchContext:
     """Reject anything that is not a complete, trusted SearchContext before any query runs."""
     if not isinstance(ctx, SearchContext):
         raise _error(ErrorCode.B_CONTEXT_REQUIRED, "a SearchContext is required")
-    principals = [p for p in (ctx.principals or []) if isinstance(p, str) and p.strip()]
-    if not principals or len(principals) != len(ctx.principals):
-        raise _error(ErrorCode.B_CONTEXT_REQUIRED, "ctx.principals must be non-empty strings")
     if not ctx.tenant_id or not ctx.tenant_id.strip():
         raise _error(ErrorCode.B_CONTEXT_REQUIRED, "ctx.tenant_id is required")
-    if not ctx.request_id or not isinstance(ctx.deadline_ms, int) or ctx.deadline_ms <= 0:
+    deadline = ctx.deadline_ms
+    if not ctx.request_id or type(deadline) is not int or deadline <= 0:
         raise _error(ErrorCode.B_CONTEXT_REQUIRED, "ctx.request_id and ctx.deadline_ms required")
+    # never repaired: a guessed prefix could grant access the gateway did not mean to give
+    principals = ctx.principals
+    if (
+        not isinstance(principals, list)
+        or not principals
+        or not all(isinstance(p, str) and _PRINCIPAL.fullmatch(p) for p in principals)
+    ):
+        raise _error(
+            ErrorCode.B_INVALID_REQUEST,
+            "ctx.principals must be a non-empty list of canonical principals "
+            "('group:<name>', 'user:<name>' or 'role:<name>')",
+        )
     return ctx
 
 
@@ -280,8 +305,10 @@ def _run(
             ErrorCode.B_TIMEOUT, f"query exceeded {ctx.deadline_ms} ms", retryable=True
         ) from None
     except psycopg.OperationalError as exc:
+        # the driver's text can name hosts and users: log its class, return neither
+        audit_log.error("database unavailable: %s", type(exc).__name__)
         raise _error(
-            ErrorCode.B_BACKEND_UNAVAILABLE, f"database unavailable: {exc}", retryable=True
+            ErrorCode.B_BACKEND_UNAVAILABLE, "database unavailable", retryable=True
         ) from None
     except psycopg.Error as exc:
         raise _error(
@@ -334,7 +361,7 @@ _RECORD_FIELDS = (
     "chunk_id", "parent_id", "document_id", "document_version", "tenant_id", "text",
     "context_header", "chunk_type", "section_path", "page_start", "page_end", "locator",
     "char_start", "char_end", "ordinal", "token_count", "text_hash", "metadata",
-    "chunker_version", "is_latest", "embedding_version",
+    "chunker_version", "is_latest", "embedding_version", "generation_id",
 )  # fmt: skip
 
 
@@ -551,6 +578,153 @@ def get_chunks(
         return [_record(by_id[i]) for i in ids if i in by_id]
 
 
+def get_origins(
+    ctx: SearchContext, chunk_ids: Sequence[str], *, include_superseded: bool = False
+) -> list[ChunkOrigin]:
+    """Source maps of the chunks the caller may read, in the order requested, under the same
+    permission filter as get_chunks. Unknown ids, forbidden ids and chunks without a map
+    (indexed before migration 009) are all silently absent: treat them as unsupported."""
+    with _observed("get_origins", ctx) as obs:
+        ctx = _require_context(ctx)
+        ids = _check_ids(chunk_ids)
+
+        def work(conn: psycopg.Connection, active: ActiveEmbedding):
+            perm, params = _permission_sql(ctx, active, include_superseded)
+            sql = (
+                f"SELECT {_select_columns(active)}, o.origin FROM chunks "
+                "JOIN chunk_origins o ON o.chunk_id = chunks.chunk_id "
+                f"WHERE {perm} AND chunks.chunk_id = ANY(%s)"
+            )
+            return conn.execute(sql, [*params, ids]).fetchall()
+
+        rows, active = _run(ctx, work, obs)
+        by_id: dict[str, ChunkOrigin] = {}
+        kept = _verified(ctx, active, include_superseded, rows, obs)
+        _finish(obs, kept, SearchFilters(include_superseded=include_superseded))
+        for row in kept:
+            record = _record(row)
+            origin = _checked_origin(ctx, record, row[_NCOLS])
+            if origin is None:
+                continue
+            by_id[record.chunk_id] = origin
+        obs.ids = [i for i in ids if i in by_id]
+        obs.returned = len(by_id)
+        return [by_id[i] for i in obs.ids]
+
+
+def _checked_origin(ctx: SearchContext, record: ChunkRecord, stored: object) -> ChunkOrigin | None:
+    """The stored source map, or None (logged) when it does not belong to the chunk as stored."""
+    try:
+        origin = ChunkOrigin.model_validate(stored)
+    except ValidationError:
+        origin = None
+    if (
+        origin is None
+        or origin.chunk_id != record.chunk_id
+        or origin.generation_id != record.generation_id
+        or origin.exact_digest != exact_digest(record.text)
+    ):
+        audit_log.error(
+            "source map does not match the stored chunk request_id=%s chunk_id=%s",
+            ctx.request_id,
+            record.chunk_id,
+        )
+        return None
+    return origin
+
+
+# --- registry lookup (platform adapter) -------------------------------------------------------
+
+
+def _check_items(items: object) -> list[RevisionRef]:
+    bad = _error(
+        ErrorCode.B_INVALID_REQUEST,
+        f"items must be 1..{MAX_LOOKUP_ITEMS} of (document_id, document_version, "
+        "generation_id, chunk_ids?)",
+    )
+    if not isinstance(items, list | tuple) or not 1 <= len(items) <= MAX_LOOKUP_ITEMS:
+        raise bad
+    out = []
+    for item in items:
+        if isinstance(item, tuple) and len(item) in (3, 4):
+            item = dict(zip(RevisionRef.model_fields, item, strict=False))
+        try:
+            out.append(RevisionRef.model_validate(item))
+        except ValidationError:
+            raise bad from None
+    return out
+
+
+def lookup_by_revision(
+    ctx: SearchContext,
+    items: Sequence[RevisionRef | Mapping[str, Any] | tuple],
+    *,
+    include_superseded: bool = False,
+) -> RevisionLookupResponse:
+    """ChunkRecord + ChunkOrigin of exact revisions, for the platform's source registry (D and E
+    reach B through it, never through B's tables).
+
+    Same permission filter as search. Items the caller may not read, unknown items and replaced or
+    deleted generations are all absent, with no count. A chunk without a valid source map is left
+    out. Items keep the request order; chunks follow `chunk_ids`, else section and ordinal."""
+    with _observed("lookup_by_revision", ctx) as obs:
+        ctx = _require_context(ctx)
+        refs = _check_items(items)
+
+        def work(conn: psycopg.Connection, active: ActiveEmbedding):
+            perm, params = _permission_sql(ctx, active, include_superseded)
+            found, total = [], 0
+            for ref in refs:  # one query per item, whether or not the caller may see it
+                only = "" if ref.chunk_ids is None else " AND chunks.chunk_id = ANY(%s)"
+                sql = (
+                    f"SELECT {_select_columns(active)}, o.origin FROM chunks "
+                    "JOIN chunk_origins o ON o.chunk_id = chunks.chunk_id "
+                    f"WHERE {perm} AND chunks.document_id = %s AND chunks.document_version = %s "
+                    f"AND chunks.generation_id = %s{only} "
+                    "ORDER BY chunks.page_start NULLS LAST, chunks.section_path, chunks.ordinal, "
+                    "chunks.chunk_id LIMIT %s"
+                )
+                args = [*params, ref.document_id, ref.document_version, ref.generation_id]
+                if ref.chunk_ids is not None:
+                    args.append(list(ref.chunk_ids))
+                rows = conn.execute(sql, [*args, MAX_LOOKUP_CHUNKS + 1]).fetchall()
+                total += len(rows)
+                if total > MAX_LOOKUP_CHUNKS:  # refuse, never truncate
+                    raise _error(
+                        ErrorCode.B_INVALID_REQUEST,
+                        f"more than {MAX_LOOKUP_CHUNKS} chunks requested: pass chunk_ids",
+                    )
+                found.append(rows)
+            return found
+
+        found, active = _run(ctx, work, obs)
+        out: list[LookupItem] = []
+        all_kept: list[tuple] = []
+        for ref, rows in zip(refs, found, strict=True):
+            chunks: dict[str, LookupChunk] = {}
+            for row in _verified(ctx, active, include_superseded, rows, obs):
+                record = _record(row)
+                origin = _checked_origin(ctx, record, row[_NCOLS])
+                if origin is not None:
+                    chunks[record.chunk_id] = LookupChunk(chunk=record, origin=origin)
+                    all_kept.append(row)
+            order = chunks if ref.chunk_ids is None else dict.fromkeys(ref.chunk_ids)
+            ordered = [chunks[i] for i in order if i in chunks]
+            if ordered:
+                out.append(
+                    LookupItem(
+                        document_id=ref.document_id,
+                        document_version=ref.document_version,
+                        generation_id=ref.generation_id,
+                        chunks=ordered,
+                    )
+                )
+        _finish(obs, all_kept, SearchFilters(include_superseded=include_superseded))
+        return RevisionLookupResponse(
+            request_id=ctx.request_id, index_version=active.version, items=out
+        )
+
+
 def _check_ids(chunk_ids: Sequence[str]) -> list[str]:
     if (
         isinstance(chunk_ids, str)
@@ -629,6 +803,7 @@ def get_neighbors(
                 f"SELECT {_select_columns(active)} FROM chunks JOIN chunks a ON a.chunk_id = %s "
                 "AND a.document_id = chunks.document_id "
                 "AND a.document_version = chunks.document_version "
+                "AND a.generation_id = chunks.generation_id "
                 "AND a.section_path = chunks.section_path AND a.tenant_id = chunks.tenant_id "
                 "AND a.access_control && %s::text[] "
                 "AND chunks.chunk_id <> a.chunk_id "

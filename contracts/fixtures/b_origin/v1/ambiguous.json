@@ -1,0 +1,215 @@
+{
+  "description": "Refused: table t1 claims page 1 but its table block is on page 2.",
+  "record": {
+    "schema_version": "1.0",
+    "ingestion_id": "ING-20261223-d64460c7",
+    "trace_id": "TRACE-74ab3dd037b4",
+    "document_id": "DOC001",
+    "document_version": "v1",
+    "version_action": "new",
+    "previous_version": null,
+    "content_hash": "sha256:3b65822c748fbf8552a8f3f5d2711fc5144faeade93f3b696c9018581bdce1bc",
+    "tenant_id": "TENANT_ACME",
+    "source_type": "pdf",
+    "mime_type": "application/pdf",
+    "title": "Employee Handbook 2026",
+    "language": null,
+    "page_count": 2,
+    "provenance": {
+      "source_id": "hr-portal",
+      "source_ref": "hr-portal://documents/handbook_pdf",
+      "ingested_at": "2026-12-23T15:30:59.360056Z",
+      "pipeline_version": "component-a/1.0.0",
+      "extractors": {
+        "pdf": "pdfplumber-0.11.11"
+      },
+      "security_policy_version": "sec-v1",
+      "redaction_policy_version": "redact-v1"
+    },
+    "access_context": {
+      "supplied_by": "hr-portal",
+      "visibility": "internal",
+      "allowed_groups": [
+        "all-employees"
+      ]
+    },
+    "pages": [
+      {
+        "page_number": 1,
+        "page_label": "1",
+        "location": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null
+        },
+        "status": "ok",
+        "extraction_method": "native",
+        "text": "Employee Handbook\n\nThis handbook applies to all employees.\n\n4 Employee Benefits\n\nBenefits start on the first day.",
+        "blocks": [
+          {
+            "block_id": "p1-b1",
+            "type": "heading",
+            "text": "Employee Handbook",
+            "heading_path": [
+              "Employee Handbook"
+            ],
+            "level": 1,
+            "table_id": null,
+            "location": null
+          },
+          {
+            "block_id": "p1-b2",
+            "type": "paragraph",
+            "text": "This handbook applies to all employees.",
+            "heading_path": [
+              "Employee Handbook"
+            ],
+            "level": null,
+            "table_id": null,
+            "location": null
+          },
+          {
+            "block_id": "p1-b3",
+            "type": "heading",
+            "text": "4 Employee Benefits",
+            "heading_path": [
+              "Employee Handbook",
+              "4 Employee Benefits"
+            ],
+            "level": 2,
+            "table_id": null,
+            "location": null
+          },
+          {
+            "block_id": "p1-b4",
+            "type": "paragraph",
+            "text": "Benefits start on the first day.",
+            "heading_path": [
+              "Employee Handbook",
+              "4 Employee Benefits"
+            ],
+            "level": null,
+            "table_id": null,
+            "location": null
+          }
+        ]
+      },
+      {
+        "page_number": 2,
+        "page_label": "2",
+        "location": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null
+        },
+        "status": "ok",
+        "extraction_method": "native",
+        "text": "4.2 Leave Policy\n\nPaid leave is 20 days per year. Unused leave carries over to the next year.\n\nEmployee level: Intern | Annual leave: 10 days\nEmployee level: Associate | Annual leave: 20 days",
+        "blocks": [
+          {
+            "block_id": "p2-b1",
+            "type": "heading",
+            "text": "4.2 Leave Policy",
+            "heading_path": [
+              "Employee Handbook",
+              "4 Employee Benefits",
+              "4.2 Leave Policy"
+            ],
+            "level": 3,
+            "table_id": null,
+            "location": null
+          },
+          {
+            "block_id": "p2-b2",
+            "type": "paragraph",
+            "text": "Paid leave is 20 days per year. Unused leave carries over to the next year.",
+            "heading_path": [
+              "Employee Handbook",
+              "4 Employee Benefits",
+              "4.2 Leave Policy"
+            ],
+            "level": null,
+            "table_id": null,
+            "location": null
+          },
+          {
+            "block_id": "p2-b3",
+            "type": "table",
+            "text": "Employee level: Intern | Annual leave: 10 days\nEmployee level: Associate | Annual leave: 20 days",
+            "heading_path": [
+              "Employee Handbook",
+              "4 Employee Benefits",
+              "4.2 Leave Policy"
+            ],
+            "level": null,
+            "table_id": "t1",
+            "location": null
+          }
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "table_id": "t1",
+        "page_number": 1,
+        "location": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null
+        },
+        "heading_path": [
+          "Employee Handbook",
+          "4 Employee Benefits",
+          "4.2 Leave Policy"
+        ],
+        "caption": null,
+        "headers": [
+          "Employee level",
+          "Annual leave"
+        ],
+        "rows": [
+          [
+            "Intern",
+            "10 days"
+          ],
+          [
+            "Associate",
+            "20 days"
+          ]
+        ]
+      }
+    ],
+    "processing_status": "completed",
+    "security_status": "passed",
+    "redaction_status": "not_required",
+    "redaction_summary": {},
+    "failed_pages": [],
+    "warnings": [],
+    "errors": []
+  },
+  "manifest": {
+    "document_id": "DOC001",
+    "tenant_id": "TENANT_ACME",
+    "source_path": "/hr/policies/handbook.pdf",
+    "filename": null,
+    "doc_type": null,
+    "owner_department": "HR",
+    "access_control": null,
+    "trust_level": "approved",
+    "effective_date": "2026-01-01",
+    "supersedes": null
+  },
+  "expected_error": {
+    "error_code": "B_SOURCE_MAP_AMBIGUOUS",
+    "message": "no unambiguous source map for chunk 6ea5ad3c9448c894b57e: table t1 says page 1, its block is on 2",
+    "retryable": false,
+    "stage": "M2_chunk_origin",
+    "document_id": "DOC001",
+    "document_version": "v1",
+    "request_id": null,
+    "resulting_state": "INDEX_FAILED"
+  }
+}

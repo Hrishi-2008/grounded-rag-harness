@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "6faf1bb3169ad17906a7",
+      "parent_id": "dd3fdb4a9ee093952ed7",
       "document_id": "DOC004",
       "document_version": "v1",
       "text": "Employee level | Annual leave | Note\nIntern | 10 days | Pro-rated, from joining\nAssociate | 20 days | Two lines: first, second\nManager | 25 days | —",
@@ -21,8 +21,8 @@
   ],
   "children": [
     {
-      "chunk_id": "90c8c387dd8394d34681",
-      "parent_id": "6faf1bb3169ad17906a7",
+      "chunk_id": "c7490f60b8ee109f345f",
+      "parent_id": "dd3fdb4a9ee093952ed7",
       "document_id": "DOC004",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -41,8 +41,8 @@
         "ref": null,
         "page_label": null
       },
-      "char_start": 0,
-      "char_end": 0,
+      "char_start": null,
+      "char_end": null,
       "ordinal": 0,
       "token_count": 35,
       "text_hash": "sha256:ddaf850ca68f95c2f4defa8899d0498ad820d6300894c211d0ef59e83da1f5db",
@@ -63,7 +63,7 @@
           "s1-b1"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     }
   ]
 }

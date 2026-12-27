@@ -20,6 +20,7 @@ from component_b.contracts import (
     InputSection,
     InputTable,
     Locator,
+    RowSource,
     TrustLevel,
 )
 from component_b.errors import raise_b
@@ -103,6 +104,7 @@ def _merge_continued_tables(tables: list[InputTable], pages: list[InputPage]) ->
             ids = prev.table_ids or [prev.table_id]
             row_pages = prev.row_pages or [prev.page_number] * len(prev.rows)
             end = t.page_number
+            sources = prev.row_sources or _row_sources(prev)
             locator = prev.locator
             if locator.kind == "page":
                 locator = locator.model_copy(update={"end": end})
@@ -111,6 +113,7 @@ def _merge_continued_tables(tables: list[InputTable], pages: list[InputPage]) ->
                     "rows": [*prev.rows, *t.rows],
                     "row_pages": [*row_pages, *([end] * len(t.rows))],
                     "table_ids": [*ids, t.table_id],
+                    "row_sources": [*sources, *_row_sources(t)],
                     "page_end": end,
                     "locator": locator,
                 }
@@ -118,6 +121,14 @@ def _merge_continued_tables(tables: list[InputTable], pages: list[InputPage]) ->
         else:
             merged.append(t)
     return merged
+
+
+def _row_sources(t: InputTable) -> list[RowSource]:
+    """Each row of one of A's own tables, before any merge."""
+    return [
+        RowSource(table_id=t.table_id, row_index=i, page_number=t.page_number, locator=t.locator)
+        for i in range(len(t.rows))
+    ]
 
 
 def _continues(prev: InputTable, t: InputTable, position: dict[str, tuple[int, int, int]]) -> bool:

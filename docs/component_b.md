@@ -191,7 +191,7 @@ Search on the small card, read the whole section. That is the parent-child idea.
 
 **Context header (cheap, big win):** each child stores a breadcrumb like `HR Policy v3 > 4 Leave > 4.2 Annual Leave`. The embedding and BM25 text = header + chunk text. The **citation text** stays the raw chunk text only. This helps a chunk like “24 days per year” match “annual leave”, because the heading words travel with it.
 
-**Provenance on every child:** `page_start`, `page_end`, `char_start`, `char_end` (offsets in A’s page text), `section_path`, `ordinal`.
+**Provenance on every child:** `page_start`, `page_end`, `char_start`, `char_end` (offsets in A’s page text; `null` on table chunks, whose text B renders, see section 25), `section_path`, `ordinal`.
 
 **Deterministic IDs:**
 
@@ -214,7 +214,7 @@ Same document + same chunker version = same IDs. So re-running ingestion does no
 - No empty chunk. No child above the max tokens.
 - Every child has a `page_start` and a `parent_id` that exists.
 - Children of a parent, in order, cover the parent’s text (allowing for overlap).
-- `doc.pages[p].text[char_start:char_end]` gives back exactly the chunk text. This is what makes citations provable.
+- `doc.pages[p].text[char_start:char_end]` gives back exactly the chunk text. This is what makes citations provable for text chunks; every chunk also has a `ChunkOrigin` (section 25).
 
 ### M3. Embedding Batcher & Cache 🔢
 
@@ -393,7 +393,7 @@ Open question for the team: who fills this in? An admin upload form is the simpl
   "status": "ACTIVE",
   "is_latest": true,
   "embedding_version": "bge-small-en-v1.5@<rev>|norm=l2|prefix=v1",
-  "chunker_version": "chunker-1.0.0"
+  "chunker_version": "chunker-1.1.0"
 }
 ```
 
@@ -419,7 +419,7 @@ The ACL is copied onto every chunk row on purpose (denormalized). The search fil
 
 ## 7. Search API contract for Component C 🔌
 
-B gives C seven functions. Every one requires a trusted `SearchContext`, and every one applies the permission filter inside the query. C fuses results with RRF; B does not.
+The facade's public functions (versioned contract: section 26). Every one requires a trusted `SearchContext`, and every one applies the permission filter inside the query. C fuses results with RRF; B does not.
 
 | Function | What it does | Used by |
 | --- | --- | --- |
@@ -428,7 +428,9 @@ B gives C seven functions. Every one requires a trusted `SearchContext`, and eve
 | `keyword_search(ctx, query_text, k, filters)` | Top-k chunks by BM25 | C |
 | `get_chunks(ctx, chunk_ids)` | Fetch chunks by ID (still permission-checked) | C, D |
 | `get_parent(ctx, chunk_id)` | Fetch the parent section of a chunk | D |
+| `get_origins(ctx, chunk_ids)` | Source map of each chunk (section 25) | D, E |
 | `get_neighbors(ctx, chunk_id, before, after)` | Fetch the chunks just before and after | D |
+| `lookup_by_revision(ctx, items)` | Record + source map of exact revisions | Platform registry (for D, E) |
 | `health()` | Index status, active embedding version, counts | Ops |
 
 ### Request
@@ -458,6 +460,7 @@ B gives C seven functions. Every one requires a trusted `SearchContext`, and eve
 
 ```json
 {
+  "schema_version": "component-b.search.v1",
   "request_id": "REQ-7f3a",
   "search_type": "keyword",
   "index_version": "bge-small-en-v1.5@<rev>|bm25-v1",
@@ -509,6 +512,7 @@ B’s one rule: **a document is either fully searchable or not searchable at all
 | `B_ACL_MISSING` | No access list | No | Quarantine, alert admin |
 | `B_METADATA_INVALID` | Unknown trust level, bad date | No | Quarantine, alert admin |
 | `B_CHUNK_INVARIANT` | A chunk breaks an invariant (empty, too long, no page) | No | Fail document, alert B owner (it is a bug) |
+| `B_SOURCE_MAP_AMBIGUOUS` | A chunk cannot be mapped to exactly one source (section 25) | No | Document `INDEX_FAILED`, nothing activated; fix A's record |
 | `B_EMBED_FAILED` | Model error or timeout after 3 retries | Yes | Document stays `EMBED_FAILED`, retried by the job runner |
 | `B_INDEX_WRITE_FAILED` | Database write fails | Yes | Transaction rolls back, retried |
 | `B_VERSION_CONFLICT` | Same version uploaded twice with different content hash | No | Reject, alert admin |
@@ -518,8 +522,8 @@ B’s one rule: **a document is either fully searchable or not searchable at all
 
 | Code | When | Retryable | What C should do |
 | --- | --- | --- | --- |
-| `B_CONTEXT_REQUIRED` | No `SearchContext` or empty principals | No | Fail the request. Never retry without identity |
-| `B_INVALID_REQUEST` | `k` out of range, unknown filter | No | Fix the call |
+| `B_CONTEXT_REQUIRED` | No `SearchContext`, or no tenant, request id or deadline | No | Fail the request. Never retry without identity |
+| `B_INVALID_REQUEST` | `k` out of range, unknown filter, empty or non-canonical principals | No | Fix the call |
 | `B_TIMEOUT` | Deadline would be missed | Yes, within C’s retry budget | Retry once or continue with the other search type |
 | `B_BACKEND_UNAVAILABLE` | Database down | Yes | Retry with backoff, then report to E |
 | `B_EMBEDDING_VERSION_MISMATCH` | Query vector made with a different model version | No | Call `embed_query` from B |
@@ -905,6 +909,8 @@ A's traces.
 - Blocks with `type == "table"` are marked `skip_for_text`. Tables are chunked **only** from
   `record.tables`, so a table is never indexed twice. A's table block text (`Header: value | ...`) is not
   used.
+- Cell values are rendered exactly as A sends them (no whitespace normalization), so each cell
+  segment of the chunk's `ChunkOrigin` equals A's value (section 25).
 - `headers` becomes `header_row`. The header is repeated in every chunk, rows are never split, groups
   of 10 rows (fewer if the 400-token cap needs it).
 - Section path and context header use the table's own `heading_path` (not a guess from the page);
@@ -975,7 +981,7 @@ drifts from A's file.
 
 ## 20. Lifecycle (M5)
 
-- `component_b/lifecycle/states.py` holds `ALLOWED`, the one table of legal transitions; anything else raises `B_INVALID_TRANSITION`. Extra edges beyond section 9: `STAGING -> SUPERSEDED` (stored but older than the ACTIVE version), and retry edges `EMBED_FAILED -> CHUNKED`, `INDEX_FAILED -> EMBEDDED`, `QUARANTINED -> RECEIVED`. `DELETED` is terminal.
+- `component_b/lifecycle/states.py` holds `ALLOWED`, the one table of legal transitions; anything else raises `B_INVALID_TRANSITION`. Extra edges beyond section 9: `STAGING -> SUPERSEDED` (stored but older than the ACTIVE version), `CHUNKED -> INDEX_FAILED` (no source map), and retry edges `EMBED_FAILED -> CHUNKED`, `INDEX_FAILED -> EMBEDDED`, `QUARANTINED -> RECEIVED`. `DELETED` is terminal.
 - `activate`, `delete`, `update_acl` and `purge_deleted` each take the per-document advisory lock and change state in one transaction. A partial unique index (`documents_one_latest`) makes two latest versions of a document impossible even if the code were wrong.
 - `activate` runs post-write checks (chunks > 0, equals the count recorded by `write_staging`, every chunk has a vector), then supersedes the previous ACTIVE version and activates the new one. A version with an older `effective_date` than the ACTIVE one is stored SUPERSEDED, not latest, and flagged `effective_date_older_than_active`.
 - `delete` does not promote an older SUPERSEDED version; that is a manual re-activation decision (not allowed by the state machine today).
@@ -985,7 +991,7 @@ drifts from A's file.
 
 ## 21. Search facade (M6)
 
-- `component_b/facade/` is the only read path. Every function takes a `SearchContext` first; a missing or empty context raises `B_CONTEXT_REQUIRED` before any connection is opened.
+- `component_b/facade/` is the only read path. Every function takes a `SearchContext` first; a missing or incomplete context raises `B_CONTEXT_REQUIRED`, and empty or non-canonical principals `B_INVALID_REQUEST`, before any connection is opened.
 - The permission filter is built in one function (`_permission_sql`): `tenant_id = ctx.tenant_id AND access_control && ctx.principals AND status AND (is_latest OR include_superseded) AND embedding_version = active`, parameterised. `include_superseded` adds SUPERSEDED rows (kept old versions) of documents the caller can already read; `status = 'ACTIVE'` alone would make it a no-op because superseded rows have status SUPERSEDED. Filters (`doc_type`, `trust_level`, `effective_on`, `include_superseded`) only add AND conditions; unknown keys such as `access_control` raise `B_INVALID_REQUEST`.
 - Every returned row is re-checked in Python (tenant, ACL, status, latest, embedding version). A failing row is dropped and logged on `component_b.security` as `SECURITY ALERT`; the count goes to the `component_b.audit` log and never to the caller (`filtered_out_by_acl` is always null).
 - `ctx.deadline_ms` becomes `statement_timeout` for the transaction; hitting it raises `B_TIMEOUT` (retryable). Connection failures raise `B_BACKEND_UNAVAILABLE`.
@@ -1045,3 +1051,104 @@ drifts from A's file.
 ### 23.3 Deleting the latest version
 
 `delete(conn, document_id, version)` on the ACTIVE latest version: in the same transaction, after marking it DELETED, the most recent non-deleted SUPERSEDED version (`effective_date DESC NULLS LAST, created_at DESC, document_version DESC`; it must have chunks and a vector for the active embedding) becomes ACTIVE + `is_latest`, on the document and all its chunks (new transition SUPERSEDED to ACTIVE). If none qualifies, the document has no searchable version. Deleting a SUPERSEDED version, or all versions (`version=None`), promotes nothing. The result is a list of deleted versions with a `.promoted` attribute.
+
+## 24. Generations
+
+Closes integration risk register item 2 and B remediation item 1. Before this, `check_version` compared A's original-bytes `content_hash` at (document_id, document_version) *before* enrichment, so a reprocessing of the same bytes under a new ACL or policy could be reported as a duplicate (or an old staging activated), and the key had no tenant.
+
+### 24.1 Validate first
+
+`ingest` runs the adapter and M1 before any duplicate or version decision: tenant match, `completed`, security passed, ACL resolved (empty means quarantine), trusted manifest with `trust_level`. Input that fails is never a duplicate. Errors that are not failure states (held or outcome records, partial input, tenant mismatch, security not passed) write nothing at all.
+
+### 24.2 Identity
+
+A *generation* is one indexed rendition of (tenant_id, document_id, document_version). `component_b/generation.py` (pure functions):
+
+| Field | Definition |
+| --- | --- |
+| `protected_digest` | sha256 of A's final protected page texts in order (length-prefixed), the text B indexes. NOT A's `content_hash`, which is kept as `documents.original_content_hash` |
+| `acl_digest` | sha256 of the sorted, de-duplicated principals |
+| `policy_digest` | sha256 of trust_level, doc_type, effective_date, A's `security_policy_version` and `redaction_policy_version` (provenance) |
+| `chunker_version`, `embedding_version` | the chunker constant and the ACTIVE embedding version |
+| `representation_id` | optional. None until A sends a representation descriptor; B never invents one. When present it is stored and part of the hash |
+| `generation_id` | sha256 over all of the above plus tenant_id, document_id, document_version |
+
+`EnrichedDocument.generation` carries them. `chunk_id` and `parent_id` hash `tenant_id` and `generation_id` as well, so they are identical for identical generations and differ otherwise (chunker output golden files were regenerated: only ids changed).
+
+### 24.3 Decisions
+
+`writer.decide` (pure) applied under the per-(tenant, document) advisory lock, in this order:
+
+1. The same generation is ACTIVE or SUPERSEDED: **duplicate**, nothing written, nothing embedded (an early lock-free check avoids chunking and embedding; the locked check is authoritative).
+2. A live generation of the same version exists and the input's `provenance.ingested_at` is older than its `source_ingested_at`: **B_STALE_GENERATION**. An older generation is never reactivated by a retry. A newer STAGING generation blocks older input in the same way. A generation that was **replaced** needs an input strictly newer than everything stored for the version: a manifest-only change keeps A's `ingested_at`, so an equal timestamp is treated as a retry of the earlier job (also after the replacement was deleted). Nothing is written, not even a failure row.
+3. The same generation is STAGING (crash before activation): resumed without re-embedding. It was staged with the ACL that gave it this generation_id, so it is the intended ACL. The same generation deleted on purpose (`delete`) stays deleted: duplicate.
+4. Otherwise a **new generation**: staged, then `activate` replaces the live generation of that version in ONE transaction. The old generation becomes DELETED with `replaced_by`; the new one takes its state and `is_latest`. After the commit nothing of the old generation is searchable. A changed ACL or policy alone makes a new generation and reuses cached embeddings (the cache key is the text and embedding version). A generation that was only replaced can be staged again by a strictly newer input (widening the ACL back takes a new A ingestion, not only a manifest edit).
+
+Staging recovery: `write_staging` discards STAGING rows of other generations of the same version, and `activate(expected_acl_digest=)` (which `ingest` always passes) discards a staged generation whose `acl_digest` differs and raises B_STALE_GENERATION. A crash after staging can therefore never activate that staging later with old permissions. A failed attempt to replace a generation (EMBED_FAILED, INDEX_FAILED) is stored as a failed row of the new generation; the live one keeps serving. At most one failed row is kept per version. A failure before a generation exists (quarantine in M1) uses `generation_id = 'unresolved'`.
+
+`IngestResult(status, generation_id, previous_generation_id, error)` with status `activated`, `duplicate`, `replaced`, `rejected`, `quarantined`. `raise_errors=False` returns failures as results (`quarantined` for a QUARANTINED outcome, `rejected` for everything else); the default raises `BException` as before. `B_VERSION_CONFLICT` is no longer raised by ingest.
+
+### 24.4 Keys (migration 008)
+
+- `documents` PRIMARY KEY (tenant_id, document_id, document_version, generation_id); `parent_chunks` and `chunks` carry `generation_id` and reference that four-column key (ON DELETE CASCADE). `documents.content_hash` is renamed `original_content_hash`; new columns `protected_digest`, `acl_digest`, `policy_digest`, `embedding_version`, `representation_id`, `source_ingested_at`, `replaced_by`.
+- Partial unique indexes: one latest per (tenant_id, document_id); one ACTIVE/SUPERSEDED generation and one STAGING generation per (tenant_id, document_id, document_version).
+- The advisory lock key hashes tenant and document. Lifecycle functions filter on tenant and generation; `activate`, `delete` and `update_acl` take `tenant_id=` and refuse a `document_id` that exists in several tenants when it is not given. The facade queries already filtered on tenant; `get_neighbors` also joins on `generation_id`.
+- Existing rows get `legacy-<sha256>` generation ids and `legacy` digests; their chunk ids are not rewritten. The next ingest creates a real generation and replaces the legacy one. Rollback SQL is in the migration header.
+
+### 24.5 Open points
+
+- The manifest carries no revision, so two manifest versions applied to the same A record cannot be ordered by time. A retry of an already replaced generation is refused, but a queued job with an older manifest that never ran before, or whose replaced row `purge_deleted` has removed, would be accepted. A manifest revision (platform AccessSnapshot `policy_revision`) would close this.
+- `update_acl` changes the ACL in place and stores the new `acl_digest`, but does not change the `generation_id` (chunk ids stay). The next ingest of the *original* input is a duplicate of that generation.
+- Reprocessing that produces an empty ACL is quarantined, but the live generation of that version keeps serving (the failed row is stored beside it). Whether a quarantine should also withdraw the live generation is a policy question for the lead.
+- A representation descriptor from A (blueprint "Representation") is not available yet: `ingest(..., representation_id=)` stores and hashes one when given.
+- `embedding_version` is part of the identity, so switching the active embedding makes the next ingest of the same input a new generation (it reuses nothing but cached vectors of the new version).
+
+## 25. ChunkOrigin (source maps)
+
+Closes integration risk register item 3 and B remediation item 2. Contract `component-b.chunk-origin.v1` (`contracts/schemas/ChunkOrigin.schema.json`, examples in `contracts/fixtures/b_origin/v1/`). One record per chunk, so that D and E can prove which exact source span supports a claim.
+
+**All offsets are Unicode code points (Python `str` indices), half-open.** They are not bytes or UTF-16 units; a consumer in another language must convert.
+
+| Field | Meaning |
+| --- | --- |
+| `chunk_id`, `generation_id` | the chunk and the generation it belongs to (section 24) |
+| `representation_id` | null until A sends a representation descriptor |
+| `exact_digest` | sha256 of the chunk text exactly as stored. Use this for integrity |
+| `text_hash` | sha256 of the *normalized* text (whitespace collapsed). Used for dedup, not integrity |
+| `source_block_ids` | A's block ids, ordered (same as `metadata.source_block_ids`; for a table chunk, the table blocks of the whole table) |
+| `segments` | ordered, no gaps or overlaps, covering the whole chunk text |
+| `page_start`, `page_end`, `heading_path` | as on the chunk (`heading_path` is its `section_path`) |
+
+Segment kinds:
+
+- `text`: `block_id`, `page_index`, `page_number`, `locator`, `block_start`, `block_end`. The offsets are in A's protected **page** text, and `page_text[block_start:block_end] == chunk_text[chunk_start:chunk_end]`.
+- `cell`: `table_id`, `row_index`, `column_index`, `column` (header name; names can repeat, so `column_index` is the key), `page_index`, `page_number`, `locator`. The chunk interval is exactly A's cell value. For a continued table every cell points to A's **original** table, row and page, never the merged table. Empty cells have no segment.
+- `rendered`: `role` `header` (the header line, repeated in every chunk of the table) or `separator` (` | `, newlines, the blank line between blocks). **Not source: never cite it.** A claim that rests only on rendered text is unsupported; to cite a column name, use A's `headers` through `table_id`.
+
+**Construction and refusal.** The chunker records where each chunk was taken from and builds the segments from those positions; it never searches for a value, so repeated values are not a problem. Every slice and cell is then checked against the source. A contradiction (text differs, a block or table id that is not unique, a table whose page disagrees with the page of its table block, a cell without a column) raises `B_SOURCE_MAP_AMBIGUOUS`: it is logged, the document is `INDEX_FAILED`, nothing is embedded or activated, and a live generation of that version keeps serving.
+
+**Storage and access.** Migration 009 adds `chunk_origins`, written in the same transaction as its chunk and removed with it. `get_origins(ctx, chunk_ids)` applies the same tenant, ACL, status and embedding filter as `get_chunks`; unknown and forbidden ids are absent. A map whose `exact_digest` no longer matches the stored chunk is not served. Treat an absent origin as unsupported.
+
+**Changes to `ChunkRecord`.** `char_start` / `char_end` are now nullable and null for table chunks (before: 0, 0). Chunker version is `chunker-1.1.0`: chunk ids changed, and re-ingesting a stored document creates a new generation that has origins. Documents indexed earlier have no origins until then.
+
+## 26. Public contract v1 (for C and the platform)
+
+Closes B remediation item 3 on B's side. Schemas: `contracts/schemas/`. Recorded examples and the blueprint row mapping: `contracts/fixtures/b_facade/v1/`. C and D own their adapters.
+
+**SearchContext** (from the gateway's verified identity):
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| `tenant_id` | str | required |
+| `principals` | list[str] | non-empty; each `group:<name>`, `user:<name>` or `role:<name>`, no surrounding space. Matched exactly against the chunk ACL; B never adds or guesses a prefix (`hr` is refused). Ingestion only writes `group:` entries today, so `user:` and `role:` match nothing yet |
+| `request_id` | str | required; echoed in responses and errors |
+| `deadline_ms` | int | positive; a strict integer (no bool, str or float) |
+| `trace_id` | str or null | optional; used for the span, log and audit row |
+
+**SearchResponse** carries `schema_version: "component-b.search.v1"`. Existing fields keep their names. Additions in this version: `schema_version`, and `chunk.generation_id` on every `ChunkRecord`. All contracts reject unknown fields, so a reader that validates strictly must update its copy.
+
+**Error envelope.** Failures are raised as `BException`; `.error` is a `BError`: `error_code`, `message`, `retryable`, `stage`, plus nullable `document_id`, `document_version`, `request_id` (set by the facade), `resulting_state`. Messages name ids, fields, versions and limits, never document text, query text or connection details.
+
+**Indistinguishable denial.** `get_chunks`, `get_parent`, `get_neighbors`, `get_origins` and `lookup_by_revision` filter in SQL and answer an unknown, forbidden, other-tenant, deleted or replaced id the same way: the same empty value, no error, no count, the same statements run and the same audit shape. This removes observable branches; it is not a constant-time guarantee (the database still does slightly different work for an id that exists).
+
+**Registry lookup.** `lookup_by_revision(ctx, items, include_superseded=False)`, `items` being 1..50 of `(document_id, document_version, generation_id, chunk_ids?)`, returns a `RevisionLookupResponse` (`component-b.lookup.v1`): per readable item its `ChunkRecord` + `ChunkOrigin` pairs. Same permission filter as search (only the latest version unless `include_superseded`). Unreadable items are absent. A chunk without a valid source map is left out. More than 1000 chunks in one call is `B_INVALID_REQUEST` (pass `chunk_ids`); nothing is truncated. D and E reach it through the platform adapter and never read B's tables.

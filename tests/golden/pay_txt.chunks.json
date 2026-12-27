@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "afb1957230a9e220cf0b",
+      "parent_id": "e68d261032c6f7dfc4fe",
       "document_id": "DOC003",
       "document_version": "v1",
       "text": "Salary band: ₹50,000 to ₹80,000 per month. Cold-room limit: −10°C; notice period 10–15 days.",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "parent_id": "deddb95de5026cdeda9c",
+      "parent_id": "3fed81062e2020fbfbdb",
       "document_id": "DOC003",
       "document_version": "v1",
       "text": "Water (H₂O) and café rules: café spelt with a combining accent.\n\n- Apply through the HR portal\n- Give two weeks notice",
@@ -40,8 +40,8 @@
   ],
   "children": [
     {
-      "chunk_id": "0807acf74112d04eac13",
-      "parent_id": "afb1957230a9e220cf0b",
+      "chunk_id": "a8cbc5c99250702f7ddb",
+      "parent_id": "e68d261032c6f7dfc4fe",
       "document_id": "DOC003",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -82,11 +82,11 @@
           "s1-b2"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "786a067b560d8d444116",
-      "parent_id": "deddb95de5026cdeda9c",
+      "chunk_id": "b0cce04262950a2a482a",
+      "parent_id": "3fed81062e2020fbfbdb",
       "document_id": "DOC003",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -129,7 +129,7 @@
           "s1-b5"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     }
   ]
 }

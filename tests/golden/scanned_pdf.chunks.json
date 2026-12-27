@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "4c06068da26f295599b9",
+      "parent_id": "4cdc5ab5c231ad55e1db",
       "document_id": "DOC007",
       "document_version": "v1",
       "text": "Paid leave is 20 days per year.",
@@ -21,8 +21,8 @@
   ],
   "children": [
     {
-      "chunk_id": "fa9961d49c387613b815",
-      "parent_id": "4c06068da26f295599b9",
+      "chunk_id": "5d1d91b901187bfb8ffe",
+      "parent_id": "4cdc5ab5c231ad55e1db",
       "document_id": "DOC007",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -63,7 +63,7 @@
           "p1-b1"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     }
   ]
 }

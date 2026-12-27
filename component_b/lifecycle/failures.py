@@ -11,7 +11,7 @@ from datetime import datetime
 
 import psycopg
 
-from component_b.contracts import FAILED_STATES, BError, DocumentState, ErrorCode
+from component_b.contracts import FAILED_STATES, BError, DocumentState, ErrorCode, Generation
 from component_b.errors import raise_b
 from component_b.store.writer import advisory_key
 
@@ -34,6 +34,10 @@ class FailedDocument:
     error_stage: str | None
     retryable: bool | None
     failed_at: datetime
+    generation_id: str | None = None
+
+
+UNRESOLVED = "unresolved"  # generation_id of a failure that happened before a generation existed
 
 
 def record_failure(
@@ -45,6 +49,7 @@ def record_failure(
     document_id: str,
     document_version: str,
     content_hash: str,
+    generation: Generation | None = None,
     access_control: list[str] | None = None,
     trust_level: str | None = None,
     doc_type: str | None = None,
@@ -52,10 +57,13 @@ def record_failure(
     effective_date=None,
     chunker_version: str | None = None,
 ) -> bool:
-    """Store a failure as the document's state. Returns False (and writes nothing) when the
-    version already exists in a live state (ACTIVE, SUPERSEDED, DELETED): a failed attempt must
-    never disturb a stored version. `from_state` is where the pipeline was; the move to
-    `error.resulting_state` must be in the state machine."""
+    """Store a failure as the state of one generation. Returns False (and writes nothing) when
+    that generation already exists in a live state (ACTIVE, SUPERSEDED, DELETED): a failed
+    attempt must never disturb a stored generation. A failed attempt to REPLACE a generation
+    leaves the live one serving. `from_state` is where the pipeline was; the move to
+    `error.resulting_state` must be in the state machine. `generation` is None when the failure
+    happened before one existed (e.g. quarantine in M1): the row then uses generation_id
+    'unresolved'. At most one failed row is kept per version (the newest)."""
     to_state = error.resulting_state
     if to_state not in FAILED_STATES:
         raise_b(
@@ -69,17 +77,31 @@ def record_failure(
         from_state, to_state, document_id=document_id, document_version=document_version
     )
     message = (error.message or "")[:MAX_MESSAGE_CHARS]
+    gen_id = generation.generation_id if generation else UNRESOLVED
     with conn.transaction():
-        conn.execute("SELECT pg_advisory_xact_lock(%s)", (advisory_key(document_id),))
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (advisory_key(tenant_id, document_id),))
+        conn.execute(
+            "DELETE FROM documents WHERE tenant_id = %s AND document_id = %s "
+            "AND document_version = %s AND generation_id <> %s AND state = ANY(%s)",
+            (
+                tenant_id,
+                document_id,
+                document_version,
+                gen_id,
+                [s.value for s in FAILED_STATES],
+            ),
+        )
         written = conn.execute(
-            "INSERT INTO documents (document_id, document_version, tenant_id, content_hash, state, "
-            "is_latest, access_control, acl_version, trust_level, doc_type, title, effective_date, "
+            "INSERT INTO documents (tenant_id, document_id, document_version, generation_id, "
+            "original_content_hash, protected_digest, acl_digest, policy_digest, "
+            "embedding_version, representation_id, source_ingested_at, state, is_latest, "
+            "access_control, acl_version, trust_level, doc_type, title, effective_date, "
             "chunker_version, error_code, error_message, error_stage, error_retryable, failed_at) "
-            "VALUES (%(id)s, %(ver)s, %(tenant)s, %(hash)s, %(state)s, false, %(acl)s, 1, "
-            "%(trust)s, %(type)s, %(title)s, %(eff)s, %(chunker)s, %(code)s, %(msg)s, %(stage)s, "
-            "%(retry)s, now()) "
-            "ON CONFLICT (document_id, document_version) DO UPDATE SET "
-            "state = EXCLUDED.state, content_hash = EXCLUDED.content_hash, "
+            "VALUES (%(tenant)s, %(id)s, %(ver)s, %(gen)s, %(hash)s, %(pd)s, %(ad)s, %(pol)s, "
+            "%(emb)s, %(rep)s, %(ing)s, %(state)s, false, %(acl)s, 1, %(trust)s, %(type)s, "
+            "%(title)s, %(eff)s, %(chunker)s, %(code)s, %(msg)s, %(stage)s, %(retry)s, now()) "
+            "ON CONFLICT (tenant_id, document_id, document_version, generation_id) DO UPDATE SET "
+            "state = EXCLUDED.state, original_content_hash = EXCLUDED.original_content_hash, "
             "access_control = EXCLUDED.access_control, trust_level = EXCLUDED.trust_level, "
             "doc_type = EXCLUDED.doc_type, title = EXCLUDED.title, "
             "effective_date = EXCLUDED.effective_date, chunker_version = EXCLUDED.chunker_version, "
@@ -88,10 +110,17 @@ def record_failure(
             "failed_at = now(), is_latest = false "
             "WHERE documents.state = ANY(%(overwritable)s) RETURNING 1",
             {
+                "tenant": tenant_id,
                 "id": document_id,
                 "ver": document_version,
-                "tenant": tenant_id,
+                "gen": gen_id,
                 "hash": content_hash,
+                "pd": generation.protected_digest if generation else None,
+                "ad": generation.acl_digest if generation else None,
+                "pol": generation.policy_digest if generation else None,
+                "emb": generation.embedding_version if generation else None,
+                "rep": generation.representation_id if generation else None,
+                "ing": generation.source_ingested_at if generation else None,
                 "state": to_state.value,
                 "acl": list(access_control or []),
                 "trust": trust_level,
@@ -108,11 +137,11 @@ def record_failure(
         ).fetchone()
         if written is None:
             return False
-        # chunks of a version that was staged and then failed must not stay "STAGING" forever
+        # chunks of a generation that was staged and then failed must not stay "STAGING"
         conn.execute(
-            "UPDATE chunks SET status = %s, is_latest = false "
-            "WHERE document_id = %s AND document_version = %s",
-            (to_state.value, document_id, document_version),
+            "UPDATE chunks SET status = %s, is_latest = false WHERE tenant_id = %s "
+            "AND document_id = %s AND document_version = %s AND generation_id = %s",
+            (to_state.value, tenant_id, document_id, document_version, gen_id),
         )
     return True
 
@@ -124,42 +153,51 @@ def list_failed(conn: psycopg.Connection, tenant_id: str) -> list[FailedDocument
         raise_b(ErrorCode.B_INVALID_REQUEST, "tenant_id is required", stage=STAGE)
     rows = conn.execute(
         "SELECT document_id, document_version, state, error_code, error_message, error_stage, "
-        "error_retryable, failed_at FROM documents WHERE tenant_id = %s AND state = ANY(%s) "
+        "error_retryable, failed_at, generation_id FROM documents "
+        "WHERE tenant_id = %s AND state = ANY(%s) "
         "ORDER BY failed_at DESC, document_id, document_version",
         (tenant_id, [s.value for s in FAILED_STATES]),
     ).fetchall()
     conn.rollback()
     return [
-        FailedDocument(r[0], r[1], DocumentState(r[2]), r[3], r[4], r[5], r[6], r[7]) for r in rows
+        FailedDocument(r[0], r[1], DocumentState(r[2]), r[3], r[4], r[5], r[6], r[7], r[8])
+        for r in rows
     ]
 
 
-def mark_staged_failed(conn: psycopg.Connection, error: BError) -> None:
-    """A STAGING version failed its post-write check: the version becomes INDEX_FAILED (with
-    error_code/message/timestamp) and its chunks stop being STAGING. Used by `activate`."""
+def mark_staged_failed(
+    conn: psycopg.Connection, error: BError, *, tenant_id: str, generation_id: str
+) -> None:
+    """A STAGING generation failed its post-write check: it becomes INDEX_FAILED (with
+    error_code/message/timestamp) and its chunks stop being STAGING. Used by `activate`. A live
+    generation of the same version, if any, keeps serving."""
     document_id, version = error.document_id, error.document_version
     check_transition(
         DocumentState.STAGING, DocumentState.INDEX_FAILED,
         document_id=document_id, document_version=version,
     )  # fmt: skip
     with conn.transaction():
-        conn.execute("SELECT pg_advisory_xact_lock(%s)", (advisory_key(document_id),))
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (advisory_key(tenant_id, document_id),))
         done = conn.execute(
             "UPDATE documents SET state = 'INDEX_FAILED', is_latest = false, error_code = %s, "
             "error_message = %s, error_stage = %s, error_retryable = %s, failed_at = now() "
-            "WHERE document_id = %s AND document_version = %s AND state = 'STAGING' RETURNING 1",
+            "WHERE tenant_id = %s AND document_id = %s AND document_version = %s "
+            "AND generation_id = %s AND state = 'STAGING' RETURNING 1",
             (
                 str(error.error_code),
                 (error.message or "")[:MAX_MESSAGE_CHARS],
                 error.stage,
                 error.retryable,
+                tenant_id,
                 document_id,
                 version,
+                generation_id,
             ),
         ).fetchone()
         if done:
             conn.execute(
                 "UPDATE chunks SET status = 'INDEX_FAILED', is_latest = false "
-                "WHERE document_id = %s AND document_version = %s",
-                (document_id, version),
+                "WHERE tenant_id = %s AND document_id = %s AND document_version = %s "
+                "AND generation_id = %s",
+                (tenant_id, document_id, version, generation_id),
             )

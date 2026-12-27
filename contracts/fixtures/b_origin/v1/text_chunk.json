@@ -1,0 +1,76 @@
+{
+  "description": "A text chunk over several blocks: text segments joined by rendered separators.",
+  "a_fixture": "handbook_docx",
+  "chunk_text": "Paid leave is 20 days per year.\n\n- Apply through the HR portal\n- Give two weeks notice",
+  "origin": {
+    "schema_version": "component-b.chunk-origin.v1",
+    "offset_unit": "unicode_code_point",
+    "chunk_id": "e7ef304420003177095e",
+    "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+    "representation_id": null,
+    "exact_digest": "sha256:9ed29f997899c46c88f6b6a9ec160878e18a31abe551e53eb62ae8a818a6cee2",
+    "text_hash": "sha256:ee4c78ccbc608a2cfd6fe9f67656d63291d1de5783973eaa20f12e5f832fe779",
+    "source_block_ids": [
+      "s2-b3",
+      "s2-b4"
+    ],
+    "segments": [
+      {
+        "chunk_start": 0,
+        "chunk_end": 31,
+        "kind": "text",
+        "block_id": "s2-b3",
+        "page_index": 1,
+        "page_number": null,
+        "locator": {
+          "kind": "paragraphs",
+          "start": 4,
+          "end": 4,
+          "ref": null,
+          "page_label": null
+        },
+        "block_start": 39,
+        "block_end": 70
+      },
+      {
+        "chunk_start": 31,
+        "chunk_end": 33,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 33,
+        "chunk_end": 86,
+        "kind": "text",
+        "block_id": "s2-b4",
+        "page_index": 1,
+        "page_number": null,
+        "locator": {
+          "kind": "paragraphs",
+          "start": 5,
+          "end": 6,
+          "ref": null,
+          "page_label": null
+        },
+        "block_start": 72,
+        "block_end": 125
+      }
+    ],
+    "page_start": null,
+    "page_end": null,
+    "heading_path": [
+      "4 Employee Benefits",
+      "4.2 Leave Policy"
+    ]
+  },
+  "source": {
+    "pages": [
+      {
+        "page_index": 1,
+        "page_number": null,
+        "text": "4 Employee Benefits\n\n4.2 Leave Policy\n\nPaid leave is 20 days per year.\n\n- Apply through the HR portal\n- Give two weeks notice\n\nEmployee level: Intern | Annual leave: 10 days\nEmployee level: Associate | Annual leave: 20 days"
+      }
+    ],
+    "tables": []
+  }
+}

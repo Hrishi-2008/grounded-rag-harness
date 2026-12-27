@@ -7,9 +7,11 @@ from .search import (
     embed_query,
     get_chunks,
     get_neighbors,
+    get_origins,
     get_parent,
     health,
     keyword_search,
+    lookup_by_revision,
     vector_search,
 )
 
@@ -20,8 +22,10 @@ __all__ = [
     "embed_query",
     "get_chunks",
     "get_neighbors",
+    "get_origins",
     "get_parent",
     "health",
     "keyword_search",
+    "lookup_by_revision",
     "vector_search",
 ]

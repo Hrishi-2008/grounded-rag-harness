@@ -7,6 +7,9 @@ from .enums import DocumentState, ErrorCode
 
 
 class BError(Strict):
+    """The error envelope. Raised inside `component_b.errors.BException`; `message` names ids,
+    fields and limits only, never document text."""
+
     error_code: ErrorCode
     message: str
     retryable: bool

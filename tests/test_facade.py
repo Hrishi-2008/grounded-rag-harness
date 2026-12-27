@@ -152,7 +152,7 @@ def test_empty_principals_raise_even_if_validation_was_bypassed(monkeypatch):
     for c in (forged, blank):
         with pytest.raises(BException) as exc:
             facade.keyword_search(c, "leave")
-        assert exc.value.error_code == ErrorCode.B_CONTEXT_REQUIRED
+        assert exc.value.error_code == ErrorCode.B_INVALID_REQUEST
     with pytest.raises(ValidationError):  # the model itself also refuses an empty list
         SearchContext(tenant_id=TENANT, principals=[], request_id="r", deadline_ms=1000)
 
@@ -259,19 +259,23 @@ def test_hostile_query_text_is_just_tokens(world):
 def _bulk(dsn, n_other: int, n_mine: int):
     """n_other chunks for group:other and n_mine for group:restricted, random vectors."""
     statements = """
-    INSERT INTO documents (document_id, document_version, tenant_id, content_hash, state,
-        is_latest, access_control, trust_level, doc_type, title, chunker_version, chunk_count)
-    VALUES ('BULK', 'v1', %(t)s, 'sha256:x', 'ACTIVE', true, '{group:other}', 'approved',
-        'policy', 'bulk', 'c', %(n)s);
+    INSERT INTO documents (document_id, document_version, tenant_id, generation_id,
+        original_content_hash, protected_digest, acl_digest, policy_digest, source_ingested_at,
+        state, is_latest, access_control, trust_level, doc_type, title, chunker_version,
+        chunk_count)
+    VALUES ('BULK', 'v1', %(t)s, 'bulk-gen', 'sha256:x', 'p', 'a', 'o', now(), 'ACTIVE', true,
+        '{group:other}', 'approved', 'policy', 'bulk', 'c', %(n)s);
     --SPLIT--
-    INSERT INTO parent_chunks (parent_id, document_id, document_version, tenant_id, text,
-        section_path) VALUES ('bulk-parent', 'BULK', 'v1', %(t)s, 'p', '{S}');
+    INSERT INTO parent_chunks (parent_id, document_id, document_version, tenant_id,
+        generation_id, text, section_path)
+    VALUES ('bulk-parent', 'BULK', 'v1', %(t)s, 'bulk-gen', 'p', '{S}');
     --SPLIT--
-    INSERT INTO chunks (chunk_id, parent_id, document_id, document_version, tenant_id, text,
-        context_header, chunk_type, section_path, page_start, page_end, char_start, char_end,
+    INSERT INTO chunks (chunk_id, parent_id, document_id, document_version, tenant_id,
+        generation_id, text, context_header, chunk_type, section_path, page_start, page_end,
+        char_start, char_end,
         ordinal, token_count, text_hash, metadata, access_control, status, is_latest,
         embedding, embedding_version, chunker_version)
-    SELECT 'bulk-' || g, 'bulk-parent', 'BULK', 'v1', %(t)s, 'bulk text ' || g, 'hdr',
+    SELECT 'bulk-' || g, 'bulk-parent', 'BULK', 'v1', %(t)s, 'bulk-gen', 'bulk text ' || g, 'hdr',
         'text', '{S}', 1, 1, 0, 1, g, 1, 'sha256:' || repeat('0', 64),
         jsonb_build_object('doc_type','policy','title','bulk','trust_level','approved',
             'access_control', '["group:other"]'::jsonb, 'acl_version', 1, 'trace_id','t',

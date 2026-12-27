@@ -101,7 +101,8 @@ CHUNK_RECORD = {
     "status": "ACTIVE",
     "is_latest": True,
     "embedding_version": "bge-small-en-v1.5@<rev>|norm=l2|prefix=v1",
-    "chunker_version": "chunker-1.0.0",
+    "chunker_version": "chunker-1.1.0",
+    "generation_id": "9f2c41d0",
 }
 
 CONTEXT = {

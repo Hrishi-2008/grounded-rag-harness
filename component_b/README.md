@@ -63,8 +63,15 @@ print(result.state, result.outcome, result.chunks)  # ACTIVE activated 4
 
 - ACL comes from A's `access_context["allowed_groups"]` (stored as `group:<name>`), intersected with
   `manifest.access_control` when given. An empty result raises `B_ACL_MISSING` (quarantine).
-- Ingest again with the same version and hash: no-op (`outcome == "duplicate"`,
-  `code == B_DUPLICATE_VERSION`). Same version, other hash: `B_VERSION_CONFLICT`.
+- `ingest` validates first (tenant match, completed, security passed, ACL, trusted manifest), then
+  decides on the **generation** of (tenant, document, version): the same generation again is a
+  no-op (`status == "duplicate"`, `code == B_DUPLICATE_VERSION`, nothing written, not even
+  embedded). A changed protected text, ACL, trust level, doc type, effective date or policy
+  version is a new generation that **replaces** the live one in one transaction
+  (`status == "replaced"`, `previous_generation_id` set); a narrowed ACL cuts off the removed
+  group on the very next search and reuses cached embeddings. An input whose
+  `provenance.ingested_at` is older than the live generation raises `B_STALE_GENERATION`, and so
+  does bringing back a replaced generation without a strictly newer one. See "Generations" below.
 - A new `document_version` of the same `document_id` supersedes the old one atomically; an older
   `effective_date` than the active version is stored but not made latest (`flags` has
   `effective_date_older_than_active`).
@@ -76,6 +83,34 @@ print(result.state, result.outcome, result.chunks)  # ACTIVE activated 4
   searchable version. Deleting a SUPERSEDED version, or all versions at once, promotes nothing.
 - `ingest` returns a final state. A failure raises `BException` **and** is stored (next section).
 
+## Generations
+
+A generation is one indexed rendition of `(tenant_id, document_id, document_version)`. Its
+`generation_id` is a sha256 over `tenant_id`, `document_id`, `document_version`,
+`protected_digest` (the protected page texts B indexes, not A's original-bytes `content_hash`,
+which is stored as `original_content_hash`), `acl_digest`, `policy_digest` (trust level, doc type,
+effective date, A's security and redaction policy versions), `chunker_version`,
+`embedding_version` and `representation_id` (null until A sends a descriptor).
+
+`IngestResult(status, generation_id, previous_generation_id, error)`: `activated`, `duplicate`,
+`replaced`, `rejected`, `quarantined`. Errors are raised as `BException`; pass
+`raise_errors=False` to get them back as `rejected` / `quarantined` results. Keys include the
+tenant: the same `document_id` in two tenants is two documents. `chunk_id` and `parent_id` hash
+tenant and generation, so they differ between generations and are identical for identical ones.
+Admin functions (`activate`, `delete`, `update_acl`) take `tenant_id=`; without it the
+`document_id` must exist in one tenant only. Staging rows of other generations (a crash left the
+old ACL there) are discarded, and `activate(..., expected_acl_digest=)` refuses them.
+Migration `008_generations.sql` documents the key change and its rollback.
+
+## Citing a source
+
+`get_origins(ctx, chunk_ids)` returns a `ChunkOrigin` per chunk: ordered segments that map each
+part of `chunk.text` to A's page text (`text`), to one cell of one of A's original tables
+(`cell`), or mark it as B's own text (`rendered`: never cite it). Offsets are Unicode code points.
+Table chunks have `char_start`/`char_end` null. Contract: `contracts/schemas/ChunkOrigin.schema.json`,
+examples in `contracts/fixtures/b_origin/v1/` (regenerate with
+`python scripts/make_origin_fixtures.py`); details in `docs/component_b.md` section 25.
+
 ## Failed documents
 
 `QUARANTINED` (no ACL, bad metadata), `EMBED_FAILED` and `INDEX_FAILED` (write error or failed
@@ -84,7 +119,7 @@ post-write check) are rows in `documents` with `error_code`, `error_message`, `e
 contains document text. They have no ACTIVE/SUPERSEDED chunks, so they are never searchable.
 Ingesting the same version again replaces the failed row; a failed attempt never touches a live
 (ACTIVE, SUPERSEDED, DELETED) version. Rejections that are not failure states
-(`B_INPUT_INVALID`, `B_VERSION_CONFLICT`, ...) are only raised.
+(`B_INPUT_INVALID`, `B_STALE_GENERATION`, ...) are only raised.
 
 - `lifecycle.list_failed(conn, tenant_id)`: the tenant's failed documents, newest first (admin
   function; the facade role cannot read `documents`).
@@ -103,7 +138,9 @@ vector (`--force` overrides).
 ## Public API: `component_b.facade`
 
 Everything takes a `SearchContext` first, built from the **gateway's verified identity** (never
-from the user's message):
+from the user's message). `principals` must be canonical (`group:hr`, `user:ravi`, `role:engineer`);
+anything else is `B_INVALID_REQUEST`. Versioned contract: `docs/component_b.md` section 26; recorded
+examples: `contracts/fixtures/b_facade/v1/`.
 
 ```python
 from component_b import facade
@@ -128,7 +165,9 @@ keyword = facade.keyword_search(ctx, "annual leave entitlement", k=30)
 | `keyword_search(ctx, query_text, k=30, filters=None)` | `SearchResponse` | BM25 over context header + text |
 | `get_chunks(ctx, chunk_ids)` | `list[ChunkRecord]` | request order; unknown and forbidden ids are both absent |
 | `get_parent(ctx, chunk_id)` | `ParentChunk \| None` | inherits the child's permission |
+| `get_origins(ctx, chunk_ids)` | `list[ChunkOrigin]` | source maps; same permission filter as `get_chunks` |
 | `get_neighbors(ctx, chunk_id, before=1, after=1)` | `list[ChunkRecord]` | same section, by ordinal, anchor excluded |
+| `lookup_by_revision(ctx, items)` | `RevisionLookupResponse` | for the platform registry: record + source map of exact generations, allowed items only |
 | `health()` | `HealthStatus` | active embedding version, counts by status, index status (`ok`/`degraded`/`down`) |
 
 - **Filters** (`SearchFilters`): `doc_type`, `trust_level`, `effective_on`, `include_superseded`.
@@ -157,13 +196,15 @@ Raised as `component_b.errors.BException` carrying a `BError` (`error_code`, `me
 | `B_ACL_MISSING` | M1, `update_acl` | no | no readable principal: quarantine / empty ACL refused |
 | `B_METADATA_INVALID` | M1 | no | unknown trust level, bad date: quarantine |
 | `B_CHUNK_INVARIANT` | M2 | no | a chunk breaks an invariant: a bug in B |
+| `B_SOURCE_MAP_AMBIGUOUS` | M2, M4 | no | a chunk cannot be mapped to exactly one source; `INDEX_FAILED`, nothing activated |
 | `B_EMBED_FAILED` | M3 | yes | model error after 3 attempts (`EMBED_FAILED`) |
 | `B_INDEX_WRITE_FAILED` | M4, M5 | yes | write rolled back, or post-write check failed (`INDEX_FAILED`) |
-| `B_VERSION_CONFLICT` | M4 | no | same version, different content hash |
-| `B_DUPLICATE_VERSION` | `ingest` | n/a | same version and hash: no-op (info on the result, not raised) |
+| `B_VERSION_CONFLICT` | (none) | no | no longer raised: the same version with other content is a new generation |
+| `B_STALE_GENERATION` | M4, M5 | no | input older than the live or staged generation (`provenance.ingested_at`), a replaced generation without a newer input, or a staged generation with an older ACL; nothing is written or activated |
+| `B_DUPLICATE_VERSION` | `ingest` | n/a | same generation already stored: no-op (info on the result, not raised) |
 | `B_INVALID_TRANSITION` | M5 | no | the state machine does not allow that transition |
-| `B_CONTEXT_REQUIRED` | facade | no | no valid `SearchContext` (no query ran) |
-| `B_INVALID_REQUEST` | facade | no | `k` out of 1..200, unknown filter key, bad ids |
+| `B_CONTEXT_REQUIRED` | facade | no | no `SearchContext`, or no tenant, request id or deadline (no query ran) |
+| `B_INVALID_REQUEST` | facade | no | `k` out of 1..200, unknown filter key, bad ids or lookup items, non-canonical principals |
 | `B_TIMEOUT` | facade | yes | `deadline_ms` exceeded |
 | `B_BACKEND_UNAVAILABLE` | facade | yes | database down, or the HNSW index is missing or still building (keyword search still works) |
 | `B_EMBEDDING_VERSION_MISMATCH` | facade | no | query vector from another model or dimension: use `facade.embed_query` |

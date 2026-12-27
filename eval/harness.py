@@ -109,7 +109,7 @@ def build_index(
     import psycopg
 
     with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("TRUNCATE chunks, parent_chunks, documents, search_audit")
+        conn.execute("TRUNCATE chunk_origins, chunks, parent_chunks, documents, search_audit")
     cache = cache if cache is not None else InMemoryEmbeddingCache()
     for record, manifest in corpus or load_corpus():
         assert isinstance(manifest, IngestionManifest)

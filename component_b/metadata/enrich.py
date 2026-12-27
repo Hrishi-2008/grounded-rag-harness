@@ -6,8 +6,11 @@ from pathlib import PurePosixPath
 
 from component_b.a_schema import NormalizedDocument
 from component_b.adapters import from_component_a
+from component_b.chunker.config import CHUNKER_VERSION
 from component_b.config import DEFAULT_ADAPTER_CONFIG, AdapterConfig
 from component_b.contracts import BInputDocument, EnrichedDocument, IngestionManifest
+from component_b.embedder.config import EMBEDDING_VERSION
+from component_b.generation import build_generation
 
 from .rules import doc_type_from_path
 
@@ -33,7 +36,13 @@ def enrich(
     record: NormalizedDocument,
     manifest: IngestionManifest,
     config: AdapterConfig = DEFAULT_ADAPTER_CONFIG,
+    *,
+    embedding_version: str = EMBEDDING_VERSION,
+    representation_id: str | None = None,
 ) -> EnrichedDocument:
+    """M1. Validates first (tenant, completed, security passed, ACL, trusted manifest: see the
+    adapter), then resolves doc_type and title, then computes the generation identity.
+    `embedding_version` is the ACTIVE embedding version the document will be indexed with."""
     doc = from_component_a(record, manifest, config)
 
     flags: list[str] = []
@@ -69,5 +78,12 @@ def enrich(
         page_count=len(doc.pages),
         section_count=len(doc.sections),
         flags=flags,
+        generation=build_generation(
+            doc,
+            doc_type=doc_type,
+            chunker_version=CHUNKER_VERSION,
+            embedding_version=embedding_version,
+            representation_id=representation_id,
+        ),
     )
     return EnrichedDocument.model_validate(data)

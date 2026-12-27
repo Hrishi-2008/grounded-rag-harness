@@ -385,24 +385,18 @@ def test_table_parent_exists_and_holds_all_rows():
 
 
 def test_id_formulas():
+    """chunk_id and parent_id hash tenant_id and generation_id too (docs section 24)."""
     doc = enriched_fixture("handbook_pdf")
     parents, children = chunk(doc)
     c, p = children[0], parents[0]
+    tenant, gen = doc.tenant_id, doc.generation.generation_id
     path = "/".join(c.section_path)
-    assert (
-        c.chunk_id
-        == hashlib.sha256(f"DOC001|v1|{path}|{c.ordinal}|{CHUNKER_VERSION}".encode()).hexdigest()[
-            :20
-        ]
-    )
-    assert (
-        p.parent_id
-        == hashlib.sha256(
-            f"DOC001|v1|{'/'.join(p.section_path)}|parent|{CHUNKER_VERSION}".encode()
-        ).hexdigest()[:20]
-    )
-    assert chunk_id_for("DOC001", "v1", tuple(c.section_path), c.ordinal) == c.chunk_id
-    assert parent_id_for("DOC001", "v1", tuple(p.section_path), 0) == p.parent_id
+    key = f"{tenant}|{gen}|DOC001|v1|{path}|{c.ordinal}|{CHUNKER_VERSION}"
+    assert c.chunk_id == hashlib.sha256(key.encode()).hexdigest()[:20]
+    pkey = f"{tenant}|{gen}|DOC001|v1|{'/'.join(p.section_path)}|parent|{CHUNKER_VERSION}"
+    assert p.parent_id == hashlib.sha256(pkey.encode()).hexdigest()[:20]
+    assert chunk_id_for(tenant, gen, "DOC001", "v1", tuple(c.section_path), c.ordinal) == c.chunk_id
+    assert parent_id_for(tenant, gen, "DOC001", "v1", tuple(p.section_path), 0) == p.parent_id
     assert c.text_hash == text_hash(c.text) and len(c.chunk_id) == 20
 
 

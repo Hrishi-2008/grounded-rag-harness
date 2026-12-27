@@ -125,29 +125,28 @@ def test_error_halfway_leaves_zero_rows_and_is_retryable(db, monkeypatch):
     assert counts(db)["chunks"] > 0
 
 
-def test_same_version_different_content_is_a_version_conflict(db):
+def test_a_different_original_hash_alone_is_not_a_new_generation(db):
+    """The identity is the protected text, ACL and policy B indexes, not A's original-bytes hash."""
     record, manifest = load_fixture("handbook_pdf")
     ingest(record, manifest, db, model=FakeModel(), cache=InMemoryEmbeddingCache())
     before = counts(db)
     changed = record.model_copy(update={"content_hash": "sha256:" + "0" * 64})
-    with pytest.raises(BException) as exc:
-        ingest(changed, manifest, db, model=FakeModel(), cache=InMemoryEmbeddingCache())
-    assert exc.value.error_code == ErrorCode.B_VERSION_CONFLICT
+    result = ingest(changed, manifest, db, model=FakeModel(), cache=InMemoryEmbeddingCache())
+    assert result.status == "duplicate"
     assert counts(db) == before
 
 
-def test_version_conflict_is_also_detected_under_the_lock(db):
+def test_the_duplicate_decision_is_repeated_under_the_lock(db):
     doc = enriched_fixture("handbook_pdf")
     parents, children = chunk(doc)
     from component_b.embedder import embed_chunks
 
     embedded = embed_chunks(children, model=FakeModel(), cache=InMemoryEmbeddingCache())
     with connect(db) as conn:
-        write_staging(conn, doc, parents, embedded)
-        other = doc.model_copy(update={"content_hash": "sha256:" + "1" * 64})
-        with pytest.raises(BException) as exc:
-            write_staging(conn, other, parents, embedded)
-    assert exc.value.error_code == ErrorCode.B_VERSION_CONFLICT
+        assert write_staging(conn, doc, parents, embedded).outcome == "staged"
+        again = write_staging(conn, doc, parents, embedded)
+    assert again.outcome == "duplicate" and again.state == DocumentState.STAGING
+    assert counts(db)["chunks"] == len(children)
 
 
 def test_new_version_is_added_next_to_the_old_one(db):
@@ -202,11 +201,13 @@ def test_vector_query_uses_the_hnsw_index(db, capsys):
         # Bulk rows (rolled back) so the planner sees a realistically sized table.
         conn.execute(
             "INSERT INTO chunks (chunk_id, parent_id, document_id, document_version, tenant_id, "
-            "text, context_header, chunk_type, section_path, char_start, char_end, ordinal, "
+            "generation_id, text, context_header, chunk_type, section_path, char_start, char_end, "
+            "ordinal, "
             "token_count, text_hash, metadata, access_control, status, is_latest, embedding, "
             "embedding_version, chunker_version) "
             "SELECT 'bulk' || g, c.parent_id, c.document_id, c.document_version, c.tenant_id, "
-            "'bulk text ' || g, 'hdr', 'text', c.section_path, 0, 1, g, 1, c.text_hash, "
+            "c.generation_id, 'bulk text ' || g, 'hdr', 'text', c.section_path, 0, 1, g, 1, "
+            "c.text_hash, "
             "c.metadata, c.access_control, 'ACTIVE', true, "
             "(SELECT array_agg(random()::real) FROM generate_series(1, 384) WHERE g > 0)::vector, "
             "c.embedding_version, c.chunker_version "

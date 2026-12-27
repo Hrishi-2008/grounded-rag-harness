@@ -11,7 +11,7 @@ ALLOWED: dict[S, frozenset[S]] = {
     # happy path
     S.RECEIVED: frozenset({S.ENRICHED, S.QUARANTINED}),
     S.ENRICHED: frozenset({S.CHUNKED, S.QUARANTINED}),
-    S.CHUNKED: frozenset({S.EMBEDDED, S.EMBED_FAILED}),
+    S.CHUNKED: frozenset({S.EMBEDDED, S.EMBED_FAILED, S.INDEX_FAILED}),  # INDEX: no source map
     S.EMBEDDED: frozenset({S.STAGING, S.INDEX_FAILED}),
     # STAGING -> SUPERSEDED: stored but older than the current ACTIVE version (never latest)
     S.STAGING: frozenset({S.ACTIVE, S.SUPERSEDED, S.INDEX_FAILED, S.DELETED}),

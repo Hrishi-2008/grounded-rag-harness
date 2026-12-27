@@ -193,14 +193,31 @@
   "description": "What C and D receive. Never carries the vector.",
   "properties": {
     "char_end": {
-      "minimum": 0,
-      "title": "Char End",
-      "type": "integer"
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Char End"
     },
     "char_start": {
-      "minimum": 0,
-      "title": "Char Start",
-      "type": "integer"
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Code point offset of the text in A's page text. Null for table chunks, whose text is rendered by B: use ChunkOrigin.",
+      "title": "Char Start"
     },
     "chunk_id": {
       "title": "Chunk Id",
@@ -239,6 +256,12 @@
     },
     "embedding_version": {
       "title": "Embedding Version",
+      "type": "string"
+    },
+    "generation_id": {
+      "description": "The indexed rendition of this document version.",
+      "minLength": 1,
+      "title": "Generation Id",
       "type": "string"
     },
     "is_latest": {
@@ -346,13 +369,12 @@
     "context_header",
     "chunk_type",
     "section_path",
-    "char_start",
-    "char_end",
     "ordinal",
     "token_count",
     "text_hash",
     "metadata",
     "chunker_version",
+    "generation_id",
     "status",
     "is_latest",
     "embedding_version"

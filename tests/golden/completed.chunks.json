@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "94009a1c959887fe3629",
+      "parent_id": "3b6e986b959486e2392e",
       "document_id": "DOC002",
       "document_version": "v1",
       "text": "The office is closed on 26 January and 15 August. Requests for leave go through the HR portal.",
@@ -21,8 +21,8 @@
   ],
   "children": [
     {
-      "chunk_id": "0e65cc7f7b0bffdc9f66",
-      "parent_id": "94009a1c959887fe3629",
+      "chunk_id": "62f61874dd9fca425104",
+      "parent_id": "3b6e986b959486e2392e",
       "document_id": "DOC002",
       "document_version": "v1",
       "tenant_id": "TENANT_ACME",
@@ -63,7 +63,7 @@
           "s1-b2"
         ]
       },
-      "chunker_version": "chunker-1.0.0"
+      "chunker_version": "chunker-1.1.0"
     }
   ]
 }

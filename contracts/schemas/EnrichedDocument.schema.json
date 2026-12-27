@@ -22,6 +22,72 @@
       "title": "ErrorCode",
       "type": "string"
     },
+    "Generation": {
+      "additionalProperties": false,
+      "description": "Identity of one indexed rendition of (tenant_id, document_id, document_version); see\ncomponent_b/generation.py. `representation_id` is None until A sends a descriptor.",
+      "properties": {
+        "acl_digest": {
+          "title": "Acl Digest",
+          "type": "string"
+        },
+        "chunker_version": {
+          "title": "Chunker Version",
+          "type": "string"
+        },
+        "embedding_version": {
+          "title": "Embedding Version",
+          "type": "string"
+        },
+        "generation_id": {
+          "title": "Generation Id",
+          "type": "string"
+        },
+        "original_content_hash": {
+          "description": "A's content_hash of the original bytes.",
+          "title": "Original Content Hash",
+          "type": "string"
+        },
+        "policy_digest": {
+          "title": "Policy Digest",
+          "type": "string"
+        },
+        "protected_digest": {
+          "description": "sha256 of the protected page texts B indexes.",
+          "title": "Protected Digest",
+          "type": "string"
+        },
+        "representation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Representation Id"
+        },
+        "source_ingested_at": {
+          "description": "A's provenance.ingested_at.",
+          "format": "date-time",
+          "title": "Source Ingested At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "generation_id",
+        "original_content_hash",
+        "protected_digest",
+        "acl_digest",
+        "policy_digest",
+        "chunker_version",
+        "embedding_version",
+        "source_ingested_at"
+      ],
+      "title": "Generation",
+      "type": "object"
+    },
     "InputBlock": {
       "additionalProperties": false,
       "properties": {
@@ -355,6 +421,21 @@
           "default": null,
           "title": "Row Pages"
         },
+        "row_sources": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RowSource"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Sources"
+        },
         "rows": {
           "items": {
             "items": {
@@ -576,6 +657,45 @@
       "title": "Provenance",
       "type": "object"
     },
+    "RowSource": {
+      "additionalProperties": false,
+      "description": "Where one row of a merged (continued) table came from in A's record.",
+      "properties": {
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "row_index": {
+          "description": "Index in that A table's rows.",
+          "minimum": 0,
+          "title": "Row Index",
+          "type": "integer"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_id",
+        "row_index",
+        "locator"
+      ],
+      "title": "RowSource",
+      "type": "object"
+    },
     "TrustLevel": {
       "enum": [
         "approved",
@@ -656,6 +776,9 @@
       },
       "title": "Flags",
       "type": "array"
+    },
+    "generation": {
+      "$ref": "#/$defs/Generation"
     },
     "ingestion_id": {
       "title": "Ingestion Id",
@@ -806,7 +929,8 @@
     "trust_level",
     "access_control",
     "page_count",
-    "section_count"
+    "section_count",
+    "generation"
   ],
   "title": "EnrichedDocument",
   "type": "object"

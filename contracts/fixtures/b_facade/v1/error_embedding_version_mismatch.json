@@ -1,0 +1,35 @@
+{
+  "description": "A query vector made with another model.",
+  "call": "facade.vector_search",
+  "schemas": {
+    "error": "BError"
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "group:all-employees"
+      ],
+      "request_id": "REQ-VERSION",
+      "deadline_ms": 10000,
+      "trace_id": "TRACE-REQ-VERSION"
+    },
+    "query_vector": [
+      0.0237,
+      0.0248,
+      0.0056,
+      0.047
+    ],
+    "embedding_version": "other-model@1"
+  },
+  "error": {
+    "error_code": "B_EMBEDDING_VERSION_MISMATCH",
+    "message": "query vector was made with 'other-model@1', index serves 'BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1'",
+    "retryable": false,
+    "stage": "M6_facade",
+    "document_id": null,
+    "document_version": null,
+    "request_id": "REQ-VERSION",
+    "resulting_state": null
+  }
+}

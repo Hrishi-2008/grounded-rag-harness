@@ -1,0 +1,32 @@
+{
+  "description": "The section around a chunk. null when the chunk is not visible.",
+  "call": "facade.get_parent",
+  "schemas": {
+    "request": "ChunkRequest",
+    "response": "ParentChunk"
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "group:all-employees"
+      ],
+      "request_id": "REQ-PARENT",
+      "deadline_ms": 10000,
+      "trace_id": "TRACE-REQ-PARENT"
+    },
+    "chunk_id": "4ceda7c14a788a970807"
+  },
+  "response": {
+    "parent_id": "a1ae78785f2e56078894",
+    "document_id": "DOC001",
+    "document_version": "v1",
+    "text": "This handbook applies to all employees.",
+    "section_path": [
+      "Employee Handbook"
+    ],
+    "page_start": 1,
+    "page_end": 1,
+    "locator": null
+  }
+}

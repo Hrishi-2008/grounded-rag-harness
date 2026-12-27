@@ -175,14 +175,31 @@
   "additionalProperties": false,
   "properties": {
     "char_end": {
-      "minimum": 0,
-      "title": "Char End",
-      "type": "integer"
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Char End"
     },
     "char_start": {
-      "minimum": 0,
-      "title": "Char Start",
-      "type": "integer"
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Code point offset of the text in A's page text. Null for table chunks, whose text is rendered by B: use ChunkOrigin.",
+      "title": "Char Start"
     },
     "chunk_id": {
       "title": "Chunk Id",
@@ -317,8 +334,6 @@
     "context_header",
     "chunk_type",
     "section_path",
-    "char_start",
-    "char_end",
     "ordinal",
     "token_count",
     "text_hash",

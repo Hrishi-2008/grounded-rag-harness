@@ -13,15 +13,31 @@ from .chunks import ChunkRecord
 from .document import Strict
 from .enums import SearchType, TrustLevel
 from .errors import BError
+from .origin import ChunkOrigin
+
+SEARCH_SCHEMA_VERSION = "component-b.search.v1"
+LOOKUP_SCHEMA_VERSION = "component-b.lookup.v1"
+# A principal is already canonical; the facade never adds or guesses a prefix.
+PRINCIPAL_PATTERN = r"^(group|user|role):\S(.*\S)?$"
+MAX_LOOKUP_ITEMS = 50
+MAX_LOOKUP_CHUNKS = 1000
 
 
 class SearchContext(Strict):
     """Built from the gateway's verified token. Never from the user's message."""
 
-    tenant_id: str = Field(min_length=1)
-    principals: list[str] = Field(min_length=1)
-    request_id: str = Field(min_length=1)
-    deadline_ms: int = Field(gt=0)
+    tenant_id: str = Field(min_length=1, description="Only this tenant's chunks are visible.")
+    principals: list[str] = Field(
+        min_length=1,
+        description="Canonical principals of the caller, e.g. 'group:hr'. The facade rejects "
+        "any other form with B_INVALID_REQUEST.",
+        json_schema_extra={"items": {"type": "string", "pattern": PRINCIPAL_PATTERN}},
+    )
+    request_id: str = Field(min_length=1, description="Echoed in responses and errors.")
+    deadline_ms: int = Field(
+        gt=0, strict=True, description="Time left for this call, in milliseconds."
+    )
+    trace_id: str | None = Field(default=None, description="Caller's trace id, for logs.")
 
 
 class SearchFilters(Strict):
@@ -35,6 +51,9 @@ class SearchRequest(Strict):
     context: SearchContext
     query_text: str | None = None
     query_vector: list[float] | None = None
+    embedding_version: str | None = Field(
+        default=None, description="Version query_vector was made with (vector_search)."
+    )
     k: int = Field(default=30, ge=1, le=200)
     filters: SearchFilters = Field(default_factory=SearchFilters)
 
@@ -46,6 +65,7 @@ class SearchResult(Strict):
 
 
 class SearchResponse(Strict):
+    schema_version: Literal["component-b.search.v1"] = SEARCH_SCHEMA_VERSION
     request_id: str
     search_type: SearchType
     index_version: str
@@ -57,6 +77,61 @@ class SearchResponse(Strict):
     took_ms: int = Field(ge=0)
     status: Literal["ok", "error"]
     error: BError | None = None
+
+
+class ChunkIdsRequest(Strict):
+    """get_chunks / get_origins."""
+
+    context: SearchContext
+    chunk_ids: list[str] = Field(max_length=200)
+    include_superseded: bool = False
+
+
+class ChunkRequest(Strict):
+    """get_parent (chunk_id only) / get_neighbors."""
+
+    context: SearchContext
+    chunk_id: str = Field(min_length=1)
+    before: int = Field(default=1, ge=0, le=20)
+    after: int = Field(default=1, ge=0, le=20)
+    include_superseded: bool = False
+
+
+class RevisionRef(Strict):
+    """One revision the platform registry asks for. chunk_ids null means all its chunks."""
+
+    document_id: str = Field(min_length=1)
+    document_version: str = Field(min_length=1)
+    generation_id: str = Field(min_length=1)
+    chunk_ids: list[str] | None = Field(default=None, min_length=1, max_length=200)
+
+
+class LookupRequest(Strict):
+    context: SearchContext
+    items: list[RevisionRef] = Field(min_length=1, max_length=MAX_LOOKUP_ITEMS)
+    include_superseded: bool = False
+
+
+class LookupChunk(Strict):
+    chunk: ChunkRecord
+    origin: ChunkOrigin
+
+
+class LookupItem(Strict):
+    document_id: str
+    document_version: str
+    generation_id: str
+    chunks: list[LookupChunk] = Field(min_length=1)
+
+
+class RevisionLookupResponse(Strict):
+    """Only what the caller may read. A requested item that is unknown, forbidden, replaced or
+    deleted is simply absent; nothing says which, and nothing is counted."""
+
+    schema_version: Literal["component-b.lookup.v1"] = LOOKUP_SCHEMA_VERSION
+    request_id: str
+    index_version: str
+    items: list[LookupItem]
 
 
 class HealthStatus(Strict):

@@ -1,0 +1,29 @@
+{
+  "description": "deadline_ms passed. retryable is true.",
+  "call": "facade.keyword_search",
+  "schemas": {
+    "error": "BError"
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "group:all-employees"
+      ],
+      "request_id": "REQ-TIMEOUT",
+      "deadline_ms": 50,
+      "trace_id": "TRACE-REQ-TIMEOUT"
+    },
+    "query_text": "paid leave days per year"
+  },
+  "error": {
+    "error_code": "B_TIMEOUT",
+    "message": "query exceeded 50 ms",
+    "retryable": true,
+    "stage": "M6_facade",
+    "document_id": null,
+    "document_version": null,
+    "request_id": "REQ-TIMEOUT",
+    "resulting_state": null
+  }
+}
