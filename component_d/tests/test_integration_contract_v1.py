@@ -421,3 +421,158 @@ def test_sc05_block_id_fallback_and_missing_fields_stay_null():
     assert cit.char_start is None
     assert cit.char_end is None
     assert cit.cell is None
+
+
+def test_assess_with_support_map_builds_valid_sidecar_and_handles_missing_metadata():
+    import hashlib
+    from datetime import date
+    from component_d.config import ComponentDConfig
+    from component_d.pipeline import assess_with_support_map
+    from component_d.stages.evidence_models import QueryAspect, SourceRecord
+
+    text = "Staff receive 12 sick days per year."
+    raw_digest = hashlib.sha256(text.encode()).hexdigest()
+    req_item = item(
+        page_number=None,
+        text=text,
+        generation_id="gen-1",
+        representation_id="rep-1",
+        location={"kind": "lines", "start": 1, "end": 1, "ref": None},
+        source_block_ids=["b1"],
+        exact_digest=f"sha256:{raw_digest}",
+        char_start=0,
+        char_end=len(text),
+        provenance={"source_type": "txt"},
+        metadata={"trust_level": "approved"},
+    )
+    from component_d.adapters import from_component_c_dict
+    ev_in = from_component_c_dict(result(results=[req_item]), attempt=0)
+    cfg = ComponentDConfig(require_registered_sources=True)
+    registry = {
+        ("policy", "v1"): SourceRecord(
+            document_id="policy",
+            document_version="v1",
+            authority_level="approved",
+            effective_from=date(2025, 1, 1),
+        )
+    }
+    aspects = (QueryAspect(id="leave", text="sick days", mandatory=True, entities=("12 sick days",)),)
+    key = ("policy", "v1", "c1")
+
+    env, sidecar = assess_with_support_map(
+        ev_in,
+        cfg,
+        assessment_id="a1",
+        support_attempt=1,
+        bindings={key: "bind-1"},
+        source_registry=registry,
+        as_of=date(2026, 6, 1),
+        query_requirements=aspects,
+        support_verifier=lambda _a, c: SupportJudgment(status="supported", confidence=1, quote=c.text),
+    )
+    assert env.package.evidence_status is S.SUFFICIENT
+    assert sidecar is not None
+    assert sidecar.schema_version == "component-d.support-map.v1"
+    assert sidecar.attempt == 1
+    assert sidecar.assessment_id == "a1"
+    assert sidecar.authoritative == ("leave",)
+    assert sidecar.complete == ("leave",)
+    built_cit = sidecar.requirements[0].citations[0]
+    assert built_cit.digest == raw_digest  # 'sha256:' prefix stripped for E
+    assert built_cit.representation_id == "rep-1"
+    assert built_cit.binding == "bind-1"
+    assert built_cit.start == 0 and built_cit.end == len(text)
+    assert built_cit.anchors[0].block_id == "b1"
+    # Round-trips through strict wire codec
+    assert deserialize_support_map(serialize_support_map(sidecar)) == sidecar
+
+    # Missing binding fails closed instead of fabricating a value
+    with pytest.raises(ValueError, match="missing binding"):
+        assess_with_support_map(
+            ev_in,
+            cfg,
+            assessment_id="a1",
+            support_attempt=1,
+            bindings=None,
+            source_registry=registry,
+            as_of=date(2026, 6, 1),
+            query_requirements=aspects,
+            support_verifier=lambda _a, c: SupportJudgment(status="supported", confidence=1, quote=c.text),
+        )
+
+    # Insufficient and processing-error assessments return (envelope, None)
+    empty_in = snapshot(result("empty"), attempt=0).to_evidence_input()
+    insuff_env, insuff_map = assess_with_support_map(empty_in, assessment_id="a2", support_attempt=1)
+    assert insuff_env.package.evidence_status is S.INSUFFICIENT
+    assert insuff_map is None
+
+    err_in = snapshot(
+        result("error", error={"code": "backend_timeout", "message": "Timed out", "retryable": True}),
+        attempt=0,
+    ).to_evidence_input()
+    err_env, err_map = assess_with_support_map(err_in, assessment_id="a3", support_attempt=1)
+    assert err_env.package.processing_status is P.ERROR
+    assert err_map is None
+
+
+def test_support_requirement_citation_uniqueness_uses_composite_key():
+    def cit(doc_id: str, doc_ver: str, chunk_id: str = "c1") -> SupportCitation:
+        return SupportCitation(
+            chunk_id=chunk_id,
+            document_id=doc_id,
+            document_version=doc_ver,
+            start=0,
+            end=5,
+            digest="a" * 64,
+            representation_id=f"rep-{doc_id}-{doc_ver}",
+            binding=f"bind-{doc_id}-{doc_ver}",
+        )
+
+    # 1. Same chunk_id, same document, same version -> reject
+    with pytest.raises(ValidationError, match="document_id, document_version, chunk_id"):
+        SupportRequirement(
+            key="leave",
+            status="supported",
+            required_terms=("12 days",),
+            citations=(cit("doc1", "v1", "c1"), cit("doc1", "v1", "c1")),
+        )
+
+    # 2. Same chunk_id, same document, different versions -> accept
+    req_versions = SupportRequirement(
+        key="leave",
+        status="supported",
+        required_terms=("12 days",),
+        citations=(cit("doc1", "v1", "c1"), cit("doc1", "v2", "c1")),
+    )
+    assert len(req_versions.citations) == 2
+
+    # 3. Same chunk_id, different documents -> accept
+    req_docs = SupportRequirement(
+        key="leave",
+        status="supported",
+        required_terms=("12 days",),
+        citations=(cit("doc1", "v1", "c1"), cit("doc2", "v1", "c1")),
+    )
+    assert len(req_docs.citations) == 2
+
+
+def test_digest_normalization_and_support_attempt_validation():
+    from component_d.integration_contract import _normalize_raw_digest, build_support_map
+
+    valid_hex = "a" * 64
+    assert _normalize_raw_digest(valid_hex) == valid_hex
+    assert _normalize_raw_digest(f"sha256:{valid_hex}") == valid_hex
+    for bad in (None, "", "   ", "sha256:", "sha256:not-hex", f"sha256:sha256:{valid_hex}", "md5:" + "a" * 32, valid_hex.upper()):
+        assert _normalize_raw_digest(bad) is None
+
+    empty_env = AssessmentEnvelope(
+        assessment_id="a1",
+        package=EvidencePackage(
+            request_id="r1",
+            processing_status=P.OK,
+            evidence_status=S.INSUFFICIENT,
+        ),
+    )
+    for bad_attempt in (0, -1, True, False):
+        with pytest.raises(ValueError, match="attempt must be an integer >= 1"):
+            build_support_map(empty_env, attempt=bad_attempt)  # type: ignore[arg-type]

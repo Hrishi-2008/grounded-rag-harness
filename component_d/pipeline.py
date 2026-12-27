@@ -323,3 +323,35 @@ def assess_component_c(payload: Any, config: ComponentDConfig = ComponentDConfig
     )
     return assess(request, config, raw_candidates=candidates,
                   retrieval_strategy=envelope["retrieval_strategy"], **assessment_options)
+
+
+def assess_with_support_map(
+    request: EvidenceInput,
+    config: ComponentDConfig = ComponentDConfig(),
+    *,
+    assessment_id: str,
+    support_attempt: int,
+    bindings: dict[tuple[str, str, str], str] | None = None,
+    required_terms_by_req: dict[str, tuple[str, ...]] | None = None,
+    **assessment_options: Any,
+):
+    """Run ``assess()`` and return ``(AssessmentEnvelope, SupportMapSidecar | None)``.
+
+    The sidecar is built only when ``processing_status == "ok"`` and
+    ``evidence_status == "sufficient"`` using genuinely available metadata.
+    Insufficient, conditionally sufficient, and error assessments return
+    ``(envelope, None)``. Missing required sidecar metadata raises ``ValueError``
+    rather than fabricating values.
+    """
+    from .integration_contract import AssessmentEnvelope, build_support_map
+
+    package = assess(request, config, **assessment_options)
+    envelope = AssessmentEnvelope(assessment_id=assessment_id, package=package)
+    sidecar = build_support_map(
+        envelope,
+        attempt=support_attempt,
+        question=request.original_query or None,
+        bindings=bindings,
+        required_terms_by_req=required_terms_by_req,
+    )
+    return envelope, sidecar
