@@ -41,6 +41,7 @@ class Retrieval:
     upstream: object | None = None
     error_code: str | None = None
     retryable: bool = False
+    reference_keys: tuple[tuple[str, str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -243,8 +244,13 @@ def execute(
                 return finish(Outcome.ABSTAINED)
             if hits.status != "completed":
                 return finish(Outcome.FAILED)
-            if len(hits.references) > 128 or len(set(hits.references)) != len(
-                hits.references
+            if len(hits.references) > 128 or (
+                (
+                    len(hits.reference_keys) != len(hits.references)
+                    or len(set(hits.reference_keys)) != len(hits.reference_keys)
+                )
+                if hits.reference_keys
+                else len(set(hits.references)) != len(hits.references)
             ):
                 raise HarnessError("INVALID_REFERENCES")
             if not set(hits.references).difference(seen):

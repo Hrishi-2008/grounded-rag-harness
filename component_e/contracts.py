@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+# Canonical principal format aligned with Component B (SC-06 / OD-01).
+PRINCIPAL_PATTERN = re.compile(r"^(group|user|role):\S(.*\S)?$")
 
 
 class HarnessError(ValueError):
@@ -15,6 +19,20 @@ class HarnessError(ValueError):
 def require_text(*values: str) -> None:
     if any(not isinstance(v, str) or not v.strip() for v in values):
         raise HarnessError("INVALID_INPUT")
+
+
+def is_canonical_principal(value: str) -> bool:
+    return isinstance(value, str) and PRINCIPAL_PATTERN.fullmatch(value) is not None
+
+
+def require_canonical_principals(subjects: frozenset[str]) -> frozenset[str]:
+    if (
+        not isinstance(subjects, frozenset)
+        or not subjects
+        or any(not is_canonical_principal(s) for s in subjects)
+    ):
+        raise HarnessError("INVALID_PRINCIPAL")
+    return subjects
 
 
 @dataclass(frozen=True)

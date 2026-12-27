@@ -2,24 +2,38 @@
 
 from importlib import import_module
 
-from .contracts import Context, HarnessError
+from .contracts import Context, HarnessError, require_canonical_principals
 from .controller import Retrieval, safe_retrieval_code
 
 
 class ComponentC:
-    def __init__(self, kb: object, max_chunks: int = 30):
+    def __init__(
+        self,
+        kb: object,
+        max_chunks: int = 30,
+        *,
+        canonical_principals: bool = False,
+    ):
         if type(max_chunks) is not int or max_chunks < 1:
             raise HarnessError("INVALID_CHUNK_LIMIT")
         self.api = import_module("c_retrieval")
         self.kb = kb
         self.max_chunks = max_chunks
+        self.canonical_principals = canonical_principals
 
     def retrieve(self, context: Context) -> Retrieval:
         if context.controls is None:
             raise HarnessError("MISSING_CONTROLS")
         context.controls.check()
+        if len(context.request.query) > 2000:
+            raise HarnessError("REQUEST_TOO_LARGE")
         api = self.api
         identity = context.identity
+        subjects = (
+            require_canonical_principals(identity.subjects)
+            if self.canonical_principals
+            else identity.subjects
+        )
         refinement = None
         if context.attempt > 1:
             refinement = api.Refinement(
@@ -34,7 +48,7 @@ class ComponentC:
             identity=api.Identity(
                 user_id=identity.user_id,
                 tenant_id=identity.tenant_id,
-                subjects=identity.subjects,
+                subjects=subjects,
             ),
             budget=api.Budget(
                 deadline_ms=context.controls.ledger.remaining_ms(),
@@ -63,11 +77,24 @@ class ComponentC:
             raise HarnessError("INVALID_RETRIEVAL")
         if result.status != "completed":
             return Retrieval(result.status)
-        refs = tuple(item.chunk_id for item in result.results)
-        if (
-            not refs
-            or any(not isinstance(ref, str) or not ref.strip() for ref in refs)
-            or len(set(refs)) != len(refs)
-        ):
+        if not result.results:
             raise HarnessError("INVALID_REFERENCES")
-        return Retrieval("completed", refs, result)
+        refs = tuple(item.chunk_id for item in result.results)
+        keys: list[tuple[str, str, str]] = []
+        for item in result.results:
+            doc_id = getattr(item, "document_id", None)
+            doc_ver = getattr(item, "document_version", None)
+            chunk_id = item.chunk_id
+            if (
+                not isinstance(chunk_id, str)
+                or not chunk_id.strip()
+                or not isinstance(doc_id, str)
+                or not doc_id.strip()
+                or not isinstance(doc_ver, str)
+                or not doc_ver.strip()
+            ):
+                raise HarnessError("INVALID_REFERENCES")
+            keys.append((doc_id, doc_ver, chunk_id))
+        if len(set(keys)) != len(keys):
+            raise HarnessError("INVALID_REFERENCES")
+        return Retrieval("completed", refs, result, reference_keys=tuple(keys))

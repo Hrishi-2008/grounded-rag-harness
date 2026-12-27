@@ -7,31 +7,43 @@ from typing import Any
 from .contracts import Context, HarnessError
 from .controller import Assessment, Retrieval
 from .grounding import Package
+from .support_wire import decode_assessment_envelope, decode_support_map
 
 
 def adapt_assessment(
-    envelope: dict[str, Any], request_id: str, package: Package | None = None
+    envelope: dict[str, Any],
+    request_id: str,
+    package: Package | None = None,
+    *,
+    allow_conditional: bool = False,
 ) -> Assessment:
-    """D v1 does not yet supply the per-requirement span map. Never infer it."""
-    data = envelope["package"]
+    """Strictly validate D's envelope and bind only explicit requirement maps.
+
+    Per OD-07 and pre-merge remediation, ``conditionally_sufficient`` remains
+    fail-closed (mapped to ``insufficient``) unless explicitly opted in.
+    """
+    validated = decode_assessment_envelope(envelope)
+    data = validated["package"]
     if (
-        envelope["schema_version"] != "component-d.assessment.v1"
-        or data["request_id"] != request_id
+        data["request_id"] != request_id
         or data["processing_status"] != "ok"
         or data["error"] is not None
     ):
         raise HarnessError("INVALID_ASSESSMENT")
-    if data["evidence_status"] == "insufficient":
+    status = data["evidence_status"]
+    if status == "insufficient":
+        return Assessment("insufficient", missing=tuple(data["missing_information"]))
+    if status == "conditionally_sufficient" and not allow_conditional:
         return Assessment("insufficient", missing=tuple(data["missing_information"]))
     if (
-        data["evidence_status"] != "sufficient"
+        status not in ("sufficient", "conditionally_sufficient")
         or data["conflicts"]
         or data["missing_information"]
         or data["decision_details"].get("analysis_incomplete", False) is not False
         or not package
     ):
         return Assessment("insufficient")
-    if package.revision != envelope["assessment_id"]:
+    if package.revision != validated["assessment_id"]:
         raise HarnessError("STALE_ASSESSMENT")
     expected = {
         (c.chunk, c.document, c.version, c.page)
@@ -61,7 +73,21 @@ class EvidenceMap:
     authoritative: frozenset[str]
     complete: frozenset[str]
 
-    def bind(self, context: Context, envelope: dict[str, Any]) -> Assessment:
+    @classmethod
+    def from_wire(cls, raw: object) -> "EvidenceMap":
+        """Strictly decode a companion component-d.support-map.v1 payload."""
+        request_id, attempt, question, package, authoritative, complete = (
+            decode_support_map(raw)
+        )
+        return cls(request_id, attempt, question, package, authoritative, complete)
+
+    def bind(
+        self,
+        context: Context,
+        envelope: dict[str, Any],
+        *,
+        allow_conditional: bool = False,
+    ) -> Assessment:
         supported = [r for r in self.package.requirements if r.status == "supported"]
         keys = frozenset(r.key for r in supported)
         if (
@@ -80,7 +106,12 @@ class EvidenceMap:
             )
         ):
             raise HarnessError("INVALID_EVIDENCE_MAP")
-        return adapt_assessment(envelope, self.request_id, self.package)
+        return adapt_assessment(
+            envelope,
+            self.request_id,
+            self.package,
+            allow_conditional=allow_conditional,
+        )
 
 
 @dataclass(frozen=True)
@@ -88,13 +119,21 @@ class MappedAssessor:
     assess_evidence: Callable[
         [Context, Retrieval], tuple[dict[str, Any], EvidenceMap | None]
     ]
+    allow_conditional: bool = False
 
     def assess(self, context: Context, hits: Retrieval) -> Assessment:
-        envelope, mapping = self.assess_evidence(context, hits)
+        raw_envelope, mapping = self.assess_evidence(context, hits)
+        envelope = decode_assessment_envelope(raw_envelope)
         if mapping is None:
             if envelope["package"]["evidence_status"] == "sufficient":
                 raise HarnessError("MISSING_EVIDENCE_MAP")
-            return adapt_assessment(envelope, context.run.run_id)
+            return adapt_assessment(
+                envelope,
+                context.run.run_id,
+                allow_conditional=self.allow_conditional,
+            )
         if type(mapping) is not EvidenceMap:
             raise HarnessError("INVALID_EVIDENCE_MAP")
-        return mapping.bind(context, envelope)
+        return mapping.bind(
+            context, envelope, allow_conditional=self.allow_conditional
+        )
