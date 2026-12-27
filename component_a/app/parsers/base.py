@@ -14,6 +14,7 @@ class ParseResult:
     errors: list[PageError] = field(default_factory=list)      # page-level problems only
     needs_ocr: list[int] = field(default_factory=list)          # PDF pages with no usable text layer
     image_pages: list[int] = field(default_factory=list)        # PDF pages with text and an image
+    merged_tables: list[str] = field(default_factory=list)      # tables with merged cells left unsplit
 
     @property
     def has_content(self) -> bool:
@@ -31,10 +32,14 @@ class BlockIds:
         return f"{self.prefix}-b{self.count}"
 
 
-def make_page(blocks, location, page_number=None, method="native") -> Page:
-    """A page whose text is its blocks joined by blank lines; blank when there are no blocks."""
+def make_page(blocks, location, page_number=None, method="native", page_label=None) -> Page:
+    """A page whose text is its blocks joined by blank lines; blank when there are no blocks.
+
+    page_label is the label printed in the file (a PDF's own page labels, such as "iv"), never a copy
+    of the physical page number; None when the file defines none.
+    """
     status = "ok" if blocks else "blank"
-    return Page(page_number=page_number, page_label=str(page_number) if page_number else None,
+    return Page(page_number=page_number, page_label=page_label,
                 location=location, status=status,
                 extraction_method=method if blocks else "none",
                 text="\n\n".join(b.text for b in blocks), blocks=blocks)

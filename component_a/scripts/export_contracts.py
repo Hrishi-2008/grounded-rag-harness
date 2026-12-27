@@ -1,4 +1,4 @@
-"""Writes the JSON Schemas and the four sample records into contracts/.
+"""Writes the JSON Schemas (contract v1.0 and the companion records) and the four samples into contracts/.
 
 Run from the component_a folder:  python -m scripts.export_contracts
 B builds against these files; the contract tests fail if they drift from the code.
@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from app.schemas import IngestionRequest, NormalizedDocument, OutcomeRecord
+from app.schemas.companion import Delivery, IntakeNotice, Receipt, Representation
 from app.schemas.examples import SAMPLES
 
 ROOT = Path(__file__).resolve().parent.parent / "contracts"
@@ -14,6 +15,11 @@ SCHEMAS = {
     "normalized_document.schema.json": NormalizedDocument,
     "outcome_record.schema.json": OutcomeRecord,
     "ingestion_request.schema.json": IngestionRequest,
+    # companion records, v1 (app/schemas/companion.py); NormalizedDocument 1.0 is unchanged
+    "representation.schema.json": Representation,
+    "delivery.schema.json": Delivery,
+    "intake_notice.schema.json": IntakeNotice,
+    "receipt.schema.json": Receipt,
 }
 
 

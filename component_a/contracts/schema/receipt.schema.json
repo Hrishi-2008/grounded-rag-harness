@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "B's answer for one Delivery, sent back through the trusted intake channel.",
+  "properties": {
+    "schema_version": {
+      "const": "component-a.receipt/1",
+      "default": "component-a.receipt/1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "representation_id": {
+      "pattern": "^rep-[0-9a-f]{32}$",
+      "title": "Representation Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "minLength": 1,
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "activated",
+        "duplicate",
+        "rejected",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error Code"
+    }
+  },
+  "required": [
+    "representation_id",
+    "tenant_id",
+    "status"
+  ],
+  "title": "Receipt",
+  "type": "object"
+}

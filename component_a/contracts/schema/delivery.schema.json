@@ -1,0 +1,797 @@
+{
+  "$defs": {
+    "Block": {
+      "additionalProperties": false,
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "heading",
+            "paragraph",
+            "list",
+            "table"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "heading_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Heading Path",
+          "type": "array"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "table_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table Id"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "block_id",
+        "type",
+        "text",
+        "heading_path"
+      ],
+      "title": "Block",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "UNSUPPORTED_FORMAT",
+        "FILE_TOO_LARGE",
+        "EMPTY_FILE",
+        "RESOURCE_LIMIT_EXCEEDED",
+        "CORRUPTED_FILE",
+        "ENCRYPTED_FILE",
+        "MISSING_ACCESS_CONTEXT",
+        "UNVERIFIED_ACCESS_CONTEXT",
+        "POLICY_UNAVAILABLE",
+        "SCAN_FAILED",
+        "SECURITY_BLOCKED",
+        "OCR_FAILED",
+        "PARTIAL_EXTRACTION",
+        "REDACTION_FAILED",
+        "SCHEMA_INVALID",
+        "DUPLICATE_DOCUMENT"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "Location": {
+      "additionalProperties": false,
+      "description": "Where content sits in the original: a PDF page, or lines, paragraphs, rows or an HTML element.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "page",
+            "lines",
+            "paragraphs",
+            "rows",
+            "html_element"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Location",
+      "type": "object"
+    },
+    "NormalizedDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "ingestion_id": {
+          "minLength": 1,
+          "title": "Ingestion Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "minLength": 1,
+          "title": "Trace Id",
+          "type": "string"
+        },
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "document_version": {
+          "pattern": "^v[1-9][0-9]*$",
+          "title": "Document Version",
+          "type": "string"
+        },
+        "version_action": {
+          "enum": [
+            "new",
+            "revision"
+          ],
+          "title": "Version Action",
+          "type": "string"
+        },
+        "previous_version": {
+          "anyOf": [
+            {
+              "pattern": "^v[1-9][0-9]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Version"
+        },
+        "content_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "tenant_id": {
+          "minLength": 1,
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "source_type": {
+          "enum": [
+            "pdf",
+            "docx",
+            "txt",
+            "csv",
+            "html"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "mime_type": {
+          "minLength": 1,
+          "title": "Mime Type",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Language"
+        },
+        "page_count": {
+          "minimum": 1,
+          "title": "Page Count",
+          "type": "integer"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "access_context": {
+          "additionalProperties": true,
+          "title": "Access Context",
+          "type": "object"
+        },
+        "pages": {
+          "items": {
+            "$ref": "#/$defs/Page"
+          },
+          "minItems": 1,
+          "title": "Pages",
+          "type": "array"
+        },
+        "tables": {
+          "items": {
+            "$ref": "#/$defs/Table"
+          },
+          "title": "Tables",
+          "type": "array"
+        },
+        "processing_status": {
+          "enum": [
+            "completed",
+            "partial"
+          ],
+          "title": "Processing Status",
+          "type": "string"
+        },
+        "security_status": {
+          "enum": [
+            "passed",
+            "failed",
+            "unavailable"
+          ],
+          "title": "Security Status",
+          "type": "string"
+        },
+        "redaction_status": {
+          "enum": [
+            "applied",
+            "not_required",
+            "failed"
+          ],
+          "title": "Redaction Status",
+          "type": "string"
+        },
+        "redaction_summary": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Redaction Summary",
+          "type": "object"
+        },
+        "failed_pages": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Failed Pages",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "$ref": "#/$defs/PageWarning"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "errors": {
+          "items": {
+            "$ref": "#/$defs/PageError"
+          },
+          "title": "Errors",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ingestion_id",
+        "trace_id",
+        "document_id",
+        "document_version",
+        "version_action",
+        "content_hash",
+        "tenant_id",
+        "source_type",
+        "mime_type",
+        "page_count",
+        "provenance",
+        "access_context",
+        "pages",
+        "processing_status",
+        "security_status",
+        "redaction_status"
+      ],
+      "title": "NormalizedDocument",
+      "type": "object"
+    },
+    "Page": {
+      "additionalProperties": false,
+      "description": "One PDF page, or one logical segment of a TXT, CSV, HTML or DOCX file.",
+      "properties": {
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Number"
+        },
+        "page_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Label"
+        },
+        "location": {
+          "$ref": "#/$defs/Location"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "blank",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "extraction_method": {
+          "enum": [
+            "native",
+            "ocr",
+            "mixed",
+            "none"
+          ],
+          "title": "Extraction Method",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "blocks": {
+          "items": {
+            "$ref": "#/$defs/Block"
+          },
+          "title": "Blocks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "page_number",
+        "location",
+        "status",
+        "extraction_method",
+        "text",
+        "blocks"
+      ],
+      "title": "Page",
+      "type": "object"
+    },
+    "PageError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Number"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "page_number",
+        "message"
+      ],
+      "title": "PageError",
+      "type": "object"
+    },
+    "PageWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/WarningCode"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Number"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "page_number",
+        "message"
+      ],
+      "title": "PageWarning",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "ingested_at": {
+          "format": "date-time",
+          "title": "Ingested At",
+          "type": "string"
+        },
+        "pipeline_version": {
+          "minLength": 1,
+          "title": "Pipeline Version",
+          "type": "string"
+        },
+        "extractors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Extractors",
+          "type": "object"
+        },
+        "security_policy_version": {
+          "minLength": 1,
+          "title": "Security Policy Version",
+          "type": "string"
+        },
+        "redaction_policy_version": {
+          "minLength": 1,
+          "title": "Redaction Policy Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_ref",
+        "ingested_at",
+        "pipeline_version",
+        "extractors",
+        "security_policy_version",
+        "redaction_policy_version"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Representation": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "component-a.representation/1",
+          "default": "component-a.representation/1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "representation_id": {
+          "pattern": "^rep-[0-9a-f]{32}$",
+          "title": "Representation Id",
+          "type": "string"
+        },
+        "generation": {
+          "minimum": 1,
+          "title": "Generation",
+          "type": "integer"
+        },
+        "representation_action": {
+          "enum": [
+            "new",
+            "revision",
+            "reprocess"
+          ],
+          "title": "Representation Action",
+          "type": "string"
+        },
+        "supersedes": {
+          "anyOf": [
+            {
+              "pattern": "^rep-[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supersedes"
+        },
+        "tenant_id": {
+          "minLength": 1,
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "document_version": {
+          "pattern": "^v[1-9][0-9]*$",
+          "title": "Document Version",
+          "type": "string"
+        },
+        "ingestion_id": {
+          "minLength": 1,
+          "title": "Ingestion Id",
+          "type": "string"
+        },
+        "content_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "protected_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Protected Digest",
+          "type": "string"
+        },
+        "access_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Access Digest",
+          "type": "string"
+        },
+        "policy_version": {
+          "minLength": 1,
+          "title": "Policy Version",
+          "type": "string"
+        },
+        "extractor_version": {
+          "minLength": 1,
+          "title": "Extractor Version",
+          "type": "string"
+        },
+        "lineage_ref": {
+          "minLength": 1,
+          "title": "Lineage Ref",
+          "type": "string"
+        },
+        "processing_status": {
+          "enum": [
+            "completed",
+            "partial"
+          ],
+          "title": "Processing Status",
+          "type": "string"
+        },
+        "warning_codes": {
+          "items": {
+            "$ref": "#/$defs/WarningCode"
+          },
+          "title": "Warning Codes",
+          "type": "array"
+        },
+        "merged_cell_tables": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Merged Cell Tables",
+          "type": "array"
+        },
+        "released_at": {
+          "format": "date-time",
+          "title": "Released At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "representation_id",
+        "generation",
+        "representation_action",
+        "tenant_id",
+        "document_id",
+        "document_version",
+        "ingestion_id",
+        "content_hash",
+        "protected_digest",
+        "access_digest",
+        "policy_version",
+        "extractor_version",
+        "lineage_ref",
+        "processing_status",
+        "released_at"
+      ],
+      "title": "Representation",
+      "type": "object"
+    },
+    "Table": {
+      "additionalProperties": false,
+      "properties": {
+        "table_id": {
+          "minLength": 1,
+          "title": "Table Id",
+          "type": "string"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Number"
+        },
+        "location": {
+          "$ref": "#/$defs/Location"
+        },
+        "heading_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Heading Path",
+          "type": "array"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caption"
+        },
+        "headers": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Headers",
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "table_id",
+        "page_number",
+        "location",
+        "heading_path",
+        "headers",
+        "rows"
+      ],
+      "title": "Table",
+      "type": "object"
+    },
+    "WarningCode": {
+      "enum": [
+        "LOW_OCR_CONFIDENCE",
+        "IMAGE_TEXT_MAY_BE_MISSING",
+        "EXTERNAL_LINK"
+      ],
+      "title": "WarningCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The only record B indexes. Building one checks the binding, so a mismatch never leaves A.",
+  "properties": {
+    "schema_version": {
+      "const": "component-a.delivery/1",
+      "default": "component-a.delivery/1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "representation": {
+      "$ref": "#/$defs/Representation"
+    },
+    "document": {
+      "$ref": "#/$defs/NormalizedDocument"
+    }
+  },
+  "required": [
+    "representation",
+    "document"
+  ],
+  "title": "Delivery",
+  "type": "object"
+}

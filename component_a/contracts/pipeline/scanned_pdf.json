@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261223-e13858ce",
-  "trace_id": "TRACE-0795c804f3ab",
+  "ingestion_id": "ING-20261227-1f85825a",
+  "trace_id": "TRACE-d713c0fe6228",
   "document_id": "DOC007",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
-  "content_hash": "sha256:a78e60d2ad7f9c3ad8428614f8e8834ca4f6f9f7d0fab2a8ff58fbc09e45344b",
-  "tenant_id": "TENANT_ACME",
+  "content_hash": "sha256:324f325bb929e3f77e412a9bb48298a97b668d0c4d6c2d4b18893f8814a8bacb",
+  "tenant_id": "acme",
   "source_type": "pdf",
   "mime_type": "application/pdf",
   "title": null,
@@ -16,15 +16,15 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/scanned_pdf",
-    "ingested_at": "2026-12-23T15:30:59.682384Z",
-    "pipeline_version": "component-a/1.0.0",
+    "ingested_at": "2026-12-27T13:48:48.301735Z",
+    "pipeline_version": "component-a/1.2.0",
     "extractors": {
       "pdf": "pdfplumber-0.11.11",
-      "ocr": "tesseract-5.5.6",
+      "ocr": "tesseract-5.3.4",
       "render": "pypdfium2-5.15.2"
     },
     "security_policy_version": "sec-v1",
-    "redaction_policy_version": "redact-v1"
+    "redaction_policy_version": "redact-v2"
   },
   "access_context": {
     "supplied_by": "hr-portal",
@@ -36,7 +36,7 @@
   "pages": [
     {
       "page_number": 1,
-      "page_label": "1",
+      "page_label": null,
       "location": {
         "kind": "page",
         "start": 1,

@@ -1,0 +1,15 @@
+{
+  "schema_version": "component-a.notice/1",
+  "ingestion_id": "ING-20261227-e1f06ac3",
+  "trace_id": "TRACE-2b1b688503e1",
+  "tenant_id": "acme",
+  "document_id": null,
+  "document_version": null,
+  "status": "rejected",
+  "error_code": "UNVERIFIED_ACCESS_CONTEXT",
+  "retryable": false,
+  "failed_pages": [],
+  "warning_codes": [],
+  "existing_representation_id": null,
+  "indexable": false
+}

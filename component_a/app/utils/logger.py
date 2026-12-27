@@ -8,7 +8,7 @@ import logging
 
 logger = logging.getLogger("component_a")
 
-ID_FIELDS = ("trace_id", "ingestion_id", "document_id", "document_version")
+ID_FIELDS = ("trace_id", "ingestion_id", "document_id", "document_version", "representation_id")
 CODE_FIELDS = ("stage", "status", "error_code", "version_action")
 COUNT_FIELDS = ("duration_ms", "page_count", "pages_processed", "ocr_pages", "attempt")
 

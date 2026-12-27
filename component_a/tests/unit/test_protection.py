@@ -116,3 +116,55 @@ def test_long_text_is_read_in_windows(monkeypatch):
     para = Block(block_id="s1-b1", type="paragraph", text=text, heading_path=[])
     masked = protect(parsed_with([para]), None, f.settings()).pages[0].blocks[0].text
     assert "rahul@example.com" not in masked and "Write to [EMAIL] today." in masked
+
+
+# --- v1.2: written-out secrets and names in tables --------------------------------------------
+@pytest.mark.parametrize("text,masked", [
+    ("password is abc123", "password is [SECRET]"),
+    ("My pwd is Xy7#k2.", "My pwd is [SECRET]."),
+    ("API key is sk-live-12345", "API key is [SECRET]"),
+    ("Your password is 'Summer2024!' now.", "Your password is '[SECRET]' now."),
+    ("password was hunter2, change it", "password was [SECRET], change it"),
+    ("client secret is abc-def-ghi", "client secret is [SECRET]"),
+])
+def test_written_out_secrets_are_masked(text, masked):
+    assert mask_secrets(text)[0] == masked
+
+
+@pytest.mark.parametrize("text", [
+    "The password is reset every 90 days.", "The token is valid for 24 hours.", "The secret is out.",
+    "The password is 8 characters long.", "Secret Santa: Priya", "password is [SECRET]",
+])
+def test_ordinary_sentences_about_passwords_are_kept(text):
+    assert mask_secrets(text) == (text, 0)
+
+
+def _table(headers, rows):
+    table = Table(table_id="t1", page_number=None, location=Location(kind="lines", start=1, end=3),
+                  heading_path=[], headers=headers, rows=rows)
+    from app.processing.tables import row_text
+    block = Block(block_id="s1-b1", type="table", table_id="t1", heading_path=[],      # one block per 50 rows
+                  text="\n".join(t for t in (row_text(headers, row) for row in rows) if t))
+    return protect(parsed_with([block], [table]), None, f.settings())
+
+
+def test_full_names_in_headings_are_masked_but_labels_are_kept():
+    safe = _table(["Leave type", "Priya Raman", "Token", "Employee Level"], [["Annual", "20 days", "n/a", "L2"]])
+    assert safe.tables[0].headers == ["Leave type", "[PERSON]", "Token", "Employee Level"]
+    assert safe.pages[0].blocks[0].text.startswith("Leave type: Annual | [PERSON]: 20 days")
+
+
+def test_name_columns_hide_names_the_model_misses():
+    safe = _table(["Name", "Approved by", "Days"], [["sahasra m", "Ravi K", "3"], ["", "", "2"]])
+    assert safe.tables[0].rows == [["[PERSON]", "[PERSON]", "3"], ["", "", "2"]]
+    assert safe.summary["PERSON"] == 2
+
+
+def test_a_name_the_model_finds_in_a_name_column_is_counted_once():
+    safe = _table(["Employee name", "Days"], [["Priya Raman", "3"]])
+    assert safe.tables[0].rows == [["[PERSON]", "3"]] and safe.summary == {"PERSON": 1}
+
+
+def test_other_columns_are_not_treated_as_names():
+    safe = _table(["File name", "Company name", "Department"], [["leave.pdf", "Acme Corp", "HR"]])
+    assert safe.tables[0].rows == [["leave.pdf", "Acme Corp", "HR"]]

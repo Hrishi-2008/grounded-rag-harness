@@ -296,11 +296,11 @@ def one_failed_page() -> str:
 @scenario("19", "Same bytes, two tenants", "Each tenant keeps its own document and access boundary")
 def two_tenants() -> str:
     tracker, pdf = VersionTracker(":memory:"), f.text_pdf([SENTENCE])
-    acme = released(run(pdf, "p.pdf", tracker, request=f.request(tenant_id="TENANT_ACME")))
-    globex = released(run(pdf, "p.pdf", tracker, request=f.request(tenant_id="TENANT_GLOBEX")))
+    acme = released(run(pdf, "p.pdf", tracker, request=f.request(tenant_id="acme")))
+    globex = released(run(pdf, "p.pdf", tracker, request=f.request(tenant_id="globex")))
     expect(acme.content_hash == globex.content_hash and acme.document_id != globex.document_id, "tenants shared")
-    expect((acme.tenant_id, globex.tenant_id) == ("TENANT_ACME", "TENANT_GLOBEX"), "tenant lost")
-    return f"same hash, two documents: {acme.document_id} for TENANT_ACME and {globex.document_id} for TENANT_GLOBEX"
+    expect((acme.tenant_id, globex.tenant_id) == ("acme", "globex"), "tenant lost")
+    return f"same hash, two documents: {acme.document_id} for acme and {globex.document_id} for globex"
 
 
 @scenario("20", "Missing or unverified access context",
@@ -314,7 +314,7 @@ def access_context() -> str:
         (f.request(key="some-other-key"), ErrorCode.UNVERIFIED_ACCESS_CONTEXT),
         (signed.model_copy(update={"access_context": dict(f.ACCESS, allowed_groups=["all-employees", "executives"])}),
          ErrorCode.UNVERIFIED_ACCESS_CONTEXT),
-        (signed.model_copy(update={"tenant_id": "TENANT_GLOBEX"}), ErrorCode.UNVERIFIED_ACCESS_CONTEXT),
+        (signed.model_copy(update={"tenant_id": "globex"}), ErrorCode.UNVERIFIED_ACCESS_CONTEXT),
     ]
     for request, code in cases:
         stopped(run(MustNotBeRead(), "x.pdf", request=request), code, "rejected")

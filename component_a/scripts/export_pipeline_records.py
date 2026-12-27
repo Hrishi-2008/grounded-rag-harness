@@ -1,4 +1,4 @@
-"""Runs synthetic files through the whole pipeline and saves the records B receives.
+"""Runs synthetic files through the whole pipeline and saves the records B receives (contract v1.0).
 
 Run from the component_a folder:  python -m scripts.export_pipeline_records
 Writes contracts/pipeline/*.json: one released record per format, one with masked personal data, and

@@ -19,7 +19,7 @@ def main() -> None:
         ("Valid PDF, first upload", handbook_v1, f.request()),
         ("Same PDF again", handbook_v1, f.request()),
         ("Changed PDF, same source", handbook_v2, f.request()),
-        ("Same PDF, other tenant", handbook_v2, f.request(tenant_id="TENANT_GLOBEX")),
+        ("Same PDF, other tenant", handbook_v2, f.request(tenant_id="globex")),
         ("Empty file", b"", f.request()),
         ("Damaged PDF", f.corrupt_pdf(), f.request()),
         ("Password-protected PDF", f.encrypted_pdf(), f.request()),

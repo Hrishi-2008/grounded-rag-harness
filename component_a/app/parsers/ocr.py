@@ -118,11 +118,11 @@ def _heading_path_before(pages: list[Page], index: int) -> list[str]:
     return []
 
 
-def _ocr_page(number: int, result: OcrResult, heading_path: list[str]) -> Page:
+def _ocr_page(number: int, result: OcrResult, heading_path: list[str], label: str | None) -> Page:
     next_id = BlockIds(f"p{number}")
     blocks = [Block(block_id=next_id(), type="paragraph", text=text, heading_path=heading_path)
               for text in result.paragraphs]
-    return Page(page_number=number, page_label=str(number), location=Location(kind="page", start=number, end=number),
+    return Page(page_number=number, page_label=label, location=Location(kind="page", start=number, end=number),
                 status="ok", extraction_method="ocr", text="\n\n".join(b.text for b in blocks), blocks=blocks)
 
 
@@ -153,7 +153,7 @@ def apply_ocr(data: bytes, parsed: ParseResult, settings: Settings) -> int:
         result, index = results[number], number - 1
         errors[:] = [e for e in errors if e.page_number != number]   # replaced by what OCR found
         if result and result.paragraphs:
-            pages[index] = _ocr_page(number, result, _heading_path_before(pages, index))
+            pages[index] = _ocr_page(number, result, _heading_path_before(pages, index), pages[index].page_label)
             if result.confidence is not None and result.confidence < settings.ocr_min_confidence:
                 warnings.append(PageWarning(code=WarningCode.LOW_OCR_CONFIDENCE, page_number=number,
                                             message=LOW_CONFIDENCE_MESSAGE))

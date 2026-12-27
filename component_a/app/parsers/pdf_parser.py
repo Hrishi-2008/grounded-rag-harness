@@ -1,6 +1,8 @@
 """Digital PDF with pdfplumber: text per page, headings from font size, ruled tables.
 
-One entry in pages[] per physical page, with the real page number. A line noticeably larger than the
+One entry in pages[] per physical page, with the real page number. page_label is the PDF's own label
+for the page (for example "iv" in a front section) and is null when the PDF defines no labels; it is
+never a copy of the page number. A line noticeably larger than the
 body text (pdf_heading_ratio) is a heading; heading levels follow the sizes used, largest first. Tables
 are found from their ruling lines and kept with headers and rows.
 
@@ -15,6 +17,7 @@ from statistics import median
 from urllib.parse import urlparse
 
 import pdfplumber
+from pdfminer.pdfdocument import PDFNoPageLabels
 
 from app.config import Settings
 from app.parsers.base import EXTERNAL_LINK_MESSAGE, BlockIds, ParseResult
@@ -79,6 +82,17 @@ def _group(lines: list[dict], levels: dict[float, int]) -> list[dict]:
     return groups
 
 
+def _page_labels(pdf, count: int) -> dict[int, str]:
+    """The labels the PDF itself defines, by physical page number. Empty when it defines none."""
+    try:
+        labels = pdf.doc.get_page_labels()
+        return {n: str(label) for n, label in zip(range(1, count + 1), labels)}
+    except PDFNoPageLabels:
+        return {}
+    except Exception:                                   # a broken label tree is not worth failing the file
+        return {}
+
+
 def parse_pdf(data: bytes, settings: Settings) -> ParseResult:
     try:
         pdf = pdfplumber.open(io.BytesIO(data), password="")
@@ -92,6 +106,7 @@ def parse_pdf(data: bytes, settings: Settings) -> ParseResult:
             except Exception:
                 read.append(None)                              # this page failed; the others go on
         raw_title = (pdf.metadata or {}).get("Title")
+        labels = _page_labels(pdf, len(read))
 
     sizes = Counter(line["size"] for r in read if r for line in r["lines"] for _ in line["chars"])
     body = sizes.most_common(1)[0][0] if sizes else 0.0
@@ -99,12 +114,12 @@ def parse_pdf(data: bytes, settings: Settings) -> ParseResult:
     levels = {s: min(i, 6) for i, s in enumerate(heading_sizes, start=1)}
 
     path, pages, tables, errors, warnings = HeadingPath(), [], [], [], []
-    needs_ocr, image_pages = [], []
+    needs_ocr, image_pages, merged = [], [], []
     for number, r in enumerate(read, start=1):
         location = Location(kind="page", start=number, end=number)
         if r is None:
             needs_ocr.append(number)                           # OCR may still read what the parser could not
-            pages.append(Page(page_number=number, page_label=str(number), location=location, status="failed",
+            pages.append(Page(page_number=number, page_label=labels.get(number), location=location, status="failed",
                               extraction_method="none", text="", blocks=[]))
             errors.append(PageError(code=ErrorCode.PARTIAL_EXTRACTION, page_number=number, message=UNREADABLE_PAGE))
             continue
@@ -116,6 +131,8 @@ def parse_pdf(data: bytes, settings: Settings) -> ParseResult:
                 table = make_table(f"t{len(tables) + 1}", item, number, location, path.current())
                 if table:
                     tables.append(table)
+                    if any(cell is None for row in item for cell in row):
+                        merged.append(table.table_id)          # a spanned cell; its value is left blank
                     blocks += table_blocks(table, next_id, settings.table_rows_per_block)
                 continue
             heading_path = path.enter(item["level"], item["text"]) if item["kind"] == "heading" else path.current()
@@ -127,20 +144,20 @@ def parse_pdf(data: bytes, settings: Settings) -> ParseResult:
         if blocks:
             if r["images"]:
                 image_pages.append(number)                     # OCR checks these for text inside images
-            pages.append(Page(page_number=number, page_label=str(number), location=location, status="ok",
+            pages.append(Page(page_number=number, page_label=labels.get(number), location=location, status="ok",
                               extraction_method="native", text="\n\n".join(b.text for b in blocks), blocks=blocks))
         elif r["images"] or r["unreadable"]:
             needs_ocr.append(number)                           # OCR reads these
-            pages.append(Page(page_number=number, page_label=str(number), location=location, status="failed",
+            pages.append(Page(page_number=number, page_label=labels.get(number), location=location, status="failed",
                               extraction_method="none", text="", blocks=[]))
             errors.append(PageError(code=ErrorCode.PARTIAL_EXTRACTION, page_number=number, message=NO_TEXT_LAYER))
         else:
-            pages.append(Page(page_number=number, page_label=str(number), location=location, status="blank",
+            pages.append(Page(page_number=number, page_label=labels.get(number), location=location, status="blank",
                               extraction_method="none", text="", blocks=[]))
 
     title = raw_title.strip() if isinstance(raw_title, str) and raw_title.strip() else None
     if title is None:
         title = next((b.text for p in pages for b in p.blocks if b.type == "heading"), None)
     return ParseResult(pages=pages, tables=tables, title=title, warnings=warnings, errors=errors,
-                       needs_ocr=needs_ocr, image_pages=image_pages,
+                       needs_ocr=needs_ocr, image_pages=image_pages, merged_tables=merged,
                        extractors={"pdf": f"pdfplumber-{pdfplumber.__version__}"})

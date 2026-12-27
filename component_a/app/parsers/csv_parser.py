@@ -3,6 +3,8 @@
 Rows are counted as records from 1, so the header is row 1 and data starts at row 2 (a quoted value may
 span several physical lines and still be one row). The whole file is one entry in pages[] and one
 table in tables[]; long tables are split into table blocks that each carry their own row range.
+Blank records inside the data are kept as empty rows, so tables[0].rows[i] is always record
+location.start + i of the original file.
 """
 import csv
 import io
@@ -21,13 +23,12 @@ def parse_csv(data: bytes, settings: Settings) -> ParseResult:
     if len(numbered) < 2:                                       # a header and no data rows
         return ParseResult(pages=[make_page([], Location(kind="rows", start=1, end=1))], extractors=extractors)
 
-    first_data, last_data = numbered[1][0], numbered[-1][0]
+    header_row, first_data, last_data = numbered[0][0], numbered[1][0], numbered[-1][0]
     location = Location(kind="rows", start=first_data, end=last_data)
-    table = make_table("t1", [row for _, row in numbered], None, location, [])
-    row_numbers = [i for i, _ in numbered[1:]]
+    table = make_table("t1", records[header_row - 1: last_data], None, location, [])
 
     def rows_location(first: int, last: int) -> Location:
-        return Location(kind="rows", start=row_numbers[first], end=row_numbers[last])
+        return Location(kind="rows", start=first_data + first, end=first_data + last)
 
     blocks = table_blocks(table, BlockIds("s1"), settings.table_rows_per_block, rows_location)
     return ParseResult(pages=[make_page(blocks, location)], tables=[table], extractors=extractors)

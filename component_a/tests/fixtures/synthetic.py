@@ -26,7 +26,7 @@ def settings(**overrides) -> Settings:
     return Settings(_env_file=None, **values)
 
 
-def request(filename: str = "handbook.pdf", tenant_id: str | None = "TENANT_ACME",
+def request(filename: str = "handbook.pdf", tenant_id: str | None = "acme",
             source_ref: str = SOURCE_REF, access_context: dict | None = None, sign: bool = True,
             declared_mime_type: str | None = None, key: str = TEST_KEY) -> IngestionRequest:
     access = dict(ACCESS) if access_context is None else access_context
@@ -483,3 +483,64 @@ def pdf_with_hidden_program() -> bytes:
 def failed_page_pdf() -> bytes:
     """Three pages; the middle one is a scan OCR cannot read (scenario 18)."""
     return join_pdfs(text_pdf(["Page one is readable."]), unreadable_scan_pdf(), text_pdf(["Page three is readable."]))
+
+
+# --- Integration handoff: coordinates -----------------------------------------------------------
+def labelled_pdf() -> bytes:
+    """Three pages whose own labels are i, 1, 2: a front page, then the body numbered from 1."""
+    writer = PdfWriter(clone_from=io.BytesIO(text_pdf(["Front matter.", "Body one.", "Body two."])))
+    writer.set_page_label(0, 0, style="/r")
+    writer.set_page_label(1, 2, style="/D", start=1)
+    return _write(writer)
+
+
+def merged_cell_pdf() -> bytes:
+    """A ruled table whose first data row spans the first two columns (no line between them)."""
+    writer = PdfWriter()
+    font = writer._add_object(DictionaryObject({
+        NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+        NameObject("/BaseFont"): NameObject("/Helvetica")}))
+    x0, top, width, height = 72, 700, 160, 20
+    grid = [["Level", "Leave", "Note"], ["All staff alike", None, "Fixed"], ["Intern", "10 days", "Pro-rated"]]
+    ops = [f"BT /F1 10 Tf {x0 + c * width + 4} {top - (r + 1) * height + 6} Td ({_esc(cell)}) Tj ET"
+           for r, row in enumerate(grid) for c, cell in enumerate(row) if cell]
+    right = x0 + 3 * width
+    ops += [f"{x0} {top - r * height} m {right} {top - r * height} l S" for r in range(4)]
+    ops += [f"{x0 + c * width} {top - r * height} m {x0 + c * width} {top - (r + 1) * height} l S"
+            for c in range(4) for r in range(3) if not (c == 1 and r == 1)]
+    page = writer.add_blank_page(width=612, height=792)
+    stream = DecodedStreamObject()
+    stream.set_data(("0.5 w\n" + "\n".join(ops)).encode("latin-1"))
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    page[NameObject("/Resources")] = DictionaryObject({
+        NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
+    return _write(writer)
+
+
+def merged_cell_docx() -> bytes:
+    """A table whose header cell spans two columns and whose last column has a cell spanning two rows."""
+    document = Document()
+    table = document.add_table(rows=3, cols=3)
+    table.cell(0, 0).merge(table.cell(0, 1))
+    table.cell(1, 2).merge(table.cell(2, 2))
+    for (r, c), text in {(0, 0): "Leave", (0, 2): "Note", (1, 0): "Intern", (1, 1): "10 days",
+                         (1, 2): "Applies to both", (2, 0): "Associate", (2, 1): "20 days"}.items():
+        table.cell(r, c).text = text
+    out = io.BytesIO()
+    document.save(out)
+    return out.getvalue()
+
+
+SPANNED_HTML = (b"<!DOCTYPE html><html><body><h1>Leave</h1><table>"
+                b"<tr><th colspan='2'>Leave</th><th>Note</th></tr>"
+                b"<tr><td>Intern</td><td>10 days</td><td>Pro-rated</td></tr></table></body></html>")
+
+CSV_WITH_BLANK_ROWS = (
+    "\n"                                    # record 1: blank, before the header
+    "Employee level,Annual leave,Note\n"    # record 2: header
+    "Intern,10 days,\n"                     # record 3: a blank cell
+    ",,\n"                                  # record 4: a blank row inside the data
+    'Associate,20 days,"Two lines:\nfirst, second"\n'   # record 5: one record on two lines
+    "Manager,25 days,\u2014\n"              # record 6
+    ",,\n"                                  # record 7: blank, after the data
+).encode()

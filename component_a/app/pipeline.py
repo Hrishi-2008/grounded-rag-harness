@@ -7,7 +7,9 @@
 05 Extract   pages, blocks, heading paths, tables and locations; OCR for scanned PDF pages
 06 Protect   normalize, mask personal data and secrets everywhere, re-scan
 07 Assemble  provenance and status; validate the NormalizedDocument against the contract
-08 Deliver   release the record to B, or hold it (partial records while allow_partial_delivery is off)
+08 Deliver   release the record with a new representation descriptor, or hold it (partial records
+             while allow_partial_delivery is off). app/handoff.py turns every result into either a
+             Delivery for B's index or an IntakeNotice, never both.
 
 A stage either returns None (carry on), returns an OutcomeRecord (stop, for example a duplicate), or
 raises IngestionError (stop with that code). A stopped job leaves its OutcomeRecord in the tracker and
@@ -27,12 +29,14 @@ from typing import BinaryIO, Callable
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.ingestion.receiver import read_limited, verify_context
+from app.ingestion.receiver import check_access, read_limited, verify_context
 from app.ingestion.validator import Validated, validate
 from app.ingestion.version_tracker import VersionTracker, decide_version, policy_key
 from app.parsers import PARSERS, ParseResult
 from app.parsers.ocr import apply_ocr
 from app.processing.provenance import build_provenance
+from app.processing.release import new_representation
+from app.schemas.companion import access_digest
 from app.schemas.errors import (
     OUTCOME_RULES, SAFE_MESSAGES, ErrorCode, ExistingDocument, IngestionError, OutcomeRecord, Retry,
 )
@@ -110,6 +114,9 @@ def receive(job: Job, tracker: VersionTracker) -> None:
     r, s = job.request, job.settings
     verify_context(s.context_signing_key.get_secret_value().encode(), r.tenant_id, r.source_id,
                    r.source_ref, r.access_context, r.context_signature)
+    tenant = check_access(r.tenant_id, r.access_context, s.principal_format, s.tenant_id_case)
+    if tenant != r.tenant_id:                             # one spelling of the tenant from here on
+        job.request = r = r.model_copy(update={"tenant_id": tenant})
     job.data = read_limited(job.file, s.max_file_size_mb * 1024 * 1024)
     job.validated = validate(job.data, r.filename, r.declared_mime_type, s.allowed_types, s.max_pages,
                              s.max_render_pixels, s.ocr_dpi)
@@ -121,7 +128,8 @@ def identify(job: Job, tracker: VersionTracker) -> OutcomeRecord | None:
     s = job.settings
     job.content_hash = content_hash(job.data)
     job.document_id = tracker.document_id_for(job.request.tenant_id, job.request.source_ref)
-    policy = policy_key(s.security_policy_version, s.redaction_policy_version, s.pipeline_version)
+    policy = policy_key(s.security_policy_version, s.redaction_policy_version, s.pipeline_version,
+                        access_digest(job.request.access_context))
     action, job.version = decide_version(tracker.latest_version(job.document_id), job.content_hash, policy)
     tracker.attach_identity(job.ingestion_id, job.document_id, job.version, job.content_hash)
     if action == "duplicate":
@@ -221,7 +229,12 @@ def deliver(job: Job, tracker: VersionTracker) -> None:
     """Release only what passes the release check; keep every record in A either way."""
     record = job.record
     released = releasable(record, job.settings.allow_partial_delivery)
-    tracker.save_record(record, released=released)
+    representation = None
+    if released:
+        previous = tracker.latest_representation(record.document_id)
+        representation = new_representation(record, previous, job.parsed.merged_tables)
+        job.counts = {"representation_id": representation.representation_id}
+    tracker.save_record(record, released=released, representation=representation)
     tracker.finish(job.ingestion_id, record.processing_status)
     if released:
         job.result = record
