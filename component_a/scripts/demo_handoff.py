@@ -48,7 +48,7 @@ def main() -> None:
     print(f"\nWaiting for B's receipt: {tracker.awaiting_receipt()}")
     same = redeliver(rep_id, tracker).model_dump_json() == latest.model_dump_json()
     print(f"B timed out; sent again without ingesting: identical = {same}, attempts = {len(tracker.attempts())}")
-    acknowledge({"representation_id": rep_id, "tenant_id": "TENANT_ACME", "status": "activated"}, tracker)
+    acknowledge({"representation_id": rep_id, "tenant_id": "acme", "status": "activated"}, tracker)
     print(f"After B's 'activated' receipt, waiting: {tracker.awaiting_receipt()}")
     tracker.close()
 

@@ -105,7 +105,7 @@ def test_14_same_bytes_after_a_failure_are_processed_again(tracker):
 def test_14_same_bytes_under_new_masking_rules_are_processed_again(tracker):
     pdf = f.text_pdf(["Paid leave is 20 days per year."])
     finish_ok(tracker, run(tracker, pdf))
-    again = run(tracker, pdf, redaction_policy_version="redact-v2")
+    again = run(tracker, pdf, redaction_policy_version="redact-v3")
     assert isinstance(again, Job) and again.version == 1
 
 
@@ -124,14 +124,14 @@ def test_15_updated_revision(tracker):
 # --- 19 Same bytes, two tenants -----------------------------------------------------------------
 def test_19_same_bytes_two_tenants(tracker):
     pdf = f.text_pdf(["Paid leave is 20 days per year."])
-    acme = run(tracker, pdf, f.request(tenant_id="TENANT_ACME"))
+    acme = run(tracker, pdf, f.request(tenant_id="acme"))
     finish_ok(tracker, acme)
-    globex = run(tracker, pdf, f.request(tenant_id="TENANT_GLOBEX"))
+    globex = run(tracker, pdf, f.request(tenant_id="globex"))
     assert isinstance(globex, Job), "another tenant's upload is never a duplicate"
     assert acme.content_hash == globex.content_hash
     assert acme.document_id != globex.document_id
     assert (globex.version, globex.version_action) == (1, "new")
-    assert {a["tenant_id"] for a in tracker.attempts("TENANT_GLOBEX")} == {"TENANT_GLOBEX"}
+    assert {a["tenant_id"] for a in tracker.attempts("globex")} == {"globex"}
 
 
 # --- 20 Missing or unverified access context ----------------------------------------------------
@@ -155,7 +155,7 @@ def test_20_missing_or_unverified_context(tracker, req, code):
 def test_20_uploader_cannot_edit_a_signed_context(tracker):
     signed = f.request()
     for edit in ({"access_context": dict(f.ACCESS, allowed_groups=["all-employees", "executives"])},
-                 {"tenant_id": "TENANT_GLOBEX"},
+                 {"tenant_id": "globex"},
                  {"source_ref": "hr-portal://documents/9999"}):
         tampered = signed.model_copy(update=edit)
         result = ingest(MustNotBeRead(), tampered, f.settings(), tracker)

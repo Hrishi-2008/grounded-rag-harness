@@ -133,7 +133,7 @@ def test_parser_output_fits_the_contract(tracker, data, filename):
     record = NormalizedDocument(
         ingestion_id=job.ingestion_id, trace_id=job.trace_id, document_id=job.document_id,
         document_version=job.document_version, version_action=job.version_action,
-        previous_version=job.previous_version, content_hash=job.content_hash, tenant_id="TENANT_ACME",
+        previous_version=job.previous_version, content_hash=job.content_hash, tenant_id="acme",
         source_type=job.validated.source_type, mime_type=job.validated.mime_type, title=parsed.title,
         page_count=len(parsed.pages),
         provenance={"source_id": "hr-portal", "source_ref": f.SOURCE_REF, "ingested_at": datetime.now(timezone.utc),

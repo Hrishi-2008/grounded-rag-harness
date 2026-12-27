@@ -23,7 +23,7 @@ HASH = "sha256:" + "a" * 64
 
 def rep(**changes) -> dict:
     base = {"representation_id": "rep-" + "1" * 32, "generation": 1, "representation_action": "new",
-            "supersedes": None, "tenant_id": "TENANT_ACME", "document_id": "DOC001", "document_version": "v1",
+            "supersedes": None, "tenant_id": "acme", "document_id": "DOC001", "document_version": "v1",
             "ingestion_id": "ING-1", "content_hash": HASH, "protected_digest": HASH, "access_digest": HASH,
             "policy_version": "sec-v1|redact-v2", "extractor_version": "component-a/1.1.0",
             "lineage_ref": "hr-portal:hr-portal://documents/1", "processing_status": "completed",

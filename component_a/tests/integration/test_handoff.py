@@ -123,7 +123,7 @@ def test_failed_masking_delivers_nothing(tracker, monkeypatch):
 def test_held_notice_keeps_pages_and_warnings(tracker):
     _, notice = send(tracker, f.failed_page_pdf(), "report.pdf")
     assert (notice.status, notice.error_code, notice.failed_pages) == ("held", None, [2])
-    assert notice.tenant_id == "TENANT_ACME"
+    assert notice.tenant_id == "acme"
 
 
 def test_a_tampered_delivery_cannot_be_built_or_read(tracker):
@@ -188,10 +188,10 @@ def test_a_revision_is_a_new_version_and_a_new_generation(tracker):
 
 def test_tenants_with_the_same_source_ref_stay_apart(tracker):
     _, acme = send(tracker, f.handbook_pdf())
-    _, globex = send(tracker, f.handbook_pdf(), tenant_id="TENANT_GLOBEX")
+    _, globex = send(tracker, f.handbook_pdf(), tenant_id="globex")
     assert isinstance(globex, Delivery), "another tenant's upload is never a duplicate"
     assert acme.representation.document_id != globex.representation.document_id
-    assert globex.representation.generation == 1 and globex.representation.tenant_id == "TENANT_GLOBEX"
+    assert globex.representation.generation == 1 and globex.representation.tenant_id == "globex"
     with pytest.raises(ValueError):
         compare(globex.representation.model_dump(mode="json"), acme.representation.model_dump(mode="json"))
 
@@ -203,10 +203,10 @@ def test_a_timeout_is_answered_by_redelivery_not_reingestion(tracker):
     attempts = len(tracker.attempts())
     assert tracker.awaiting_receipt() == [rep_id]                   # B has not answered: a timeout
     assert redeliver(rep_id, tracker).model_dump_json() == delivery.model_dump_json()
-    acknowledge({"representation_id": rep_id, "tenant_id": "TENANT_ACME", "status": "failed",
+    acknowledge({"representation_id": rep_id, "tenant_id": "acme", "status": "failed",
                  "error_code": "INDEX_TIMEOUT"}, tracker)
     assert tracker.awaiting_receipt() == [rep_id]                   # still to be sent again
-    acknowledge(Receipt(representation_id=rep_id, tenant_id="TENANT_ACME", status="activated"), tracker)
+    acknowledge(Receipt(representation_id=rep_id, tenant_id="acme", status="activated"), tracker)
     assert tracker.awaiting_receipt() == [] and tracker.receipt(rep_id).status == "activated"
     assert len(tracker.attempts()) == attempts                      # nothing was ingested again
     assert tracker.record(delivery.document.ingestion_id)[1] is True
@@ -216,11 +216,11 @@ def test_receipts_must_match_a_known_representation_and_tenant(tracker):
     _, delivery = send(tracker, f.handbook_pdf())
     rep_id = delivery.representation.representation_id
     with pytest.raises(ValueError, match="unknown"):
-        acknowledge({"representation_id": "rep-" + "0" * 32, "tenant_id": "TENANT_ACME", "status": "activated"}, tracker)
+        acknowledge({"representation_id": "rep-" + "0" * 32, "tenant_id": "acme", "status": "activated"}, tracker)
     with pytest.raises(ValueError, match="tenant"):
-        acknowledge({"representation_id": rep_id, "tenant_id": "TENANT_GLOBEX", "status": "activated"}, tracker)
+        acknowledge({"representation_id": rep_id, "tenant_id": "globex", "status": "activated"}, tracker)
     with pytest.raises(ValueError):
-        acknowledge({"representation_id": rep_id, "tenant_id": "TENANT_ACME", "status": "activated",
+        acknowledge({"representation_id": rep_id, "tenant_id": "acme", "status": "activated",
                      "error_code": "index said: Priya's record failed"}, tracker)   # content is never accepted
 
 
@@ -236,7 +236,7 @@ def test_handoff_logs_carry_ids_and_codes_only(tracker, caplog):
     data = f.canary_docx()
     _, delivery = send(tracker, data, "contacts.docx")
     send(tracker, data, "contacts again.docx")
-    acknowledge({"representation_id": delivery.representation.representation_id, "tenant_id": "TENANT_ACME",
+    acknowledge({"representation_id": delivery.representation.representation_id, "tenant_id": "acme",
                  "status": "activated"}, tracker)
     text = caplog.text
     assert all(value not in text for value in f.CANARIES), "a protected value reached the logs"
@@ -245,3 +245,21 @@ def test_handoff_logs_carry_ids_and_codes_only(tracker, caplog):
     handoffs = [e for e in events if e["stage"] in ("handoff", "receipt")]
     assert [e["status"] for e in handoffs] == ["delivered", "notice_duplicate", "activated"]
     assert all(e.get("representation_id") == delivery.representation.representation_id for e in handoffs)
+
+
+# --- v1.2: tenant and group format ------------------------------------------------------------
+def test_tenant_spellings_are_one_tenant(tracker):
+    _, first = send(tracker, f.handbook_pdf(), tenant_id="ACME")
+    assert first.document.tenant_id == "acme" == first.representation.tenant_id
+    _, again = send(tracker, f.handbook_pdf(), "copy.pdf", tenant_id="acme")
+    assert again.status == "duplicate" and again.existing_representation_id == first.representation.representation_id
+
+
+def test_group_format_follows_the_setting(tracker):
+    prefixed = {**f.ACCESS, "allowed_groups": ["group:hr"]}
+    _, notice = send(tracker, f.handbook_pdf(), access_context=prefixed)
+    assert (notice.status, notice.error_code) == ("rejected", ErrorCode.UNVERIFIED_ACCESS_CONTEXT)
+    assert released(tracker) == 0
+    _, delivery = send(tracker, f.handbook_pdf(), settings=f.settings(principal_format="canonical"),
+                       access_context=prefixed)
+    assert isinstance(delivery, Delivery) and delivery.document.access_context["allowed_groups"] == ["group:hr"]

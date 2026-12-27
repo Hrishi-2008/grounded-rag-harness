@@ -26,7 +26,7 @@ def settings(**overrides) -> Settings:
     return Settings(_env_file=None, **values)
 
 
-def request(filename: str = "handbook.pdf", tenant_id: str | None = "TENANT_ACME",
+def request(filename: str = "handbook.pdf", tenant_id: str | None = "acme",
             source_ref: str = SOURCE_REF, access_context: dict | None = None, sign: bool = True,
             declared_mime_type: str | None = None, key: str = TEST_KEY) -> IngestionRequest:
     access = dict(ACCESS) if access_context is None else access_context

@@ -3,8 +3,8 @@
 Component A turns uploaded PDF, DOCX, TXT, CSV and HTML files into validated, redacted
 `NormalizedDocument` records (contract v1.0) for Component B. This folder holds all of A's code.
 
-Status: **v1.1, all five phases plus the integration handoff done** (pipeline `component-a/1.1.0`). The
-NormalizedDocument contract is still v1.0, unchanged. All 20 test-plan scenarios pass end to end; see
+Status: **v1.2, all five phases, the integration handoff and the pre-merge changes done** (pipeline
+`component-a/1.2.0`, redaction policy `redact-v2`). The NormalizedDocument contract is still v1.0, unchanged. All 20 test-plan scenarios pass end to end; see
 `reports/test_report.md`.
 
 - Phase 1: the settings, the contract models, four synthetic samples, the exported JSON Schema, contract
@@ -22,6 +22,10 @@ NormalizedDocument contract is still v1.0, unchanged. All 20 test-plan scenarios
   release, a Delivery stream B indexes and a separate notice stream it never indexes, B's receipts,
   exact table row numbers, real PDF page labels, merged-cell flags and a schema-only bundle for B.
   See "Integration handoff" below.
+- Pre-merge (v1.2): the lead's pre-merge spec for A (A-01 to A-03) and two masking fixes from a team review.
+  Tenant IDs are lowercased (`acme`); allowed groups are checked against the agreed format (bare names for
+  now, `group:` names once decided); Python 3.12 is supported; written-out secrets ("password is abc123")
+  and names in table headings and name columns are masked. See "Pre-merge changes (v1.2)" below.
 
 ## Layout
 
@@ -90,12 +94,13 @@ component_a/
     contract/               the files B uses are valid and up to date
     unit/                   every contract guarantee, intake, parser, OCR, risk-check and masking rule
     integration/            the scenarios and the whole pipeline through ingest()
-  requirements.txt          pinned versions (Python 3.11)
+  requirements.txt          pinned versions (Python 3.11 or 3.12)
 ```
 
 ## Setup
 
-Baseline: **Python 3.11** and **Tesseract 5 with English data**.
+Baseline: **Python 3.11 or 3.12** and **Tesseract 5 with English data**. The commands below use 3.11;
+with 3.12, write `python3.12` (or `py -3.12`) instead.
 
 macOS (Homebrew):
 
@@ -131,12 +136,13 @@ python -m scripts.setup_check          # must end with READY
 pytest                                 # must pass
 ```
 
-The setup check confirms Python 3.11, Tesseract with English data, the spaCy model, and that
+The setup check confirms Python 3.11 or 3.12, Tesseract with English data, the spaCy model, and that
 "Paid leave is 20 days per year." is read back from a synthetic scanned page.
 
 Tested setups, with identical Python package versions on both:
 
 - Linux: Python 3.11.18, Tesseract 5.3.4, spaCy 3.8.21 with en_core_web_lg 3.8.0
+- Linux: Python 3.12.3 with the same pins: the full test suite passes
 - macOS 15.6.1 on Apple Silicon: Python 3.11.18 and Tesseract 5.5.6 from Homebrew
 
 ## Intake (stages 01 and 02)
@@ -237,8 +243,13 @@ Decisions in v1.0:
   pattern is left out: it matched any ten-character code, such as the date 2026-12-23.
 - Long text is read in windows of 100,000 characters that overlap, so no text is too long to mask.
 - Masking that breaks for any reason stops the job with `REDACTION_FAILED`.
-- Table headers are checked for secrets, emails, phones and IDs but not names, so a header like
-  "Token" or "Manager" stays readable. Cells are checked with their row as context.
+- Table headers are checked for secrets, emails, phones and IDs, and for names only when the finding is
+  a full name of two or more capitalised words, so "Priya Raman" is masked while "Token" or "Manager"
+  stays readable. Cells are checked with their row as context, and in a column whose header says it holds
+  names ("Name", "Employee name", "Approved by" ...) every non-empty cell is masked as `[PERSON]` (v1.2).
+- Secrets written out in a sentence ("the password is abc123", "API key was 'sk-1234'") are masked when
+  the value has at least 4 characters with a digit or symbol, so "the password is reset every 90 days"
+  stays intact (v1.2).
 - Presidio runs fully offline: the spaCy model is installed with the requirements, and no address
   list is downloaded at run time. Component A makes no network calls.
 - Stage 07 builds the record and validates it against contract v1.0; any violation stops the job with
@@ -249,6 +260,24 @@ Decisions in v1.0:
 
 Known limits: addresses are not detected yet; names are found by the spaCy model and can be
 missed, especially single first names; the starter rules are a starting point, not a full antivirus.
+
+## Pre-merge changes (v1.2)
+
+From the lead's `docs/pre_merge/COMPONENT_A_PRE_MERGE_IMPLEMENTATION_SPEC.md`, plus two fixes from a team
+review. NormalizedDocument 1.0 and every schema in `contracts/schema/` are unchanged.
+
+| Item | What changed |
+|---|---|
+| A-01 principals (OD-01) | After the signature check, `allowed_groups` must be a non-empty list in the agreed format. `principal_format` = `bare` (default: plain names, B adds `group:` once, as B's adapter does today) or `canonical` (every entry is `group:<name>`, as B's search side expects). `user:` and `role:` never belong in `allowed_groups`. An empty list is `MISSING_ACCESS_CONTEXT`; any other format is `UNVERIFIED_ACCESS_CONTEXT`. When OD-01 is decided, change the setting; no code change. |
+| A-02 Python (OD-04) | `requires-python = ">=3.11,<3.13"`. The full test suite passes on 3.11.18 and 3.12.3 with the pinned packages, including yara-x and spaCy. |
+| A-03 tenant IDs (OD-02) | `tenant_id_case` = `lower` (default): after the signature check the tenant ID is trimmed and lowercased, so `ACME` and `acme` are one tenant everywhere; it must then match `^[a-z0-9][a-z0-9._-]{0,63}$`. `exact` keeps it as signed. Samples, fixtures and `contracts/` now use `acme`. |
+| Secrets | "password is abc123", "pwd was Xy7#k2", "API key is 'sk-1234'" are masked; ordinary sentences about passwords are not. |
+| Names in tables | Full names in table headings, and every cell of a names column, are masked as `[PERSON]`. |
+| Policy version | `redaction_policy_version` is `redact-v2`, so every document already processed is processed again on its next upload and released as a new generation that replaces the old one in B. |
+
+Not in this version, by decision: binding the file's hash into the signed context (the trusted upload
+service has to send it first, so it waits for the lead), and reading DOCX headers and footers (new kinds
+of blocks for B, so after the base model).
 
 ## Integration handoff (v1.1)
 
@@ -288,8 +317,9 @@ safe IDs and codes only, `indexable: false`. A partial record is delivered only 
 
 **Access context.** A copies the signed `access_context` unchanged; the signature (HMAC over tenant,
 source and access context) is checked before the file is read, so the grant source is authenticated.
-`allowed_groups` holds raw group names exactly as the trusted service signed them (for example
-`all-employees`, not `group:all-employees`); B adds its prefix once. A does not decide indexing rights
+`allowed_groups` holds group names in the format set by `principal_format` (see "Pre-merge changes (v1.2)"):
+today bare names exactly as the trusted service signed them (for example `all-employees`), and B adds its
+`group:` prefix once. A does not decide indexing rights
 or classification: `visibility` is passed through as signed and confers neither.
 
 **Receipts and recovery.** B answers each Delivery with a `Receipt` (`activated`, `duplicate`,
@@ -350,20 +380,21 @@ lists results, known gaps, deferred work and the Definition of Done, in codes an
 
 ## Git workflow
 
-All of Component A's work is in `component_a/` on one branch, `component-a`, so other components can find
-it at a glance. Each phase ends with a pull request from `component-a` into `main`.
+All of Component A's work is in `component_a/` on one branch, `Component-A`, named like the other
+components' branches (`Component-D`, `Component-E`). It was called `component-a` up to v1.1. Work ends
+with a pull request from `Component-A` into `main`.
 
 ```bash
-git checkout component-a        # the first time: git checkout -b component-a
+git checkout Component-A        # the first time: git checkout -b Component-A
 git pull origin main            # bring in main's latest changes, including merged pull requests
 # ...work, then from the repository root:
 git add component_a
-git commit -m "Component A Phase N: what the phase delivers"
-git push -u origin component-a
+git commit -m "Component A: what the change delivers"
+git push -u origin Component-A
 ```
 
-Open the pull request on GitHub (base `main`, compare `component-a`), describe what the phase delivers
-and how it was tested, and ask B to review any change to the contract files.
+Open the pull request on GitHub (base `main`, compare `Component-A`), describe what it delivers and how
+it was tested, and ask B to review any change to the contract files.
 
 ## What B receives
 

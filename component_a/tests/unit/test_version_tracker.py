@@ -24,24 +24,24 @@ def test_decisions():
 
 
 def test_document_ids_are_stable_and_per_tenant(tracker):
-    a = tracker.document_id_for("TENANT_ACME", "hr-portal://documents/1")
-    b = tracker.document_id_for("TENANT_ACME", "hr-portal://documents/2")
-    c = tracker.document_id_for("TENANT_GLOBEX", "hr-portal://documents/1")
+    a = tracker.document_id_for("acme", "hr-portal://documents/1")
+    b = tracker.document_id_for("acme", "hr-portal://documents/2")
+    c = tracker.document_id_for("globex", "hr-portal://documents/1")
     assert (a, b, c) == ("DOC001", "DOC002", "DOC003")
-    assert tracker.document_id_for("TENANT_ACME", "hr-portal://documents/1") == "DOC001"
+    assert tracker.document_id_for("acme", "hr-portal://documents/1") == "DOC001"
 
 
 def test_ids_survive_a_restart(tmp_path):
     path = str(tmp_path / "tracker.sqlite3")
     first = VersionTracker(path)
-    doc = first.document_id_for("TENANT_ACME", "hr-portal://documents/1")
+    doc = first.document_id_for("acme", "hr-portal://documents/1")
     first.close()
     second = VersionTracker(path)
-    assert second.document_id_for("TENANT_ACME", "hr-portal://documents/1") == doc
+    assert second.document_id_for("acme", "hr-portal://documents/1") == doc
     second.close()
 
 
 def test_finish_rejects_unknown_status(tracker):
-    tracker.record_start("ING-1", "TRACE-1", "TENANT_ACME", "hr-portal", "ref", "sec-v1", "redact-v1", "p")
+    tracker.record_start("ING-1", "TRACE-1", "acme", "hr-portal", "ref", "sec-v1", "redact-v1", "p")
     with pytest.raises(ValueError):
         tracker.finish("ING-1", "done")

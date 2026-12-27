@@ -19,7 +19,7 @@ def check(name: str, ok: bool, detail: str) -> bool:
 
 
 def main() -> int:
-    results = [check("python", sys.version_info[:2] == (3, 11), f"{platform.python_version()} (baseline 3.11)")]
+    results = [check("python", sys.version_info[:2] in ((3, 11), (3, 12)), f"{platform.python_version()} (3.11 or 3.12)")]
 
     try:
         version = subprocess.run(["tesseract", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
