@@ -21,6 +21,8 @@ class Observation:
     ttft_ms: float | None = None
     tpot_ms: float | None = None
     tokens_per_second: float | None = None
+    error_code: str | None = None
+    error_stage: str | None = None
 
 
 class Sink(Protocol):

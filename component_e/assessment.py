@@ -10,6 +10,39 @@ from .grounding import Package
 from .support_wire import decode_assessment_envelope, decode_support_map
 
 
+def snapshot_attempt(context_attempt: int) -> int:
+    """Convert E's 1-based ``Context.attempt`` to D's 0-based ``RetrievalSnapshot.attempt``.
+
+    Correspondence:
+    - E attempt 1 (initial) -> D RetrievalSnapshot attempt 0
+    - E attempt 2 (retry 1) -> D RetrievalSnapshot attempt 1
+    - E attempt 3 (retry 2) -> D RetrievalSnapshot attempt 2
+
+    ``SupportMap.attempt`` remains 1-based and must match ``Context.attempt``.
+    """
+    if type(context_attempt) is not int or context_attempt < 1:
+        raise HarnessError("INVALID_ATTEMPT")
+    return context_attempt - 1
+
+
+def _extract_processing_error(error: object) -> tuple[str, str, bool]:
+    """Validate D's ProcessingError metadata strictly without losing fields."""
+    if not isinstance(error, dict):
+        raise HarnessError("INVALID_ASSESSMENT")
+    code = error.get("code")
+    stage = error.get("stage")
+    retryable = error.get("retryable")
+    if (
+        not isinstance(code, str)
+        or not code.strip()
+        or not isinstance(stage, str)
+        or not stage.strip()
+        or type(retryable) is not bool
+    ):
+        raise HarnessError("INVALID_ASSESSMENT")
+    return code, stage, retryable
+
+
 def adapt_assessment(
     envelope: dict[str, Any],
     request_id: str,
@@ -24,11 +57,19 @@ def adapt_assessment(
     """
     validated = decode_assessment_envelope(envelope)
     data = validated["package"]
-    if (
-        data["request_id"] != request_id
-        or data["processing_status"] != "ok"
-        or data["error"] is not None
-    ):
+    if data["request_id"] != request_id:
+        raise HarnessError("INVALID_ASSESSMENT")
+    if data["processing_status"] == "error":
+        if data["evidence_status"] is not None:
+            raise HarnessError("INVALID_ASSESSMENT")
+        code, stage, retryable = _extract_processing_error(data["error"])
+        return Assessment(
+            "error",
+            error_code=code,
+            error_stage=stage,
+            retryable=retryable,
+        )
+    if data["processing_status"] != "ok" or data["error"] is not None:
         raise HarnessError("INVALID_ASSESSMENT")
     status = data["evidence_status"]
     if status == "insufficient":

@@ -430,3 +430,208 @@ class IntegrationContractTests(TestCase):
         )
         with self.assertRaisesRegex(HarnessError, "SOURCE_UNAVAILABLE"):
             mismatched(identity, "c1")
+
+    def test_p1_de_04_support_map_citation_uniqueness_uses_composite_key(self) -> None:
+        def make_cit(doc_id: str, doc_ver: str, chunk_id: str = "c1") -> dict[str, Any]:
+            return {
+                "chunk_id": chunk_id,
+                "document_id": doc_id,
+                "document_version": doc_ver,
+                "page_number": None,
+                "digest": hashlib.sha256(b"Staff receive 12 days.").hexdigest(),
+                "start": 0,
+                "end": 22,
+                "representation_id": f"rep-{doc_id}-{doc_ver}",
+                "binding": f"bind-{doc_id}-{doc_ver}",
+            }
+
+        # 1. Same chunk_id, same document, same version -> rejected
+        dup_map = _valid_support_map()
+        dup_map["requirements"][0]["citations"] = [
+            make_cit("doc1", "v1", "c1"),
+            make_cit("doc1", "v1", "c1"),
+        ]
+        with self.assertRaisesRegex(HarnessError, "INVALID_EVIDENCE_MAP"):
+            decode_support_map(dup_map)
+
+        # 2. Same chunk_id, same document, different versions -> accepted
+        ver_map = _valid_support_map()
+        ver_map["requirements"][0]["citations"] = [
+            make_cit("doc1", "v1", "c1"),
+            make_cit("doc1", "v2", "c1"),
+        ]
+        _, _, _, pkg_ver, _, _ = decode_support_map(ver_map)
+        self.assertEqual(len(pkg_ver.requirements[0].citations), 2)
+
+        # 3. Same chunk_id, different documents -> accepted
+        doc_map = _valid_support_map()
+        doc_map["requirements"][0]["citations"] = [
+            make_cit("doc1", "v1", "c1"),
+            make_cit("doc2", "v1", "c1"),
+        ]
+        _, _, _, pkg_doc, _, _ = decode_support_map(doc_map)
+        self.assertEqual(len(pkg_doc.requirements[0].citations), 2)
+
+    def test_p1_de_04_controller_tracks_composite_seen_keys(self) -> None:
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from component_e.contracts import Config
+        from component_e.controller import Assessment, Retrieval, execute
+        from component_e.store import Store
+
+        attempts: list[int] = []
+
+        class VersionedRetriever:
+            def retrieve(self, context: Any) -> Retrieval:
+                attempts.append(context.attempt)
+                if context.attempt == 1:
+                    return Retrieval("completed", ("c1",), reference_keys=(("doc1", "v1", "c1"),))
+                return Retrieval("completed", ("c1",), reference_keys=(("doc1", "v2", "c1"),))
+
+        class GapAssessor:
+            def assess(self, context: Any, hits: Retrieval) -> Assessment:
+                if context.attempt == 1:
+                    return Assessment("insufficient", missing=("newer version",))
+                return Assessment("insufficient", missing=())
+
+        with TemporaryDirectory() as tmp:
+            store = Store(Config(Path(tmp) / "e.sqlite3"))
+            identity = Identity("alice", "acme", frozenset({"group:staff"}))
+            execute(
+                store,
+                identity,
+                Request("p1-de-04-key", "What is the policy?"),
+                VersionedRetriever(),
+                GapAssessor(),
+            )
+            # Attempt 2 was NOT falsely short-circuited as NO_NEW_EVIDENCE.
+            self.assertEqual(attempts, [1, 2])
+
+    def test_p1_de_03_preserves_d_processing_error_metadata(self) -> None:
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from component_e.contracts import Config, Outcome
+        from component_e.controller import Retrieval, execute
+        from component_e.store import Store
+
+        def error_env(error: Any, *, evidence_status: str | None = None, req_id: str = "r1") -> dict[str, Any]:
+            env = _valid_envelope(request_id=req_id)
+            env["package"]["processing_status"] = "error"
+            env["package"]["evidence_status"] = evidence_status
+            env["package"]["citations"] = []
+            env["package"]["error"] = error
+            return env
+
+        # 1. Retryable D processing error
+        retryable_env = error_env(
+            {"code": "reranker_timeout", "message": "Timed out", "stage": "reranking", "retryable": True}
+        )
+        res_retry = adapt_assessment(retryable_env, "r1")
+        self.assertEqual(res_retry.status, "error")
+        self.assertEqual(res_retry.error_code, "reranker_timeout")
+        self.assertEqual(res_retry.error_stage, "reranking")
+        self.assertTrue(res_retry.retryable)
+
+        # 2. Non-retryable D processing error
+        fatal_env = error_env(
+            {"code": "schema_invalid", "message": "Bad input", "stage": "validation", "retryable": False}
+        )
+        res_fatal = adapt_assessment(fatal_env, "r1")
+        self.assertEqual(res_fatal.status, "error")
+        self.assertEqual(res_fatal.error_code, "schema_invalid")
+        self.assertEqual(res_fatal.error_stage, "validation")
+        self.assertFalse(res_fatal.retryable)
+
+        # 3. execute() keeps Outcome.FAILED and preserves reason, error_code, and error_stage
+        for env, expected_reason, expected_code, expected_stage in (
+            (retryable_env, "ASSESSMENT_RETRYABLE_ERROR", "reranker_timeout", "reranking"),
+            (fatal_env, "ASSESSMENT_ERROR", "schema_invalid", "validation"),
+        ):
+            events: list[Any] = []
+
+            class OneHitRetriever:
+                def retrieve(self, context: Any) -> Retrieval:
+                    return Retrieval("completed", ("c1",), reference_keys=(("doc1", "v1", "c1"),))
+
+            with TemporaryDirectory() as tmp:
+                store = Store(Config(Path(tmp) / "e.sqlite3"))
+                identity = Identity("alice", "acme", frozenset({"group:staff"}))
+
+                def run_assess(ctx: Any, _hits: Retrieval) -> tuple[dict[str, Any], None]:
+                    bound = {
+                        **env,
+                        "package": {**env["package"], "request_id": ctx.run.run_id},
+                    }
+                    return bound, None
+
+                run = execute(
+                    store,
+                    identity,
+                    Request(f"err-{expected_reason}", "What is the policy?"),
+                    OneHitRetriever(),
+                    MappedAssessor(run_assess),
+                    sink=events.append,
+                )
+                self.assertEqual(run.outcome, Outcome.FAILED)
+                matched = [obs for obs in events if obs.reason == expected_reason]
+                self.assertEqual(len(matched), 1)
+                self.assertEqual(matched[0].error_code, expected_code)
+                self.assertEqual(matched[0].error_stage, expected_stage)
+
+        # Old Observation construction without error metadata remains compatible
+        from component_e.budget import Usage
+        from component_e.contracts import Run
+        from component_e.telemetry import Observation
+
+        legacy_obs = Observation(Run("r1", "t1", 100), 1.0, Usage())
+        self.assertIsNone(legacy_obs.error_code)
+        self.assertIsNone(legacy_obs.error_stage)
+
+        # 4. Missing or malformed error metadata raises INVALID_ASSESSMENT
+        for bad_error in (
+            None,
+            "timeout",
+            {"stage": "reranking", "retryable": True},
+            {"code": "timeout", "stage": "  ", "retryable": True},
+            {"code": "timeout", "stage": "reranking", "retryable": "yes"},
+        ):
+            with self.assertRaisesRegex(HarnessError, "INVALID_ASSESSMENT"):
+                adapt_assessment(error_env(bad_error), "r1")
+
+        # 5. Existing invalid assessment behavior preserved
+        with self.assertRaisesRegex(HarnessError, "INVALID_ASSESSMENT"):
+            adapt_assessment(
+                error_env(
+                    {"code": "timeout", "stage": "reranking", "retryable": True},
+                    evidence_status="insufficient",
+                ),
+                "r1",
+            )
+        with self.assertRaisesRegex(HarnessError, "INVALID_ASSESSMENT"):
+            adapt_assessment(retryable_env, "different-request-id")
+
+    def test_p1_de_01_attempt_number_coordination(self) -> None:
+        from component_e.assessment import snapshot_attempt
+
+        # E 1-based Context.attempt -> D 0-based RetrievalSnapshot.attempt
+        for e_attempt, expected_d_attempt in ((1, 0), (2, 1), (3, 2)):
+            self.assertEqual(snapshot_attempt(e_attempt), expected_d_attempt)
+
+            # SupportMap remains 1-based and matches Context.attempt directly
+            env = _valid_envelope(request_id="r1")
+            sup = _valid_support_map(request_id="r1", attempt=e_attempt)
+            ev_map = EvidenceMap.from_wire(sup)
+            ctx = Context(
+                Identity("alice", "acme", frozenset({"group:staff"})),
+                Request("k1", "How many days?"),
+                Run("r1", "t1", 9999999999),
+                attempt=e_attempt,
+            )
+            res = ev_map.bind(ctx, env)
+            self.assertEqual(res.status, "sufficient")
+
+        for bad_attempt in (0, -1, True, False, "1"):
+            with self.assertRaisesRegex(HarnessError, "INVALID_ATTEMPT"):
+                snapshot_attempt(bad_attempt)  # type: ignore[arg-type]

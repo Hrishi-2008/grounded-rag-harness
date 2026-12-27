@@ -51,6 +51,9 @@ class Assessment:
     value: str = ""
     missing: tuple[str, ...] = ()
     package: Package | None = None
+    error_code: str | None = None
+    error_stage: str | None = None
+    retryable: bool = False
 
 
 class Retriever(Protocol):
@@ -144,7 +147,12 @@ def execute(
 
     started = monotonic()
 
-    def record(reason: str | None = None) -> None:
+    def record(
+        reason: str | None = None,
+        *,
+        error_code: str | None = None,
+        error_stage: str | None = None,
+    ) -> None:
         nonlocal started
         now = monotonic()
         emit(
@@ -158,6 +166,8 @@ def execute(
                 evidence=tuple(ref.digest for ref in published.envelope.sources)
                 if run.stage == Stage.OUTPUT_CHECK
                 else (),
+                error_code=error_code,
+                error_stage=error_stage,
             ),
         )
         started = now
@@ -209,6 +219,7 @@ def execute(
         if rails is not store.rails:
             rails.check(request.query)
         seen: set[str] = set()
+        seen_keys: set[tuple[str, str, str]] = set()
         calls = 0
         for attempt in range(1, 4):
             move(Stage.RETRIEVING, Purpose.RETRIEVE)
@@ -253,12 +264,18 @@ def execute(
                 else len(set(hits.references)) != len(hits.references)
             ):
                 raise HarnessError("INVALID_REFERENCES")
-            if not set(hits.references).difference(seen):
+            if hits.reference_keys:
+                if not set(hits.reference_keys).difference(seen_keys):
+                    record("NO_NEW_EVIDENCE")
+                    return finish(Outcome.ABSTAINED)
+            elif not set(hits.references).difference(seen):
                 record("NO_NEW_EVIDENCE")
                 return finish(Outcome.ABSTAINED)
             for ref in hits.references:
                 rails.check(ref)
             seen.update(hits.references)
+            if hits.reference_keys:
+                seen_keys.update(hits.reference_keys)
             move(Stage.ASSESSING, Purpose.ASSESS)
             evidence = bounded(
                 partial(d.assess, replace(context, run=run), hits), controls
@@ -267,6 +284,14 @@ def execute(
             if evidence.status == "sufficient":
                 break
             if evidence.status != "insufficient":
+                if evidence.status == "error":
+                    record(
+                        "ASSESSMENT_RETRYABLE_ERROR"
+                        if evidence.retryable
+                        else "ASSESSMENT_ERROR",
+                        error_code=evidence.error_code,
+                        error_stage=evidence.error_stage,
+                    )
                 return finish(Outcome.FAILED)
             if not evidence.missing or calls >= 3:
                 return finish(Outcome.ABSTAINED)

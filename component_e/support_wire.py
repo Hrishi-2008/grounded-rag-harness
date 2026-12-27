@@ -246,7 +246,7 @@ def decode_support_map(raw: object) -> tuple[str, int, str, Package, frozenset[s
         if not isinstance(cits_raw, list):
             raise HarnessError("INVALID_EVIDENCE_MAP")
         cits = tuple(_decode_citation(c) for c in cits_raw)
-        if len({c.chunk for c in cits}) != len(cits):
+        if len({(c.document, c.version, c.chunk) for c in cits}) != len(cits):
             raise HarnessError("INVALID_EVIDENCE_MAP")
         if status == "supported" and (not cits or not terms):
             raise HarnessError("INVALID_EVIDENCE_MAP")
