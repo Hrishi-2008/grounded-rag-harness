@@ -1,0 +1,135 @@
+{
+  "parents": [
+    {
+      "parent_id": "e68d261032c6f7dfc4fe",
+      "document_id": "DOC003",
+      "document_version": "v1",
+      "text": "Salary band: ₹50,000 to ₹80,000 per month. Cold-room limit: −10°C; notice period 10–15 days.",
+      "section_path": [
+        "Pay and leave"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "lines",
+        "start": 3,
+        "end": 4,
+        "ref": null,
+        "page_label": null
+      }
+    },
+    {
+      "parent_id": "3fed81062e2020fbfbdb",
+      "document_id": "DOC003",
+      "document_version": "v1",
+      "text": "Water (H₂O) and café rules: café spelt with a combining accent.\n\n- Apply through the HR portal\n- Give two weeks notice",
+      "section_path": [
+        "Pay and leave",
+        "Section 4.2"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "lines",
+        "start": 8,
+        "end": 11,
+        "ref": null,
+        "page_label": null
+      }
+    }
+  ],
+  "children": [
+    {
+      "chunk_id": "a8cbc5c99250702f7ddb",
+      "parent_id": "e68d261032c6f7dfc4fe",
+      "document_id": "DOC003",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Salary band: ₹50,000 to ₹80,000 per month. Cold-room limit: −10°C; notice period 10–15 days.",
+      "context_header": "Pay and leave",
+      "chunk_type": "text",
+      "section_path": [
+        "Pay and leave"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "lines",
+        "start": 3,
+        "end": 4,
+        "ref": null,
+        "page_label": null
+      },
+      "char_start": 15,
+      "char_end": 107,
+      "ordinal": 0,
+      "token_count": 32,
+      "text_hash": "sha256:391b931615927e84475787ef740f834e5cf2643f899f4ce7a517d4bb95a19112",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "unknown",
+        "title": "Pay and leave",
+        "trust_level": "approved",
+        "effective_date": null,
+        "owner_department": null,
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-025007a8612d",
+        "source_block_ids": [
+          "s1-b2"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    },
+    {
+      "chunk_id": "b0cce04262950a2a482a",
+      "parent_id": "3fed81062e2020fbfbdb",
+      "document_id": "DOC003",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Water (H₂O) and café rules: café spelt with a combining accent.\n\n- Apply through the HR portal\n- Give two weeks notice",
+      "context_header": "Pay and leave > Section 4.2",
+      "chunk_type": "text",
+      "section_path": [
+        "Pay and leave",
+        "Section 4.2"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "lines",
+        "start": 8,
+        "end": 11,
+        "ref": null,
+        "page_label": null
+      },
+      "char_start": 122,
+      "char_end": 240,
+      "ordinal": 0,
+      "token_count": 27,
+      "text_hash": "sha256:40206af97a255b7ce8824d6443689d03ec87c32dfab46cdc30ad78d7d65ef04f",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "unknown",
+        "title": "Pay and leave",
+        "trust_level": "approved",
+        "effective_date": null,
+        "owner_department": null,
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-025007a8612d",
+        "source_block_ids": [
+          "s1-b4",
+          "s1-b5"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Component A local files
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+*.sqlite3
+tmp/
+.DS_Store

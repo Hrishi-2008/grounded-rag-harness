@@ -1,0 +1,254 @@
+{
+  "description": "BM25 search. Results are nested: results[].chunk is a ChunkRecord.",
+  "call": "facade.keyword_search",
+  "schemas": {
+    "request": "SearchRequest",
+    "response": "SearchResponse"
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "group:all-employees"
+      ],
+      "request_id": "REQ-KEYWORD",
+      "deadline_ms": 10000,
+      "trace_id": "TRACE-REQ-KEYWORD"
+    },
+    "query_text": "paid leave days per year",
+    "k": 10
+  },
+  "response": {
+    "schema_version": "component-b.search.v1",
+    "request_id": "REQ-KEYWORD",
+    "search_type": "keyword",
+    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1|bm25-v1|gen:c066dad1787db535",
+    "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1",
+    "results": [
+      {
+        "rank": 1,
+        "score": 7.1387,
+        "chunk": {
+          "chunk_id": "8881e8e2784266d60f26",
+          "parent_id": "57608a8a6270f10fd4c7",
+          "document_id": "DOC001",
+          "document_version": "v1",
+          "tenant_id": "TENANT_ACME",
+          "text": "Paid leave is 20 days per year. Unused leave carries over to the next year.",
+          "context_header": "Employee Handbook 2026 > Employee Handbook > 4 Employee Benefits > 4.2 Leave Policy",
+          "chunk_type": "text",
+          "section_path": [
+            "Employee Handbook",
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "page_start": 2,
+          "page_end": 2,
+          "locator": {
+            "kind": "page",
+            "start": 2,
+            "end": 2,
+            "ref": null,
+            "page_label": "2"
+          },
+          "char_start": 18,
+          "char_end": 93,
+          "ordinal": 0,
+          "token_count": 17,
+          "text_hash": "sha256:95cb8e621913282f10b241aad1b5dc5b407e0473ddee4e5df4bf2167360cc221",
+          "split_reason": null,
+          "duplicate_of": null,
+          "metadata": {
+            "doc_type": "policy",
+            "title": "Employee Handbook 2026",
+            "trust_level": "approved",
+            "effective_date": "2026-01-01",
+            "owner_department": "HR",
+            "access_control": [
+              "group:all-employees"
+            ],
+            "acl_version": 1,
+            "trace_id": "TRACE-74ab3dd037b4",
+            "source_block_ids": [
+              "p2-b2"
+            ]
+          },
+          "chunker_version": "chunker-1.1.0",
+          "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+          "status": "ACTIVE",
+          "is_latest": true,
+          "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
+        }
+      },
+      {
+        "rank": 2,
+        "score": 5.9449,
+        "chunk": {
+          "chunk_id": "e7ef304420003177095e",
+          "parent_id": "4d9c3ec4389f8de95a11",
+          "document_id": "DOC002",
+          "document_version": "v1",
+          "tenant_id": "TENANT_ACME",
+          "text": "Paid leave is 20 days per year.\n\n- Apply through the HR portal\n- Give two weeks notice",
+          "context_header": "4 Employee Benefits > 4.2 Leave Policy",
+          "chunk_type": "text",
+          "section_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "page_start": null,
+          "page_end": null,
+          "locator": {
+            "kind": "paragraphs",
+            "start": 4,
+            "end": 6,
+            "ref": null,
+            "page_label": null
+          },
+          "char_start": 39,
+          "char_end": 125,
+          "ordinal": 0,
+          "token_count": 19,
+          "text_hash": "sha256:ee4c78ccbc608a2cfd6fe9f67656d63291d1de5783973eaa20f12e5f832fe779",
+          "split_reason": null,
+          "duplicate_of": null,
+          "metadata": {
+            "doc_type": "handbook",
+            "title": "4 Employee Benefits",
+            "trust_level": "approved",
+            "effective_date": "2026-01-01",
+            "owner_department": "HR",
+            "access_control": [
+              "group:all-employees"
+            ],
+            "acl_version": 1,
+            "trace_id": "TRACE-d4911f2fbd34",
+            "source_block_ids": [
+              "s2-b3",
+              "s2-b4"
+            ]
+          },
+          "chunker_version": "chunker-1.1.0",
+          "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+          "status": "ACTIVE",
+          "is_latest": true,
+          "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
+        }
+      },
+      {
+        "rank": 3,
+        "score": 3.5457,
+        "chunk": {
+          "chunk_id": "d8db68cdd4b1c9a6510a",
+          "parent_id": "d8a6815749c173813187",
+          "document_id": "DOC002",
+          "document_version": "v1",
+          "tenant_id": "TENANT_ACME",
+          "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
+          "context_header": "4 Employee Benefits > 4.2 Leave Policy",
+          "chunk_type": "table",
+          "section_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "page_start": null,
+          "page_end": null,
+          "locator": {
+            "kind": "paragraphs",
+            "start": 7,
+            "end": 7,
+            "ref": null,
+            "page_label": null
+          },
+          "char_start": null,
+          "char_end": null,
+          "ordinal": 1,
+          "token_count": 13,
+          "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
+          "split_reason": null,
+          "duplicate_of": null,
+          "metadata": {
+            "doc_type": "handbook",
+            "title": "4 Employee Benefits",
+            "trust_level": "approved",
+            "effective_date": "2026-01-01",
+            "owner_department": "HR",
+            "access_control": [
+              "group:all-employees"
+            ],
+            "acl_version": 1,
+            "trace_id": "TRACE-d4911f2fbd34",
+            "source_block_ids": [
+              "s2-b5"
+            ]
+          },
+          "chunker_version": "chunker-1.1.0",
+          "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+          "status": "ACTIVE",
+          "is_latest": true,
+          "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
+        }
+      },
+      {
+        "rank": 4,
+        "score": 3.2681,
+        "chunk": {
+          "chunk_id": "6ea5ad3c9448c894b57e",
+          "parent_id": "db3adcef5dcbcd6b65ba",
+          "document_id": "DOC001",
+          "document_version": "v1",
+          "tenant_id": "TENANT_ACME",
+          "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
+          "context_header": "Employee Handbook 2026 > Employee Handbook > 4 Employee Benefits > 4.2 Leave Policy",
+          "chunk_type": "table",
+          "section_path": [
+            "Employee Handbook",
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "page_start": 2,
+          "page_end": 2,
+          "locator": {
+            "kind": "page",
+            "start": 2,
+            "end": 2,
+            "ref": null,
+            "page_label": "2"
+          },
+          "char_start": null,
+          "char_end": null,
+          "ordinal": 1,
+          "token_count": 13,
+          "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
+          "split_reason": null,
+          "duplicate_of": null,
+          "metadata": {
+            "doc_type": "policy",
+            "title": "Employee Handbook 2026",
+            "trust_level": "approved",
+            "effective_date": "2026-01-01",
+            "owner_department": "HR",
+            "access_control": [
+              "group:all-employees"
+            ],
+            "acl_version": 1,
+            "trace_id": "TRACE-74ab3dd037b4",
+            "source_block_ids": [
+              "p2-b3"
+            ]
+          },
+          "chunker_version": "chunker-1.1.0",
+          "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+          "status": "ACTIVE",
+          "is_latest": true,
+          "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
+        }
+      }
+    ],
+    "returned": 4,
+    "filtered_out_by_acl": null,
+    "took_ms": 0,
+    "status": "ok",
+    "error": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": "component-a.notice/1",
+  "ingestion_id": "ING-20261227-1e088681",
+  "trace_id": "TRACE-112090a428c5",
+  "tenant_id": "acme",
+  "document_id": "DOC003",
+  "document_version": "v1",
+  "status": "held",
+  "error_code": null,
+  "retryable": false,
+  "failed_pages": [
+    2
+  ],
+  "warning_codes": [],
+  "existing_representation_id": null,
+  "indexable": false
+}

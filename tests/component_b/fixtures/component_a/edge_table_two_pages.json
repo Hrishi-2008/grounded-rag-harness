@@ -1,0 +1,282 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EDGE-table_two_pages",
+  "trace_id": "TRACE-EDGE-table_two_pages",
+  "document_id": "EDGE04",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:57278054447952fccbdf3b5cb4836a34071c53a8e1e43bd107a2caf92236d087",
+  "tenant_id": "acme",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Table Two Pages",
+  "language": null,
+  "page_count": 2,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Open tickets\n\nAll tickets of the quarter.\n\nTicket: T001 | Owner: owner1 | Status: done\nTicket: T002 | Owner: owner2 | Status: open\nTicket: T003 | Owner: owner3 | Status: done\nTicket: T004 | Owner: owner0 | Status: open\nTicket: T005 | Owner: owner1 | Status: done\nTicket: T006 | Owner: owner2 | Status: open\nTicket: T007 | Owner: owner3 | Status: done\nTicket: T008 | Owner: owner0 | Status: open\nTicket: T009 | Owner: owner1 | Status: done\nTicket: T010 | Owner: owner2 | Status: open\nTicket: T011 | Owner: owner3 | Status: done\nTicket: T012 | Owner: owner0 | Status: open",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Open tickets",
+          "heading_path": [
+            "Open tickets"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "paragraph",
+          "text": "All tickets of the quarter.",
+          "heading_path": [
+            "Open tickets"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b3",
+          "type": "table",
+          "text": "Ticket: T001 | Owner: owner1 | Status: done\nTicket: T002 | Owner: owner2 | Status: open\nTicket: T003 | Owner: owner3 | Status: done\nTicket: T004 | Owner: owner0 | Status: open\nTicket: T005 | Owner: owner1 | Status: done\nTicket: T006 | Owner: owner2 | Status: open\nTicket: T007 | Owner: owner3 | Status: done\nTicket: T008 | Owner: owner0 | Status: open\nTicket: T009 | Owner: owner1 | Status: done\nTicket: T010 | Owner: owner2 | Status: open\nTicket: T011 | Owner: owner3 | Status: done\nTicket: T012 | Owner: owner0 | Status: open",
+          "heading_path": [
+            "Open tickets"
+          ],
+          "level": null,
+          "table_id": "t1",
+          "location": null
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "page_label": "2",
+      "location": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Ticket: T013 | Owner: owner1 | Status: done\nTicket: T014 | Owner: owner2 | Status: open\nTicket: T015 | Owner: owner3 | Status: done\nTicket: T016 | Owner: owner0 | Status: open\nTicket: T017 | Owner: owner1 | Status: done\nTicket: T018 | Owner: owner2 | Status: open\nTicket: T019 | Owner: owner3 | Status: done\nTicket: T020 | Owner: owner0 | Status: open\nTicket: T021 | Owner: owner1 | Status: done\nTicket: T022 | Owner: owner2 | Status: open\nTicket: T023 | Owner: owner3 | Status: done\nTicket: T024 | Owner: owner0 | Status: open\nTicket: T025 | Owner: owner1 | Status: done",
+      "blocks": [
+        {
+          "block_id": "p2-b1",
+          "type": "table",
+          "text": "Ticket: T013 | Owner: owner1 | Status: done\nTicket: T014 | Owner: owner2 | Status: open\nTicket: T015 | Owner: owner3 | Status: done\nTicket: T016 | Owner: owner0 | Status: open\nTicket: T017 | Owner: owner1 | Status: done\nTicket: T018 | Owner: owner2 | Status: open\nTicket: T019 | Owner: owner3 | Status: done\nTicket: T020 | Owner: owner0 | Status: open\nTicket: T021 | Owner: owner1 | Status: done\nTicket: T022 | Owner: owner2 | Status: open\nTicket: T023 | Owner: owner3 | Status: done\nTicket: T024 | Owner: owner0 | Status: open\nTicket: T025 | Owner: owner1 | Status: done",
+          "heading_path": [
+            "Open tickets"
+          ],
+          "level": null,
+          "table_id": "t2",
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "t1",
+      "page_number": 1,
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "heading_path": [
+        "Open tickets"
+      ],
+      "caption": null,
+      "headers": [
+        "Ticket",
+        "Owner",
+        "Status"
+      ],
+      "rows": [
+        [
+          "T001",
+          "owner1",
+          "done"
+        ],
+        [
+          "T002",
+          "owner2",
+          "open"
+        ],
+        [
+          "T003",
+          "owner3",
+          "done"
+        ],
+        [
+          "T004",
+          "owner0",
+          "open"
+        ],
+        [
+          "T005",
+          "owner1",
+          "done"
+        ],
+        [
+          "T006",
+          "owner2",
+          "open"
+        ],
+        [
+          "T007",
+          "owner3",
+          "done"
+        ],
+        [
+          "T008",
+          "owner0",
+          "open"
+        ],
+        [
+          "T009",
+          "owner1",
+          "done"
+        ],
+        [
+          "T010",
+          "owner2",
+          "open"
+        ],
+        [
+          "T011",
+          "owner3",
+          "done"
+        ],
+        [
+          "T012",
+          "owner0",
+          "open"
+        ]
+      ]
+    },
+    {
+      "table_id": "t2",
+      "page_number": 2,
+      "location": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null
+      },
+      "heading_path": [
+        "Open tickets"
+      ],
+      "caption": null,
+      "headers": [
+        "Ticket",
+        "Owner",
+        "Status"
+      ],
+      "rows": [
+        [
+          "T013",
+          "owner1",
+          "done"
+        ],
+        [
+          "T014",
+          "owner2",
+          "open"
+        ],
+        [
+          "T015",
+          "owner3",
+          "done"
+        ],
+        [
+          "T016",
+          "owner0",
+          "open"
+        ],
+        [
+          "T017",
+          "owner1",
+          "done"
+        ],
+        [
+          "T018",
+          "owner2",
+          "open"
+        ],
+        [
+          "T019",
+          "owner3",
+          "done"
+        ],
+        [
+          "T020",
+          "owner0",
+          "open"
+        ],
+        [
+          "T021",
+          "owner1",
+          "done"
+        ],
+        [
+          "T022",
+          "owner2",
+          "open"
+        ],
+        [
+          "T023",
+          "owner3",
+          "done"
+        ],
+        [
+          "T024",
+          "owner0",
+          "open"
+        ],
+        [
+          "T025",
+          "owner1",
+          "done"
+        ]
+      ]
+    }
+  ],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

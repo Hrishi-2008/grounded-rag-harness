@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-20261227-1f85825a",
+  "trace_id": "TRACE-d713c0fe6228",
+  "document_id": "DOC007",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:324f325bb929e3f77e412a9bb48298a97b668d0c4d6c2d4b18893f8814a8bacb",
+  "tenant_id": "acme",
+  "source_type": "pdf",
+  "mime_type": "application/pdf",
+  "title": null,
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "hr-portal",
+    "source_ref": "hr-portal://documents/scanned_pdf",
+    "ingested_at": "2026-12-27T13:48:48.301735Z",
+    "pipeline_version": "component-a/1.2.0",
+    "extractors": {
+      "pdf": "pdfplumber-0.11.11",
+      "ocr": "tesseract-5.3.4",
+      "render": "pypdfium2-5.15.2"
+    },
+    "security_policy_version": "sec-v1",
+    "redaction_policy_version": "redact-v2"
+  },
+  "access_context": {
+    "supplied_by": "hr-portal",
+    "visibility": "internal",
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": null,
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "ocr",
+      "text": "Paid leave is 20 days per year.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "paragraph",
+          "text": "Paid leave is 20 days per year.",
+          "heading_path": [],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

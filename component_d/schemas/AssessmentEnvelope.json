@@ -1,0 +1,410 @@
+{
+  "$defs": {
+    "CitationRef": {
+      "additionalProperties": false,
+      "description": "Traceable citation reference attached to the packaged evidence.\n\nExtended with optional SC-05 fields (`shared.citation_ref.v1`) so citations\ncan carry Component A/B location, digest, representation, and span metadata\nfor Component E's source revalidation without breaking existing callers.",
+      "properties": {
+        "authority_level": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Authority Level"
+        },
+        "cell": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cell"
+        },
+        "char_end": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Char End"
+        },
+        "char_start": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Char Start"
+        },
+        "chunk_id": {
+          "minLength": 1,
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "document_version": {
+          "default": "unknown",
+          "minLength": 1,
+          "title": "Document Version",
+          "type": "string"
+        },
+        "exact_digest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exact Digest"
+        },
+        "generation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generation Id"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        },
+        "page_end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page End"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "page_start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Start"
+        },
+        "representation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Representation Id"
+        },
+        "section_path": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Section Path",
+          "type": "array"
+        },
+        "source_block_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Block Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "chunk_id",
+        "document_id",
+        "document_version",
+        "page_number",
+        "section_path",
+        "authority_level",
+        "generation_id",
+        "representation_id",
+        "page_start",
+        "page_end",
+        "location",
+        "source_block_ids",
+        "exact_digest",
+        "char_start",
+        "char_end",
+        "cell"
+      ],
+      "title": "CitationRef",
+      "type": "object"
+    },
+    "EvidencePackage": {
+      "additionalProperties": false,
+      "description": "Final output contract produced by Stage 8 for Component E.\n\nEnforces a strict invariant between ``processing_status``,\n``evidence_status``, and ``error``:\n- When ``processing_status == OK``: ``evidence_status`` is required and\n  ``error`` must be ``None``.\n- When ``processing_status == ERROR``: ``error`` is required and\n  ``evidence_status`` must be ``None``.",
+      "properties": {
+        "assessment_reason": {
+          "default": "",
+          "title": "Assessment Reason",
+          "type": "string"
+        },
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CitationRef"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "conflicts": {
+          "default": [],
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "coverage_summary": {
+          "additionalProperties": true,
+          "title": "Coverage Summary",
+          "type": "object"
+        },
+        "decision_details": {
+          "additionalProperties": true,
+          "title": "Decision Details",
+          "type": "object"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessingError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence_status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "missing_information": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Information",
+          "type": "array"
+        },
+        "overall_score": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Overall Score"
+        },
+        "packed_context": {
+          "default": "",
+          "title": "Packed Context",
+          "type": "string"
+        },
+        "processing_status": {
+          "$ref": "#/$defs/ProcessingStatus"
+        },
+        "provenance_summary": {
+          "additionalProperties": true,
+          "title": "Provenance Summary",
+          "type": "object"
+        },
+        "request_id": {
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "token_usage": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Token Usage",
+          "type": "object"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request_id",
+        "processing_status",
+        "evidence_status",
+        "error",
+        "packed_context",
+        "citations",
+        "missing_information",
+        "conflicts",
+        "coverage_summary",
+        "provenance_summary",
+        "token_usage",
+        "warnings",
+        "overall_score",
+        "assessment_reason",
+        "decision_details"
+      ],
+      "title": "EvidencePackage",
+      "type": "object"
+    },
+    "EvidenceStatus": {
+      "description": "Consistent evidence-sufficiency vocabulary from the D architecture.",
+      "enum": [
+        "sufficient",
+        "conditionally_sufficient",
+        "insufficient"
+      ],
+      "title": "EvidenceStatus",
+      "type": "string"
+    },
+    "ProcessingError": {
+      "additionalProperties": false,
+      "description": "Structured representation of a processing or upstream failure.",
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "stage": {
+          "minLength": 1,
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "stage",
+        "retryable"
+      ],
+      "title": "ProcessingError",
+      "type": "object"
+    },
+    "ProcessingStatus": {
+      "description": "Execution status of Component D — always separate from EvidenceStatus.",
+      "enum": [
+        "ok",
+        "error"
+      ],
+      "title": "ProcessingStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assessment_id": {
+      "minLength": 1,
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "package": {
+      "$ref": "#/$defs/EvidencePackage"
+    },
+    "schema_version": {
+      "const": "component-d.assessment.v1",
+      "default": "component-d.assessment.v1",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "assessment_id",
+    "package"
+  ],
+  "title": "AssessmentEnvelope",
+  "type": "object"
+}

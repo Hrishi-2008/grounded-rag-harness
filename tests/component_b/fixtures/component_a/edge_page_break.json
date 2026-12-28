@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EDGE-page_break",
+  "trace_id": "TRACE-EDGE-page_break",
+  "document_id": "EDGE05",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:c0169f9b7d88a1adb1b8920c09c6c79c7b0599d9a36273cd1bd08e3957a9bb7d",
+  "tenant_id": "acme",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Page Break",
+  "language": null,
+  "page_count": 2,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Travel policy\n\nUniform xray leave manager alpha delta golf juliet mike papa sierra victor item300. Policy request bravo echo hotel kilo november quebec tango whiskey zulu employee item301. Charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta item302. Juliet mike papa sierra victor yankee policy request bravo echo hotel kilo item303. Quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo item304. Xray leave manager alpha delta golf juliet mike papa sierra victor yankee item305.\n\nLeave manager alpha delta golf juliet mike papa sierra victor yankee policy item310. Bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie item311. India lima oscar romeo uniform xray leave manager alpha delta golf juliet item312. Papa sierra victor yankee policy request bravo echo hotel kilo november quebec item313. Whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray item314. Manager alpha delta golf juliet mike papa sierra victor yankee policy request item315.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Travel policy",
+          "heading_path": [
+            "Travel policy"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "paragraph",
+          "text": "Uniform xray leave manager alpha delta golf juliet mike papa sierra victor item300. Policy request bravo echo hotel kilo november quebec tango whiskey zulu employee item301. Charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta item302. Juliet mike papa sierra victor yankee policy request bravo echo hotel kilo item303. Quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo item304. Xray leave manager alpha delta golf juliet mike papa sierra victor yankee item305.",
+          "heading_path": [
+            "Travel policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b3",
+          "type": "paragraph",
+          "text": "Leave manager alpha delta golf juliet mike papa sierra victor yankee policy item310. Bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie item311. India lima oscar romeo uniform xray leave manager alpha delta golf juliet item312. Papa sierra victor yankee policy request bravo echo hotel kilo november quebec item313. Whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray item314. Manager alpha delta golf juliet mike papa sierra victor yankee policy request item315.",
+          "heading_path": [
+            "Travel policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "page_label": "2",
+      "location": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Alpha delta golf juliet mike papa sierra victor yankee policy request bravo item320. Hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india item321. Oscar romeo uniform xray leave manager alpha delta golf juliet mike papa item322. Victor yankee policy request bravo echo hotel kilo november quebec tango whiskey item323. Employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager item324. Delta golf juliet mike papa sierra victor yankee policy request bravo echo item325.\n\nGolf juliet mike papa sierra victor yankee policy request bravo echo hotel item330. November quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar item331. Uniform xray leave manager alpha delta golf juliet mike papa sierra victor item332. Policy request bravo echo hotel kilo november quebec tango whiskey zulu employee item333. Charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta item334. Juliet mike papa sierra victor yankee policy request bravo echo hotel kilo item335.",
+      "blocks": [
+        {
+          "block_id": "p2-b1",
+          "type": "paragraph",
+          "text": "Alpha delta golf juliet mike papa sierra victor yankee policy request bravo item320. Hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india item321. Oscar romeo uniform xray leave manager alpha delta golf juliet mike papa item322. Victor yankee policy request bravo echo hotel kilo november quebec tango whiskey item323. Employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager item324. Delta golf juliet mike papa sierra victor yankee policy request bravo echo item325.",
+          "heading_path": [
+            "Travel policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p2-b2",
+          "type": "paragraph",
+          "text": "Golf juliet mike papa sierra victor yankee policy request bravo echo hotel item330. November quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar item331. Uniform xray leave manager alpha delta golf juliet mike papa sierra victor item332. Policy request bravo echo hotel kilo november quebec tango whiskey zulu employee item333. Charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta item334. Juliet mike papa sierra victor yankee policy request bravo echo hotel kilo item335.",
+          "heading_path": [
+            "Travel policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

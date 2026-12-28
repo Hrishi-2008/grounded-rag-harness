@@ -1,0 +1,23 @@
+{
+  "additionalProperties": false,
+  "description": "A query vector and the version of the model that made it (embed_query_versioned).",
+  "properties": {
+    "embedding_version": {
+      "title": "Embedding Version",
+      "type": "string"
+    },
+    "vector": {
+      "items": {
+        "type": "number"
+      },
+      "title": "Vector",
+      "type": "array"
+    }
+  },
+  "required": [
+    "vector",
+    "embedding_version"
+  ],
+  "title": "QueryEmbedding",
+  "type": "object"
+}

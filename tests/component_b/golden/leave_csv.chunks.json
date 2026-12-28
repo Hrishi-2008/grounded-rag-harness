@@ -1,0 +1,69 @@
+{
+  "parents": [
+    {
+      "parent_id": "dd3fdb4a9ee093952ed7",
+      "document_id": "DOC004",
+      "document_version": "v1",
+      "text": "Employee level | Annual leave | Note\nIntern | 10 days | Pro-rated, from joining\nAssociate | 20 days | Two lines: first, second\nManager | 25 days | —",
+      "section_path": [
+        "Segment 1"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "rows",
+        "start": 2,
+        "end": 4,
+        "ref": null,
+        "page_label": null
+      }
+    }
+  ],
+  "children": [
+    {
+      "chunk_id": "c7490f60b8ee109f345f",
+      "parent_id": "dd3fdb4a9ee093952ed7",
+      "document_id": "DOC004",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Employee level | Annual leave | Note\nIntern | 10 days | Pro-rated, from joining\nAssociate | 20 days | Two lines: first, second\nManager | 25 days | —",
+      "context_header": "leave.csv > Segment 1",
+      "chunk_type": "table",
+      "section_path": [
+        "Segment 1"
+      ],
+      "page_start": null,
+      "page_end": null,
+      "locator": {
+        "kind": "rows",
+        "start": 2,
+        "end": 4,
+        "ref": null,
+        "page_label": null
+      },
+      "char_start": null,
+      "char_end": null,
+      "ordinal": 0,
+      "token_count": 35,
+      "text_hash": "sha256:ddaf850ca68f95c2f4defa8899d0498ad820d6300894c211d0ef59e83da1f5db",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "reference",
+        "title": "leave.csv",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-75cfb10398c0",
+        "source_block_ids": [
+          "s1-b1"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    }
+  ]
+}

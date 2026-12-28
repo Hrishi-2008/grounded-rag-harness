@@ -1,0 +1,265 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-TEST-table25",
+  "trace_id": "TRACE-TEST-table25",
+  "document_id": "DOC002",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:7444110f18362ffc45223c145211e557904965d0c2ed8cc0ff14f2a440ea50b2",
+  "tenant_id": "TENANT_ACME",
+  "source_type": "pdf",
+  "mime_type": "application/pdf",
+  "title": "Employee Directory",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "hr-portal",
+    "source_ref": "hr-portal://documents/handbook_pdf",
+    "ingested_at": "2026-12-23T15:30:59.360056Z",
+    "pipeline_version": "component-a/1.0.0",
+    "extractors": {
+      "pdf": "pdfplumber-0.11.11"
+    },
+    "security_policy_version": "sec-v1",
+    "redaction_policy_version": "redact-v1"
+  },
+  "access_context": {
+    "supplied_by": "hr-portal",
+    "visibility": "internal",
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Employee Directory\n\nThe table below lists every employee with their department and office location.\n\nEmployee ID: E001 | Name: Employee 1 | Department: Finance | Location: Bengaluru\nEmployee ID: E002 | Name: Employee 2 | Department: Engineering | Location: Bengaluru\nEmployee ID: E003 | Name: Employee 3 | Department: HR | Location: Bengaluru\nEmployee ID: E004 | Name: Employee 4 | Department: Finance | Location: Bengaluru\nEmployee ID: E005 | Name: Employee 5 | Department: Engineering | Location: Bengaluru\nEmployee ID: E006 | Name: Employee 6 | Department: HR | Location: Bengaluru\nEmployee ID: E007 | Name: Employee 7 | Department: Finance | Location: Bengaluru\nEmployee ID: E008 | Name: Employee 8 | Department: Engineering | Location: Bengaluru\nEmployee ID: E009 | Name: Employee 9 | Department: HR | Location: Bengaluru\nEmployee ID: E010 | Name: Employee 10 | Department: Finance | Location: Bengaluru\nEmployee ID: E011 | Name: Employee 11 | Department: Engineering | Location: Bengaluru\nEmployee ID: E012 | Name: Employee 12 | Department: HR | Location: Bengaluru\nEmployee ID: E013 | Name: Employee 13 | Department: Finance | Location: Bengaluru\nEmployee ID: E014 | Name: Employee 14 | Department: Engineering | Location: Bengaluru\nEmployee ID: E015 | Name: Employee 15 | Department: HR | Location: Bengaluru\nEmployee ID: E016 | Name: Employee 16 | Department: Finance | Location: Bengaluru\nEmployee ID: E017 | Name: Employee 17 | Department: Engineering | Location: Bengaluru\nEmployee ID: E018 | Name: Employee 18 | Department: HR | Location: Bengaluru\nEmployee ID: E019 | Name: Employee 19 | Department: Finance | Location: Bengaluru\nEmployee ID: E020 | Name: Employee 20 | Department: Engineering | Location: Bengaluru\nEmployee ID: E021 | Name: Employee 21 | Department: HR | Location: Bengaluru\nEmployee ID: E022 | Name: Employee 22 | Department: Finance | Location: Bengaluru\nEmployee ID: E023 | Name: Employee 23 | Department: Engineering | Location: Bengaluru\nEmployee ID: E024 | Name: Employee 24 | Department: HR | Location: Bengaluru\nEmployee ID: E025 | Name: Employee 25 | Department: Finance | Location: Bengaluru",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Employee Directory",
+          "heading_path": [
+            "Employee Directory"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "paragraph",
+          "text": "The table below lists every employee with their department and office location.",
+          "heading_path": [
+            "Employee Directory"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b3",
+          "type": "table",
+          "text": "Employee ID: E001 | Name: Employee 1 | Department: Finance | Location: Bengaluru\nEmployee ID: E002 | Name: Employee 2 | Department: Engineering | Location: Bengaluru\nEmployee ID: E003 | Name: Employee 3 | Department: HR | Location: Bengaluru\nEmployee ID: E004 | Name: Employee 4 | Department: Finance | Location: Bengaluru\nEmployee ID: E005 | Name: Employee 5 | Department: Engineering | Location: Bengaluru\nEmployee ID: E006 | Name: Employee 6 | Department: HR | Location: Bengaluru\nEmployee ID: E007 | Name: Employee 7 | Department: Finance | Location: Bengaluru\nEmployee ID: E008 | Name: Employee 8 | Department: Engineering | Location: Bengaluru\nEmployee ID: E009 | Name: Employee 9 | Department: HR | Location: Bengaluru\nEmployee ID: E010 | Name: Employee 10 | Department: Finance | Location: Bengaluru\nEmployee ID: E011 | Name: Employee 11 | Department: Engineering | Location: Bengaluru\nEmployee ID: E012 | Name: Employee 12 | Department: HR | Location: Bengaluru\nEmployee ID: E013 | Name: Employee 13 | Department: Finance | Location: Bengaluru\nEmployee ID: E014 | Name: Employee 14 | Department: Engineering | Location: Bengaluru\nEmployee ID: E015 | Name: Employee 15 | Department: HR | Location: Bengaluru\nEmployee ID: E016 | Name: Employee 16 | Department: Finance | Location: Bengaluru\nEmployee ID: E017 | Name: Employee 17 | Department: Engineering | Location: Bengaluru\nEmployee ID: E018 | Name: Employee 18 | Department: HR | Location: Bengaluru\nEmployee ID: E019 | Name: Employee 19 | Department: Finance | Location: Bengaluru\nEmployee ID: E020 | Name: Employee 20 | Department: Engineering | Location: Bengaluru\nEmployee ID: E021 | Name: Employee 21 | Department: HR | Location: Bengaluru\nEmployee ID: E022 | Name: Employee 22 | Department: Finance | Location: Bengaluru\nEmployee ID: E023 | Name: Employee 23 | Department: Engineering | Location: Bengaluru\nEmployee ID: E024 | Name: Employee 24 | Department: HR | Location: Bengaluru\nEmployee ID: E025 | Name: Employee 25 | Department: Finance | Location: Bengaluru",
+          "heading_path": [
+            "Employee Directory"
+          ],
+          "level": null,
+          "table_id": "t1",
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "t1",
+      "page_number": 1,
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "heading_path": [
+        "Employee Directory"
+      ],
+      "caption": "Table 1: Employees by department",
+      "headers": [
+        "Employee ID",
+        "Name",
+        "Department",
+        "Location"
+      ],
+      "rows": [
+        [
+          "E001",
+          "Employee 1",
+          "Finance",
+          "Bengaluru"
+        ],
+        [
+          "E002",
+          "Employee 2",
+          "Engineering",
+          "Bengaluru"
+        ],
+        [
+          "E003",
+          "Employee 3",
+          "HR",
+          "Bengaluru"
+        ],
+        [
+          "E004",
+          "Employee 4",
+          "Finance",
+          "Bengaluru"
+        ],
+        [
+          "E005",
+          "Employee 5",
+          "Engineering",
+          "Bengaluru"
+        ],
+        [
+          "E006",
+          "Employee 6",
+          "HR",
+          "Bengaluru"
+        ],
+        [
+          "E007",
+          "Employee 7",
+          "Finance",
+          "Bengaluru"
+        ],
+        [
+          "E008",
+          "Employee 8",
+          "Engineering",
+          "Bengaluru"
+        ],
+        [
+          "E009",
+          "Employee 9",
+          "HR",
+          "Bengaluru"
+        ],
+        [
+          "E010",
+          "Employee 10",
+          "Finance",
+          "Bengaluru"
+        ],
+        [
+          "E011",
+          "Employee 11",
+          "Engineering",
+          "Bengaluru"
+        ],
+        [
+          "E012",
+          "Employee 12",
+          "HR",
+          "Bengaluru"
+        ],
+        [
+          "E013",
+          "Employee 13",
+          "Finance",
+          "Bengaluru"
+        ],
+        [
+          "E014",
+          "Employee 14",
+          "Engineering",
+          "Bengaluru"
+        ],
+        [
+          "E015",
+          "Employee 15",
+          "HR",
+          "Bengaluru"
+        ],
+        [
+          "E016",
+          "Employee 16",
+          "Finance",
+          "Bengaluru"
+        ],
+        [
+          "E017",
+          "Employee 17",
+          "Engineering",
+          "Bengaluru"
+        ],
+        [
+          "E018",
+          "Employee 18",
+          "HR",
+          "Bengaluru"
+        ],
+        [
+          "E019",
+          "Employee 19",
+          "Finance",
+          "Bengaluru"
+        ],
+        [
+          "E020",
+          "Employee 20",
+          "Engineering",
+          "Bengaluru"
+        ],
+        [
+          "E021",
+          "Employee 21",
+          "HR",
+          "Bengaluru"
+        ],
+        [
+          "E022",
+          "Employee 22",
+          "Finance",
+          "Bengaluru"
+        ],
+        [
+          "E023",
+          "Employee 23",
+          "Engineering",
+          "Bengaluru"
+        ],
+        [
+          "E024",
+          "Employee 24",
+          "HR",
+          "Bengaluru"
+        ],
+        [
+          "E025",
+          "Employee 25",
+          "Finance",
+          "Bengaluru"
+        ]
+      ]
+    }
+  ],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

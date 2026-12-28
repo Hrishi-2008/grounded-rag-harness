@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "enum": [
+        "UNSUPPORTED_FORMAT",
+        "FILE_TOO_LARGE",
+        "EMPTY_FILE",
+        "RESOURCE_LIMIT_EXCEEDED",
+        "CORRUPTED_FILE",
+        "ENCRYPTED_FILE",
+        "MISSING_ACCESS_CONTEXT",
+        "UNVERIFIED_ACCESS_CONTEXT",
+        "POLICY_UNAVAILABLE",
+        "SCAN_FAILED",
+        "SECURITY_BLOCKED",
+        "OCR_FAILED",
+        "PARTIAL_EXTRACTION",
+        "REDACTION_FAILED",
+        "SCHEMA_INVALID",
+        "DUPLICATE_DOCUMENT"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "WarningCode": {
+      "enum": [
+        "LOW_OCR_CONFIDENCE",
+        "IMAGE_TEXT_MAY_BE_MISSING",
+        "EXTERNAL_LINK"
+      ],
+      "title": "WarningCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A job that delivered nothing. Safe IDs and codes only; never indexed.",
+  "properties": {
+    "schema_version": {
+      "const": "component-a.notice/1",
+      "default": "component-a.notice/1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "ingestion_id": {
+      "minLength": 1,
+      "title": "Ingestion Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "minLength": 1,
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Tenant Id"
+    },
+    "document_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Document Id"
+    },
+    "document_version": {
+      "anyOf": [
+        {
+          "pattern": "^v[1-9][0-9]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Document Version"
+    },
+    "status": {
+      "enum": [
+        "held",
+        "duplicate",
+        "rejected",
+        "quarantined",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "retryable": {
+      "default": false,
+      "title": "Retryable",
+      "type": "boolean"
+    },
+    "failed_pages": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Failed Pages",
+      "type": "array"
+    },
+    "warning_codes": {
+      "items": {
+        "$ref": "#/$defs/WarningCode"
+      },
+      "title": "Warning Codes",
+      "type": "array"
+    },
+    "existing_representation_id": {
+      "anyOf": [
+        {
+          "pattern": "^rep-[0-9a-f]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Existing Representation Id"
+    },
+    "indexable": {
+      "const": false,
+      "default": false,
+      "title": "Indexable",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ingestion_id",
+    "trace_id",
+    "status"
+  ],
+  "title": "IntakeNotice",
+  "type": "object"
+}

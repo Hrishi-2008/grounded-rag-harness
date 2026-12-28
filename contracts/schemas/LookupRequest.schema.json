@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "RevisionRef": {
+      "additionalProperties": false,
+      "description": "One revision the platform registry asks for. chunk_ids null means all its chunks.",
+      "properties": {
+        "chunk_ids": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 200,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chunk Ids"
+        },
+        "document_id": {
+          "minLength": 1,
+          "title": "Document Id",
+          "type": "string"
+        },
+        "document_version": {
+          "minLength": 1,
+          "title": "Document Version",
+          "type": "string"
+        },
+        "generation_id": {
+          "minLength": 1,
+          "title": "Generation Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_id",
+        "document_version",
+        "generation_id"
+      ],
+      "title": "RevisionRef",
+      "type": "object"
+    },
+    "SearchContext": {
+      "additionalProperties": false,
+      "description": "Built from the gateway's verified token. Never from the user's message.",
+      "properties": {
+        "deadline_ms": {
+          "description": "Time left for this call, in milliseconds.",
+          "exclusiveMinimum": 0,
+          "title": "Deadline Ms",
+          "type": "integer"
+        },
+        "principals": {
+          "description": "Canonical principals of the caller, e.g. 'group:hr'. The facade rejects any other form with B_INVALID_REQUEST.",
+          "items": {
+            "pattern": "^(group|user|role):\\S(.*\\S)?$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Principals",
+          "type": "array"
+        },
+        "request_id": {
+          "description": "Echoed in responses and errors.",
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "description": "Only this tenant's chunks are visible.",
+          "minLength": 1,
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Caller's trace id, for logs.",
+          "title": "Trace Id"
+        }
+      },
+      "required": [
+        "tenant_id",
+        "principals",
+        "request_id",
+        "deadline_ms"
+      ],
+      "title": "SearchContext",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "context": {
+      "$ref": "#/$defs/SearchContext"
+    },
+    "include_superseded": {
+      "default": false,
+      "title": "Include Superseded",
+      "type": "boolean"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/RevisionRef"
+      },
+      "maxItems": 50,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "context",
+    "items"
+  ],
+  "title": "LookupRequest",
+  "type": "object"
+}

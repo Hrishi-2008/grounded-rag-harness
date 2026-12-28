@@ -1,0 +1,7 @@
+{
+  "alice":  {"user_id": "alice",  "tenant_id": "acme",   "subjects": ["staff"]},
+  "hannah": {"user_id": "hannah", "tenant_id": "acme",   "subjects": ["staff", "hr"]},
+  "finn":   {"user_id": "finn",   "tenant_id": "acme",   "subjects": ["staff", "finance"]},
+  "eve":    {"user_id": "eve",    "tenant_id": "acme",   "subjects": ["staff", "engineering"]},
+  "gus":    {"user_id": "gus",    "tenant_id": "globex", "subjects": ["staff"]}
+}

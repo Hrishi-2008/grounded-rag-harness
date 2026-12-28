@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EDGE-unknown_group",
+  "trace_id": "TRACE-EDGE-unknown_group",
+  "document_id": "EDGE07",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:9a7c164637936fa869fa9c2450ebfc755df6be86745f063086413fc60d8bd054",
+  "tenant_id": "acme",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Unknown Group",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees",
+      "project-phoenix"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Secret project\n\nMike papa sierra victor yankee policy request bravo echo hotel kilo november item500. Tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform item501. Leave manager alpha delta golf juliet mike papa sierra victor yankee policy item502.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Secret project",
+          "heading_path": [
+            "Secret project"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "paragraph",
+          "text": "Mike papa sierra victor yankee policy request bravo echo hotel kilo november item500. Tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform item501. Leave manager alpha delta golf juliet mike papa sierra victor yankee policy item502.",
+          "heading_path": [
+            "Secret project"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

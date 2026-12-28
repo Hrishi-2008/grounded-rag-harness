@@ -1,0 +1,19 @@
+{
+  "description": "A query vector and its version, read once. The vector is from a FAKE model, cut to 4 of its 384 numbers here.",
+  "call": "facade.embed_query_versioned",
+  "schemas": {
+    "response": "QueryEmbedding"
+  },
+  "request": {
+    "text": "paid leave days per year"
+  },
+  "response": {
+    "vector": [
+      0.0237,
+      0.0248,
+      0.0056,
+      0.047
+    ],
+    "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
+  }
+}

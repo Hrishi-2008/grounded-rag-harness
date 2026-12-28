@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EVAL-EV2",
+  "trace_id": "TRACE-EVAL-EV2",
+  "document_id": "EV2",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:13a584a70a8d981ce82243b2fa32810a360cc6b3d7095acff501a08acb82f837",
+  "tenant_id": "TENANT_ACME",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Travel and Expenses Policy",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Travel and Expenses Policy\n\nBooking and allowances\n\nThis policy covers business travel and the costs that employees can claim back. It applies to all employees and to contractors who are explicitly allowed to travel on company business. Travel must have a clear business purpose and be approved before it is booked.\n\nAll flights and trains must be booked through the corporate travel portal, called Wayfinder. Economy class is required for flights shorter than six hours, while premium economy is allowed for longer flights. Business class needs the written approval of a director.\n\nHotel bookings are capped at 180 euros per night in major cities and 120 euros elsewhere. The cap includes breakfast but not local taxes. Employees who choose a more expensive hotel pay the difference themselves.\n\nA daily meal allowance of 45 euros applies on domestic trips, and 65 euros on international trips. The allowance is paid without receipts. Alcohol is never reimbursable, and the allowance is reduced when meals are provided by a host or a conference.\n\nEmployees who use a private car for business are reimbursed 0.42 euros per kilometre driven. Parking fees and road tolls are reimbursed in full against receipts. Fuel for a private car is not claimed separately because the mileage rate already includes it.\n\nClaims and approvals\n\nExpense reports must be submitted within 30 days of the end of the trip. Original receipts are required for every item above 25 euros, and a photo of the receipt is accepted. Claims that arrive late may be rejected by finance without further notice.\n\nThe line manager approves the report first, and finance then pays it in the next payroll run. Employees can follow the status of every claim in the expenses tool. Questions about a rejected item should be sent to the finance helpdesk within ten days.\n\nCorporate cards are issued to employees who travel more than six times a year. The card is to be used for business costs only, and personal purchases on the card must be repaid within 14 days. A lost card must be reported to the card provider and to finance at once.\n\nAny single expense above 2,000 euros needs prior written approval from a director. Client entertainment above 150 euros per head needs approval from finance in advance. Approvals given after the event are only granted in exceptional circumstances.\n\nGifts to clients and suppliers must not exceed 50 euros in value and must be recorded in the gift register. Employees must not accept gifts above the same value. Any offer that looks like an attempt to influence a business decision is reported to the compliance officer.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Travel and Expenses Policy",
+          "heading_path": [
+            "Travel and Expenses Policy"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "heading",
+          "text": "Booking and allowances",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Booking and allowances"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b3",
+          "type": "paragraph",
+          "text": "This policy covers business travel and the costs that employees can claim back. It applies to all employees and to contractors who are explicitly allowed to travel on company business. Travel must have a clear business purpose and be approved before it is booked.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Booking and allowances"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b4",
+          "type": "paragraph",
+          "text": "All flights and trains must be booked through the corporate travel portal, called Wayfinder. Economy class is required for flights shorter than six hours, while premium economy is allowed for longer flights. Business class needs the written approval of a director.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Booking and allowances"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b5",
+          "type": "paragraph",
+          "text": "Hotel bookings are capped at 180 euros per night in major cities and 120 euros elsewhere. The cap includes breakfast but not local taxes. Employees who choose a more expensive hotel pay the difference themselves.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Booking and allowances"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b6",
+          "type": "paragraph",
+          "text": "A daily meal allowance of 45 euros applies on domestic trips, and 65 euros on international trips. The allowance is paid without receipts. Alcohol is never reimbursable, and the allowance is reduced when meals are provided by a host or a conference.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Booking and allowances"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b7",
+          "type": "paragraph",
+          "text": "Employees who use a private car for business are reimbursed 0.42 euros per kilometre driven. Parking fees and road tolls are reimbursed in full against receipts. Fuel for a private car is not claimed separately because the mileage rate already includes it.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Booking and allowances"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b8",
+          "type": "heading",
+          "text": "Claims and approvals",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Claims and approvals"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b9",
+          "type": "paragraph",
+          "text": "Expense reports must be submitted within 30 days of the end of the trip. Original receipts are required for every item above 25 euros, and a photo of the receipt is accepted. Claims that arrive late may be rejected by finance without further notice.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Claims and approvals"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b10",
+          "type": "paragraph",
+          "text": "The line manager approves the report first, and finance then pays it in the next payroll run. Employees can follow the status of every claim in the expenses tool. Questions about a rejected item should be sent to the finance helpdesk within ten days.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Claims and approvals"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b11",
+          "type": "paragraph",
+          "text": "Corporate cards are issued to employees who travel more than six times a year. The card is to be used for business costs only, and personal purchases on the card must be repaid within 14 days. A lost card must be reported to the card provider and to finance at once.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Claims and approvals"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b12",
+          "type": "paragraph",
+          "text": "Any single expense above 2,000 euros needs prior written approval from a director. Client entertainment above 150 euros per head needs approval from finance in advance. Approvals given after the event are only granted in exceptional circumstances.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Claims and approvals"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b13",
+          "type": "paragraph",
+          "text": "Gifts to clients and suppliers must not exceed 50 euros in value and must be recorded in the gift register. Employees must not accept gifts above the same value. Any offer that looks like an attempt to influence a business decision is reported to the compliance officer.",
+          "heading_path": [
+            "Travel and Expenses Policy",
+            "Claims and approvals"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-20261227-3396263a",
+  "trace_id": "TRACE-4ea289830577",
+  "document_id": "DOC002",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:ac49835c4a12ab1efd2ba910ee588cd328a18ed721b711024308160d2fe94605",
+  "tenant_id": "acme",
+  "source_type": "docx",
+  "mime_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "title": "4 Employee Benefits",
+  "language": null,
+  "page_count": 3,
+  "provenance": {
+    "source_id": "hr-portal",
+    "source_ref": "hr-portal://documents/handbook_docx",
+    "ingested_at": "2026-12-27T13:48:47.365461Z",
+    "pipeline_version": "component-a/1.2.0",
+    "extractors": {
+      "docx": "python-docx-1.2.0"
+    },
+    "security_policy_version": "sec-v1",
+    "redaction_policy_version": "redact-v2"
+  },
+  "access_context": {
+    "supplied_by": "hr-portal",
+    "visibility": "internal",
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "paragraphs",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "This handbook applies to all employees.",
+      "blocks": [
+        {
+          "block_id": "s1-b1",
+          "type": "paragraph",
+          "text": "This handbook applies to all employees.",
+          "heading_path": [],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 1,
+            "end": 1,
+            "ref": null
+          }
+        }
+      ]
+    },
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "paragraphs",
+        "start": 2,
+        "end": 7,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "4 Employee Benefits\n\n4.2 Leave Policy\n\nPaid leave is 20 days per year.\n\n- Apply through the HR portal\n- Give two weeks notice\n\nEmployee level: Intern | Annual leave: 10 days\nEmployee level: Associate | Annual leave: 20 days",
+      "blocks": [
+        {
+          "block_id": "s2-b1",
+          "type": "heading",
+          "text": "4 Employee Benefits",
+          "heading_path": [
+            "4 Employee Benefits"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 2,
+            "end": 2,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s2-b2",
+          "type": "heading",
+          "text": "4.2 Leave Policy",
+          "heading_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 3,
+            "end": 3,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s2-b3",
+          "type": "paragraph",
+          "text": "Paid leave is 20 days per year.",
+          "heading_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 4,
+            "end": 4,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s2-b4",
+          "type": "list",
+          "text": "- Apply through the HR portal\n- Give two weeks notice",
+          "heading_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 5,
+            "end": 6,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s2-b5",
+          "type": "table",
+          "text": "Employee level: Intern | Annual leave: 10 days\nEmployee level: Associate | Annual leave: 20 days",
+          "heading_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "level": null,
+          "table_id": "t1",
+          "location": {
+            "kind": "paragraphs",
+            "start": 7,
+            "end": 7,
+            "ref": null
+          }
+        }
+      ]
+    },
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "paragraphs",
+        "start": 8,
+        "end": 9,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "5 Conduct\n\nTreat colleagues with respect.",
+      "blocks": [
+        {
+          "block_id": "s3-b1",
+          "type": "heading",
+          "text": "5 Conduct",
+          "heading_path": [
+            "5 Conduct"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 8,
+            "end": 8,
+            "ref": null
+          }
+        },
+        {
+          "block_id": "s3-b2",
+          "type": "paragraph",
+          "text": "Treat colleagues with respect.",
+          "heading_path": [
+            "5 Conduct"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "paragraphs",
+            "start": 9,
+            "end": 9,
+            "ref": null
+          }
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "t1",
+      "page_number": null,
+      "location": {
+        "kind": "paragraphs",
+        "start": 7,
+        "end": 7,
+        "ref": null
+      },
+      "heading_path": [
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "caption": null,
+      "headers": [
+        "Employee level",
+        "Annual leave"
+      ],
+      "rows": [
+        [
+          "Intern",
+          "10 days"
+        ],
+        [
+          "Associate",
+          "20 days"
+        ]
+      ]
+    }
+  ],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

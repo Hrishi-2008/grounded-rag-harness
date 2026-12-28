@@ -1,0 +1,23 @@
+{
+  "description": "No SearchContext at all: no query runs, and there is no request_id to echo.",
+  "call": "facade.keyword_search",
+  "schemas": {
+    "error": "BError"
+  },
+  "request": {
+    "context": null,
+    "query_text": "paid leave days per year"
+  },
+  "error": {
+    "error_code": "B_CONTEXT_REQUIRED",
+    "message": "a SearchContext is required",
+    "retryable": false,
+    "stage": "M6_facade",
+    "document_id": null,
+    "document_version": null,
+    "request_id": "unknown",
+    "index_version": "unknown|bm25-v1|gen:none",
+    "took_ms": 0,
+    "resulting_state": null
+  }
+}

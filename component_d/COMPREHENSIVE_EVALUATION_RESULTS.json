@@ -1,0 +1,1460 @@
+{
+  "case_results": [
+    {
+      "actual_status": "sufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 0,
+        "fingerprint_matches": 1,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 1,
+        "registered": 1,
+        "temporal_correct": 1,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [],
+      "expected_sufficient": true,
+      "gate_labels_match": true,
+      "id": "simple",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 14,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "insufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 1,
+        "provenance_correct": 1,
+        "registered": 1,
+        "temporal_correct": 1,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [
+        "provenance_integrity_failure",
+        "source_requirements_unmet"
+      ],
+      "expected_sufficient": false,
+      "gate_labels_match": null,
+      "id": "integrity_mismatch",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 14,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "conditionally_sufficient",
+      "authority": {
+        "assessed": 2,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 2,
+        "registered": 2,
+        "temporal_correct": 2,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 2,
+        "citations": 2,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 2,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 2,
+        "mandatory_covered": 2,
+        "mandatory_gold": 2,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 2,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [],
+      "expected_sufficient": true,
+      "gate_labels_match": null,
+      "id": "multipart",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 2,
+        "input_count": 2,
+        "mandatory_retained": 2,
+        "mandatory_total": 2,
+        "relevant_retained": 2,
+        "relevant_total": 2,
+        "selected_count": 2,
+        "selected_tokens": 25,
+        "versions": 2
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 2
+      }
+    },
+    {
+      "actual_status": "insufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 1,
+        "registered": 1,
+        "temporal_correct": 1,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 2,
+        "mandatory_covered": 1,
+        "mandatory_gold": 2,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 1
+      },
+      "decision_reasons": [
+        "missing_mandatory_requirements",
+        "source_requirements_unmet"
+      ],
+      "expected_sufficient": false,
+      "gate_labels_match": true,
+      "id": "missing",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 14,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "insufficient",
+      "authority": {
+        "assessed": 2,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 2,
+        "registered": 2,
+        "temporal_correct": 2,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": true,
+        "predicted": true,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 2,
+        "citations": 2,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 0,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 0,
+        "mandatory_gold": 1,
+        "mapping_fn": 2,
+        "mapping_fp": 0,
+        "mapping_tp": 0,
+        "skipped": 0,
+        "unresolved": 1
+      },
+      "decision_reasons": [
+        "no_supported_evidence",
+        "missing_mandatory_requirements",
+        "material_conflict",
+        "source_requirements_unmet"
+      ],
+      "expected_sufficient": false,
+      "gate_labels_match": true,
+      "id": "numeric_conflict",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 2,
+        "input_count": 2,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 2,
+        "relevant_total": 2,
+        "selected_count": 2,
+        "selected_tokens": 28,
+        "versions": 2
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 2
+      }
+    },
+    {
+      "actual_status": "insufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 1,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 1,
+        "registered": 1,
+        "temporal_correct": 1,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [
+        "invalid_temporal_evidence",
+        "source_requirements_unmet"
+      ],
+      "expected_sufficient": false,
+      "gate_labels_match": true,
+      "id": "expired",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 14,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "insufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 1,
+        "registered": 0,
+        "temporal_correct": 1,
+        "unregistered": 1
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [
+        "source_requirements_unmet"
+      ],
+      "expected_sufficient": false,
+      "gate_labels_match": true,
+      "id": "unregistered",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 14,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "conditionally_sufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 1,
+        "registered": 1,
+        "temporal_correct": 1,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [],
+      "expected_sufficient": false,
+      "gate_labels_match": null,
+      "id": "invalid",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 14,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 1,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "sufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 1,
+        "registered": 1,
+        "temporal_correct": 1,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [],
+      "expected_sufficient": true,
+      "gate_labels_match": null,
+      "id": "duplicate",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 14,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "sufficient",
+      "authority": {
+        "assessed": 2,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 2,
+        "registered": 2,
+        "temporal_correct": 2,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 2,
+        "citations": 2,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 2,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [],
+      "expected_sufficient": true,
+      "gate_labels_match": null,
+      "id": "versions",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 2,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 2,
+        "relevant_total": 2,
+        "selected_count": 2,
+        "selected_tokens": 28,
+        "versions": 2
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 2
+      }
+    },
+    {
+      "actual_status": "conditionally_sufficient",
+      "authority": {
+        "assessed": 2,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 2,
+        "registered": 2,
+        "temporal_correct": 2,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 2,
+        "citations": 2,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 2,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 2,
+        "mandatory_covered": 2,
+        "mandatory_gold": 2,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 2,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [],
+      "expected_sufficient": true,
+      "gate_labels_match": null,
+      "id": "comparison",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 2,
+        "input_count": 2,
+        "mandatory_retained": 2,
+        "mandatory_total": 2,
+        "relevant_retained": 2,
+        "relevant_total": 2,
+        "selected_count": 2,
+        "selected_tokens": 28,
+        "versions": 2
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 2
+      }
+    },
+    {
+      "actual_status": "conditionally_sufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 1,
+        "registered": 1,
+        "temporal_correct": 1,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [],
+      "expected_sufficient": true,
+      "gate_labels_match": null,
+      "id": "conditional",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 13,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "insufficient",
+      "authority": {
+        "assessed": 2,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 2,
+        "registered": 2,
+        "temporal_correct": 2,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": true,
+        "predicted": true,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 2,
+        "citations": 2,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 0,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 0,
+        "mandatory_gold": 1,
+        "mapping_fn": 2,
+        "mapping_fp": 0,
+        "mapping_tp": 0,
+        "skipped": 0,
+        "unresolved": 1
+      },
+      "decision_reasons": [
+        "no_supported_evidence",
+        "missing_mandatory_requirements",
+        "material_conflict",
+        "source_requirements_unmet"
+      ],
+      "expected_sufficient": false,
+      "gate_labels_match": true,
+      "id": "conditional_conflict",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 2,
+        "input_count": 2,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 2,
+        "relevant_total": 2,
+        "selected_count": 2,
+        "selected_tokens": 27,
+        "versions": 2
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 2
+      }
+    },
+    {
+      "actual_status": "insufficient",
+      "authority": {
+        "assessed": 1,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 1,
+        "registered": 1,
+        "temporal_correct": 1,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 1,
+        "citations": 1,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 2,
+        "mandatory_covered": 1,
+        "mandatory_gold": 2,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 1
+      },
+      "decision_reasons": [
+        "missing_mandatory_requirements",
+        "source_requirements_unmet"
+      ],
+      "expected_sufficient": false,
+      "gate_labels_match": true,
+      "id": "multihop_missing",
+      "ranking_original": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 1.0,
+        "MRR": 1.0,
+        "NDCG@3": 1.0,
+        "Precision@3": 1.0,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 1,
+        "input_count": 1,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 1,
+        "selected_tokens": 13,
+        "versions": 1
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 1
+      }
+    },
+    {
+      "actual_status": "sufficient",
+      "authority": {
+        "assessed": 2,
+        "expired": 1,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 2,
+        "registered": 2,
+        "temporal_correct": 2,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": true,
+        "predicted": true,
+        "skipped": 0,
+        "temporal_nonmaterial": 1
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 2,
+        "citations": 2,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 1,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 1,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 1,
+        "skipped": 0,
+        "unresolved": 0
+      },
+      "decision_reasons": [],
+      "expected_sufficient": true,
+      "gate_labels_match": null,
+      "id": "temporal",
+      "ranking_original": {
+        "MAP": 0.5,
+        "MRR": 0.5,
+        "NDCG@3": 0.6309297535714575,
+        "Precision@3": 0.5,
+        "Recall@3": 1.0
+      },
+      "ranking_reranked": {
+        "MAP": 0.5,
+        "MRR": 0.5,
+        "NDCG@3": 0.6309297535714575,
+        "Precision@3": 0.5,
+        "Recall@3": 1.0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 2,
+        "input_count": 2,
+        "mandatory_retained": 1,
+        "mandatory_total": 1,
+        "relevant_retained": 1,
+        "relevant_total": 1,
+        "selected_count": 2,
+        "selected_tokens": 28,
+        "versions": 2
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 2
+      }
+    },
+    {
+      "actual_status": "insufficient",
+      "authority": {
+        "assessed": 0,
+        "expired": 0,
+        "fingerprint_matches": 0,
+        "fingerprint_mismatches": 0,
+        "provenance_correct": 0,
+        "registered": 0,
+        "temporal_correct": 0,
+        "unregistered": 0
+      },
+      "conflict": {
+        "expected": false,
+        "predicted": false,
+        "skipped": 0,
+        "temporal_nonmaterial": 0
+      },
+      "context": {
+        "budget_ok": true,
+        "citation_count": 0,
+        "citations": 0,
+        "compressed": 0,
+        "excluded": 0,
+        "mandatory_delivered": 0,
+        "source_spans_preserved": true
+      },
+      "coverage": {
+        "extraction_fn": 0,
+        "extraction_fp": 0,
+        "extraction_tp": 1,
+        "mandatory_covered": 0,
+        "mandatory_gold": 1,
+        "mapping_fn": 0,
+        "mapping_fp": 0,
+        "mapping_tp": 0,
+        "skipped": 0,
+        "unresolved": 1
+      },
+      "decision_reasons": [
+        "no_supported_evidence",
+        "missing_mandatory_requirements",
+        "source_requirements_unmet"
+      ],
+      "expected_sufficient": false,
+      "gate_labels_match": true,
+      "id": "empty",
+      "ranking_original": {
+        "MAP": 0,
+        "MRR": 0,
+        "NDCG@3": 0,
+        "Precision@3": 0,
+        "Recall@3": 0
+      },
+      "ranking_reranked": {
+        "MAP": 0,
+        "MRR": 0,
+        "NDCG@3": 0,
+        "Precision@3": 0,
+        "Recall@3": 0
+      },
+      "schema_valid": true,
+      "selection": {
+        "documents": 0,
+        "input_count": 0,
+        "mandatory_retained": 0,
+        "mandatory_total": 0,
+        "relevant_retained": 0,
+        "relevant_total": 0,
+        "selected_count": 0,
+        "selected_tokens": 0,
+        "versions": 0
+      },
+      "validation": {
+        "duplicate_count_correct": true,
+        "fn": 0,
+        "fp": 0,
+        "tn": 0,
+        "tp": 0
+      }
+    }
+  ],
+  "cases": 16,
+  "configuration": {
+    "adaptive_top_k": true,
+    "allow_lexical_rerank_fallback": false,
+    "authority_ranking": {
+      "approved": 1,
+      "draft": 4,
+      "internal": 3,
+      "unknown": 5,
+      "verified": 2
+    },
+    "cache_max_entries": 1024,
+    "cache_ttl_seconds": 300,
+    "conditional_score_threshold": 0.45,
+    "coverage_score_weight": 0.6,
+    "cross_encoder_device": null,
+    "cross_encoder_max_length": 512,
+    "cross_encoder_model_path": null,
+    "dimension_weights": null,
+    "enable_abstractive_compression": false,
+    "enable_cache": true,
+    "enable_observability": false,
+    "enable_parallel_processing": true,
+    "enable_parent_expansion": false,
+    "keyword_signal_weight": 0.0,
+    "mandatory_coverage_threshold": 0.8,
+    "max_candidate_count": 10000,
+    "max_chunk_chars": 200000,
+    "max_claim_comparisons": 500,
+    "max_claims_per_chunk": 20,
+    "max_context_candidates": 1000,
+    "max_context_tokens": 4000,
+    "max_coverage_pairs": 500,
+    "max_identity_chars": 512,
+    "max_metadata_chars": 100000,
+    "max_metadata_nodes": 10000,
+    "max_parallel_workers": 4,
+    "max_path_parts": 128,
+    "max_query_chars": 2000,
+    "max_requests_per_second": 0.0,
+    "max_retries": 2,
+    "max_similarity_pairs": 1000,
+    "max_sub_query_ids": 256,
+    "max_total_text_chars": 10000000,
+    "min_chunk_overlap_tokens": 3,
+    "min_relevance_threshold": 0.2,
+    "min_rerank_k": 3,
+    "mmr_lambda": 0.7,
+    "nli_confidence_threshold": 0.6,
+    "nli_failure_mode": "error",
+    "observability_log_level": "INFO",
+    "provider_rate_limits": {},
+    "provider_slot_timeout_seconds": 30.0,
+    "rank_signal_weight": 1.0,
+    "relevance_score_weight": 0.4,
+    "require_authority_policy_reference": false,
+    "require_content_match": false,
+    "require_current_sources": false,
+    "require_registered_sources": true,
+    "rerank_batch_size": 16,
+    "rerank_evidence_reserve": 3,
+    "rerank_max_candidates": 10000,
+    "rerank_pool_size": 20,
+    "rerank_score_gap": 0.25,
+    "reserved_tokens_for_generation": 800,
+    "reserved_tokens_for_instructions": 600,
+    "reserved_tokens_for_metadata": 0,
+    "retry_backoff_seconds": 0.05,
+    "rrf_k": 60,
+    "score_fusion_alpha": 0.7,
+    "selection_adaptive_top_k": true,
+    "selection_authority_reserve": 3,
+    "selection_authority_weight": 0.1,
+    "selection_candidate_budget": 10000,
+    "selection_contrast_weight": 0.1,
+    "selection_coverage_weight": 0.25,
+    "selection_max_parent_resolutions": 32,
+    "selection_max_requirements": 64,
+    "selection_max_similarity_comparisons": 50000,
+    "selection_min_k": 2,
+    "selection_min_marginal_gain": 0.05,
+    "selection_source_diversity_weight": 0.15,
+    "selection_token_cost_weight": 0.03,
+    "selection_top_k": 8,
+    "selection_version_weight": 0.05,
+    "semantic_flag_threshold": 0.85,
+    "sufficient_score_threshold": 0.75,
+    "support_confidence_threshold": 0.8,
+    "trace_max_events": 256,
+    "upstream_fusion": "weighted",
+    "use_llm_reranker": false,
+    "vector_signal_weight": 0.0
+  },
+  "dataset": "component-d-synthetic-v1",
+  "evaluation_options": {
+    "as_of": "2024-01-01",
+    "registry": "synthetic fixture",
+    "support": "fixture lookup"
+  },
+  "provenance": "hand-authored synthetic; not independently reviewed",
+  "stage1": {
+    "counts": [
+      21,
+      0,
+      0,
+      1
+    ],
+    "duplicate_count_accuracy": 1.0,
+    "false_acceptance_rate": 0.0,
+    "false_rejection_rate": 0.0
+  },
+  "stage2": {
+    "ranking_original": {
+      "MAP": 0.90625,
+      "MRR": 0.90625,
+      "NDCG@3": 0.9144331095982161,
+      "Precision@3": 0.90625,
+      "Recall@3": 0.9375
+    },
+    "ranking_reranked": {
+      "MAP": 0.90625,
+      "MRR": 0.90625,
+      "NDCG@3": 0.9144331095982161,
+      "Precision@3": 0.90625,
+      "Recall@3": 0.9375
+    }
+  },
+  "stage3": {
+    "evidence_recall": 1.0,
+    "mandatory_retention": 1.0,
+    "selected_fraction": 1.0
+  },
+  "stage4": {
+    "assessed": 21,
+    "expired": 2,
+    "fingerprint_matches": 1,
+    "fingerprint_mismatches": 1,
+    "provenance_accuracy": 1.0,
+    "registered": 20,
+    "temporal_accuracy": 1.0,
+    "unregistered": 1
+  },
+  "stage5": {
+    "F1": 1.0,
+    "false_negative_rate": 0.0,
+    "false_negatives": 0,
+    "false_positive_rate": 0.0,
+    "false_positives": 0,
+    "labelled_subsets": {
+      "conditional_conflict": {
+        "cases": 1,
+        "correct": true
+      },
+      "numeric_conflict": {
+        "cases": 1,
+        "correct": true
+      },
+      "temporal": {
+        "cases": 1,
+        "correct": true
+      }
+    },
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "stage6": {
+    "mandatory_coverage": 0.75,
+    "mapping_precision": 1.0,
+    "mapping_recall": 0.8,
+    "requirement_extraction_recall": 1.0
+  },
+  "stage7": {
+    "budget_accuracy": 1.0,
+    "citation_count": 21,
+    "citations": 21,
+    "compression_probe": {
+      "cases": 1,
+      "compression_used": true,
+      "constrained_tokens": 17,
+      "protected_sentence_retained": true,
+      "uncompressed_tokens": 24
+    },
+    "mandatory_delivered": 15,
+    "source_span_preservation": 1.0
+  },
+  "stage8": {
+    "binary_accuracy": 0.8125,
+    "false_insufficient_cases": [
+      "multipart",
+      "comparison",
+      "conditional"
+    ],
+    "false_sufficient_cases": [],
+    "gate_label_accuracy": 1.0,
+    "schema_valid": 16
+  }
+}

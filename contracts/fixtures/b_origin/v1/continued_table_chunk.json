@@ -1,0 +1,934 @@
+{
+  "description": "Rows of a table that continues on the next page: every cell points to A's original table and page.",
+  "a_fixture": "edge_table_two_pages",
+  "chunk_text": "Ticket | Owner | Status\nT011 | owner3 | done\nT012 | owner0 | open\nT013 | owner1 | done\nT014 | owner2 | open\nT015 | owner3 | done\nT016 | owner0 | open\nT017 | owner1 | done\nT018 | owner2 | open\nT019 | owner3 | done\nT020 | owner0 | open",
+  "origin": {
+    "schema_version": "component-b.chunk-origin.v1",
+    "offset_unit": "unicode_code_point",
+    "chunk_id": "303a0515abc6f579ab99",
+    "generation_id": "a8d38b8d4df2c7e7f77eb95ae85e20356473a198936b4de08ad6ac790a2f0e64",
+    "representation_id": null,
+    "exact_digest": "sha256:f28fc9399159c28ed90b70df6ba4ca0df4021834a7fdaadcb06e264888f612b0",
+    "text_hash": "sha256:349700d93749c71a455253361f833a7273aec8912c8d1ba6ed6188e223a2c62d",
+    "source_block_ids": [
+      "p1-b3",
+      "p2-b1"
+    ],
+    "segments": [
+      {
+        "chunk_start": 0,
+        "chunk_end": 23,
+        "kind": "rendered",
+        "role": "header"
+      },
+      {
+        "chunk_start": 23,
+        "chunk_end": 24,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 24,
+        "chunk_end": 28,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 10,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 28,
+        "chunk_end": 31,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 31,
+        "chunk_end": 37,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 10,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 37,
+        "chunk_end": 40,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 40,
+        "chunk_end": 44,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 10,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 44,
+        "chunk_end": 45,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 45,
+        "chunk_end": 49,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 11,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 49,
+        "chunk_end": 52,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 52,
+        "chunk_end": 58,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 11,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 58,
+        "chunk_end": 61,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 61,
+        "chunk_end": 65,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 11,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 65,
+        "chunk_end": 66,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 66,
+        "chunk_end": 70,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 0,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 70,
+        "chunk_end": 73,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 73,
+        "chunk_end": 79,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 0,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 79,
+        "chunk_end": 82,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 82,
+        "chunk_end": 86,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 0,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 86,
+        "chunk_end": 87,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 87,
+        "chunk_end": 91,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 1,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 91,
+        "chunk_end": 94,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 94,
+        "chunk_end": 100,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 1,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 100,
+        "chunk_end": 103,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 103,
+        "chunk_end": 107,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 1,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 107,
+        "chunk_end": 108,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 108,
+        "chunk_end": 112,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 2,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 112,
+        "chunk_end": 115,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 115,
+        "chunk_end": 121,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 2,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 121,
+        "chunk_end": 124,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 124,
+        "chunk_end": 128,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 2,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 128,
+        "chunk_end": 129,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 129,
+        "chunk_end": 133,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 3,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 133,
+        "chunk_end": 136,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 136,
+        "chunk_end": 142,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 3,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 142,
+        "chunk_end": 145,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 145,
+        "chunk_end": 149,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 3,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 149,
+        "chunk_end": 150,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 150,
+        "chunk_end": 154,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 4,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 154,
+        "chunk_end": 157,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 157,
+        "chunk_end": 163,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 4,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 163,
+        "chunk_end": 166,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 166,
+        "chunk_end": 170,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 4,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 170,
+        "chunk_end": 171,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 171,
+        "chunk_end": 175,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 5,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 175,
+        "chunk_end": 178,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 178,
+        "chunk_end": 184,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 5,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 184,
+        "chunk_end": 187,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 187,
+        "chunk_end": 191,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 5,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 191,
+        "chunk_end": 192,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 192,
+        "chunk_end": 196,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 6,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 196,
+        "chunk_end": 199,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 199,
+        "chunk_end": 205,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 6,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 205,
+        "chunk_end": 208,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 208,
+        "chunk_end": 212,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 6,
+        "column_index": 2,
+        "column": "Status"
+      },
+      {
+        "chunk_start": 212,
+        "chunk_end": 213,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 213,
+        "chunk_end": 217,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 7,
+        "column_index": 0,
+        "column": "Ticket"
+      },
+      {
+        "chunk_start": 217,
+        "chunk_end": 220,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 220,
+        "chunk_end": 226,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 7,
+        "column_index": 1,
+        "column": "Owner"
+      },
+      {
+        "chunk_start": 226,
+        "chunk_end": 229,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 229,
+        "chunk_end": 233,
+        "kind": "cell",
+        "table_id": "t2",
+        "page_index": 1,
+        "page_number": 2,
+        "locator": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null,
+          "page_label": "2"
+        },
+        "row_index": 7,
+        "column_index": 2,
+        "column": "Status"
+      }
+    ],
+    "page_start": 1,
+    "page_end": 2,
+    "heading_path": [
+      "Open tickets"
+    ]
+  },
+  "source": {
+    "pages": [
+      {
+        "page_index": 0,
+        "page_number": 1,
+        "text": "Open tickets\n\nAll tickets of the quarter.\n\nTicket: T001 | Owner: owner1 | Status: done\nTicket: T002 | Owner: owner2 | Status: open\nTicket: T003 | Owner: owner3 | Status: done\nTicket: T004 | Owner: owner0 | Status: open\nTicket: T005 | Owner: owner1 | Status: done\nTicket: T006 | Owner: owner2 | Status: open\nTicket: T007 | Owner: owner3 | Status: done\nTicket: T008 | Owner: owner0 | Status: open\nTicket: T009 | Owner: owner1 | Status: done\nTicket: T010 | Owner: owner2 | Status: open\nTicket: T011 | Owner: owner3 | Status: done\nTicket: T012 | Owner: owner0 | Status: open"
+      },
+      {
+        "page_index": 1,
+        "page_number": 2,
+        "text": "Ticket: T013 | Owner: owner1 | Status: done\nTicket: T014 | Owner: owner2 | Status: open\nTicket: T015 | Owner: owner3 | Status: done\nTicket: T016 | Owner: owner0 | Status: open\nTicket: T017 | Owner: owner1 | Status: done\nTicket: T018 | Owner: owner2 | Status: open\nTicket: T019 | Owner: owner3 | Status: done\nTicket: T020 | Owner: owner0 | Status: open\nTicket: T021 | Owner: owner1 | Status: done\nTicket: T022 | Owner: owner2 | Status: open\nTicket: T023 | Owner: owner3 | Status: done\nTicket: T024 | Owner: owner0 | Status: open\nTicket: T025 | Owner: owner1 | Status: done"
+      }
+    ],
+    "tables": [
+      {
+        "table_id": "t1",
+        "page_number": 1,
+        "location": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null
+        },
+        "heading_path": [
+          "Open tickets"
+        ],
+        "caption": null,
+        "headers": [
+          "Ticket",
+          "Owner",
+          "Status"
+        ],
+        "rows": [
+          [
+            "T001",
+            "owner1",
+            "done"
+          ],
+          [
+            "T002",
+            "owner2",
+            "open"
+          ],
+          [
+            "T003",
+            "owner3",
+            "done"
+          ],
+          [
+            "T004",
+            "owner0",
+            "open"
+          ],
+          [
+            "T005",
+            "owner1",
+            "done"
+          ],
+          [
+            "T006",
+            "owner2",
+            "open"
+          ],
+          [
+            "T007",
+            "owner3",
+            "done"
+          ],
+          [
+            "T008",
+            "owner0",
+            "open"
+          ],
+          [
+            "T009",
+            "owner1",
+            "done"
+          ],
+          [
+            "T010",
+            "owner2",
+            "open"
+          ],
+          [
+            "T011",
+            "owner3",
+            "done"
+          ],
+          [
+            "T012",
+            "owner0",
+            "open"
+          ]
+        ]
+      },
+      {
+        "table_id": "t2",
+        "page_number": 2,
+        "location": {
+          "kind": "page",
+          "start": 2,
+          "end": 2,
+          "ref": null
+        },
+        "heading_path": [
+          "Open tickets"
+        ],
+        "caption": null,
+        "headers": [
+          "Ticket",
+          "Owner",
+          "Status"
+        ],
+        "rows": [
+          [
+            "T013",
+            "owner1",
+            "done"
+          ],
+          [
+            "T014",
+            "owner2",
+            "open"
+          ],
+          [
+            "T015",
+            "owner3",
+            "done"
+          ],
+          [
+            "T016",
+            "owner0",
+            "open"
+          ],
+          [
+            "T017",
+            "owner1",
+            "done"
+          ],
+          [
+            "T018",
+            "owner2",
+            "open"
+          ],
+          [
+            "T019",
+            "owner3",
+            "done"
+          ],
+          [
+            "T020",
+            "owner0",
+            "open"
+          ],
+          [
+            "T021",
+            "owner1",
+            "done"
+          ],
+          [
+            "T022",
+            "owner2",
+            "open"
+          ],
+          [
+            "T023",
+            "owner3",
+            "done"
+          ],
+          [
+            "T024",
+            "owner0",
+            "open"
+          ],
+          [
+            "T025",
+            "owner1",
+            "done"
+          ]
+        ]
+      }
+    ]
+  }
+}

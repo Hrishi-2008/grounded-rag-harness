@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EDGE-long_sentence",
+  "trace_id": "TRACE-EDGE-long_sentence",
+  "document_id": "EDGE02",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:213cb329bee853a465b02188b11d7422d568ae703b7234480b7de094c10e65cf",
+  "tenant_id": "acme",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Long Sentence",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Long clause\n\nAlpha delta golf juliet mike papa sierra victor yankee policy request bravo echo hotel item0, Hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar item1, Oscar romeo uniform xray leave manager alpha delta golf juliet mike papa sierra victor item2, Victor yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu employee item3, Employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta item4, Delta golf juliet mike papa sierra victor yankee policy request bravo echo hotel kilo item5, Kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo item6, Romeo uniform xray leave manager alpha delta golf juliet mike papa sierra victor yankee item7, Yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu employee approval item8, Approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf item9, Golf juliet mike papa sierra victor yankee policy request bravo echo hotel kilo november item10, November quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform item11, Uniform xray leave manager alpha delta golf juliet mike papa sierra victor yankee policy item12, Policy request bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie item13, Charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf juliet item14, Juliet mike papa sierra victor yankee policy request bravo echo hotel kilo november quebec item15, Quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray item16, Xray leave manager alpha delta golf juliet mike papa sierra victor yankee policy request item17, Request bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot item18, Foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf juliet mike item19, Mike papa sierra victor yankee policy request bravo echo hotel kilo november quebec tango item20, Tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave item21, Leave manager alpha delta golf juliet mike papa sierra victor yankee policy request bravo item22, Bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india item23, India lima oscar romeo uniform xray leave manager alpha delta golf juliet mike papa item24, Papa sierra victor yankee policy request bravo echo hotel kilo november quebec tango whiskey item25, Whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager item26, Manager alpha delta golf juliet mike papa sierra victor yankee policy request bravo echo item27, Echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima item28, Lima oscar romeo uniform xray leave manager alpha delta golf juliet mike papa sierra item29, Sierra victor yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu item30, Zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha item31, Alpha delta golf juliet mike papa sierra victor yankee policy request bravo echo hotel item32, Hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar item33, Oscar romeo uniform xray leave manager alpha delta golf juliet mike papa sierra victor item34, Victor yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu employee item35, Employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta item36, Delta golf juliet mike papa sierra victor yankee policy request bravo echo hotel kilo item37, Kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo item38, Romeo uniform xray leave manager alpha delta golf juliet mike papa sierra victor yankee item39, Yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu employee approval item40, Approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf item41, Golf juliet mike papa sierra victor yankee policy request bravo echo hotel kilo november item42, November quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform item43, Uniform xray leave manager alpha delta golf juliet mike papa sierra victor yankee policy item44, Policy request bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie item45, Charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf juliet item46, Juliet mike papa sierra victor yankee policy request bravo echo hotel kilo november quebec item47, Quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray item48, Xray leave manager alpha delta golf juliet mike papa sierra victor yankee policy request item49, Request bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot item50, Foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf juliet mike item51, Mike papa sierra victor yankee policy request bravo echo hotel kilo november quebec tango item52, Tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave item53, Leave manager alpha delta golf juliet mike papa sierra victor yankee policy request bravo item54, Bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india item55, India lima oscar romeo uniform xray leave manager alpha delta golf juliet mike papa item56, Papa sierra victor yankee policy request bravo echo hotel kilo november quebec tango whiskey item57, Whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager item58, Manager alpha delta golf juliet mike papa sierra victor yankee policy request bravo echo item59.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Long clause",
+          "heading_path": [
+            "Long clause"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "paragraph",
+          "text": "Alpha delta golf juliet mike papa sierra victor yankee policy request bravo echo hotel item0, Hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar item1, Oscar romeo uniform xray leave manager alpha delta golf juliet mike papa sierra victor item2, Victor yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu employee item3, Employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta item4, Delta golf juliet mike papa sierra victor yankee policy request bravo echo hotel kilo item5, Kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo item6, Romeo uniform xray leave manager alpha delta golf juliet mike papa sierra victor yankee item7, Yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu employee approval item8, Approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf item9, Golf juliet mike papa sierra victor yankee policy request bravo echo hotel kilo november item10, November quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform item11, Uniform xray leave manager alpha delta golf juliet mike papa sierra victor yankee policy item12, Policy request bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie item13, Charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf juliet item14, Juliet mike papa sierra victor yankee policy request bravo echo hotel kilo november quebec item15, Quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray item16, Xray leave manager alpha delta golf juliet mike papa sierra victor yankee policy request item17, Request bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot item18, Foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf juliet mike item19, Mike papa sierra victor yankee policy request bravo echo hotel kilo november quebec tango item20, Tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave item21, Leave manager alpha delta golf juliet mike papa sierra victor yankee policy request bravo item22, Bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india item23, India lima oscar romeo uniform xray leave manager alpha delta golf juliet mike papa item24, Papa sierra victor yankee policy request bravo echo hotel kilo november quebec tango whiskey item25, Whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager item26, Manager alpha delta golf juliet mike papa sierra victor yankee policy request bravo echo item27, Echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima item28, Lima oscar romeo uniform xray leave manager alpha delta golf juliet mike papa sierra item29, Sierra victor yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu item30, Zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha item31, Alpha delta golf juliet mike papa sierra victor yankee policy request bravo echo hotel item32, Hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar item33, Oscar romeo uniform xray leave manager alpha delta golf juliet mike papa sierra victor item34, Victor yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu employee item35, Employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta item36, Delta golf juliet mike papa sierra victor yankee policy request bravo echo hotel kilo item37, Kilo november quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo item38, Romeo uniform xray leave manager alpha delta golf juliet mike papa sierra victor yankee item39, Yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu employee approval item40, Approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf item41, Golf juliet mike papa sierra victor yankee policy request bravo echo hotel kilo november item42, November quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform item43, Uniform xray leave manager alpha delta golf juliet mike papa sierra victor yankee policy item44, Policy request bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie item45, Charlie foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf juliet item46, Juliet mike papa sierra victor yankee policy request bravo echo hotel kilo november quebec item47, Quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray item48, Xray leave manager alpha delta golf juliet mike papa sierra victor yankee policy request item49, Request bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot item50, Foxtrot india lima oscar romeo uniform xray leave manager alpha delta golf juliet mike item51, Mike papa sierra victor yankee policy request bravo echo hotel kilo november quebec tango item52, Tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave item53, Leave manager alpha delta golf juliet mike papa sierra victor yankee policy request bravo item54, Bravo echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot india item55, India lima oscar romeo uniform xray leave manager alpha delta golf juliet mike papa item56, Papa sierra victor yankee policy request bravo echo hotel kilo november quebec tango whiskey item57, Whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray leave manager item58, Manager alpha delta golf juliet mike papa sierra victor yankee policy request bravo echo item59.",
+          "heading_path": [
+            "Long clause"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

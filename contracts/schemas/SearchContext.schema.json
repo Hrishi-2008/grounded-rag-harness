@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "description": "Built from the gateway's verified token. Never from the user's message.",
+  "properties": {
+    "deadline_ms": {
+      "description": "Time left for this call, in milliseconds.",
+      "exclusiveMinimum": 0,
+      "title": "Deadline Ms",
+      "type": "integer"
+    },
+    "principals": {
+      "description": "Canonical principals of the caller, e.g. 'group:hr'. The facade rejects any other form with B_INVALID_REQUEST.",
+      "items": {
+        "pattern": "^(group|user|role):\\S(.*\\S)?$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Principals",
+      "type": "array"
+    },
+    "request_id": {
+      "description": "Echoed in responses and errors.",
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "description": "Only this tenant's chunks are visible.",
+      "minLength": 1,
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Caller's trace id, for logs.",
+      "title": "Trace Id"
+    }
+  },
+  "required": [
+    "tenant_id",
+    "principals",
+    "request_id",
+    "deadline_ms"
+  ],
+  "title": "SearchContext",
+  "type": "object"
+}
