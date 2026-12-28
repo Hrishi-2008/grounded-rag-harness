@@ -5,8 +5,11 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 
+from typing import Any
+
 from component_b import telemetry
 from component_b.a_schema import NormalizedDocument
+from component_b.adapters import LoadedDelivery, load_delivery, receipt_from_ingest
 from component_b.chunker import build_origins, chunk_sources
 from component_b.config import DEFAULT_ADAPTER_CONFIG, AdapterConfig
 from component_b.contracts import (
@@ -231,6 +234,58 @@ def ingest(
             took_ms=int((time.perf_counter() - started) * 1000),
             **({"error_code": error_code} if error_code else {}),
         )
+
+
+@dataclass(frozen=True)
+class DeliveryIngestResult:
+    """Result of the application-level Component A Delivery -> B ingestion workflow."""
+
+    delivery: LoadedDelivery
+    ingest_result: IngestResult
+    receipt: dict[str, Any] | None = None
+
+
+def ingest_delivery(
+    payload: str | bytes | dict[str, Any],
+    manifest: IngestionManifest,
+    dsn: str | None = None,
+    *,
+    model: EmbeddingModel | None = None,
+    next_model: EmbeddingModel | None = None,
+    raise_errors: bool = True,
+    cache: EmbeddingCache | None = None,
+    adapter_config: AdapterConfig = DEFAULT_ADAPTER_CONFIG,
+    embedder_config: EmbedderConfig | None = None,
+) -> DeliveryIngestResult:
+    """Validate a Component A Delivery, ingest it with its representation_id, and build its Receipt.
+
+    - Rejects IntakeNotice, malformed Delivery envelopes, and mismatched digests BEFORE calling
+      `ingest()` (never indexes rejected or non-indexable intake records).
+    - Passes `loaded.representation_id` into `ingest()` so generation & origin records stay bound.
+    - Generates `component-a.receipt/1` via `receipt_from_ingest()` whenever `representation_id` is
+      present (`None` only for backward-compatible raw NormalizedDocument v1.0 inputs).
+    - Never fabricates a success receipt: `raise_errors=True` propagates `BException`, while
+      `raise_errors=False` emits a failure/rejection receipt carrying B's error code.
+    """
+    loaded = load_delivery(payload)
+    result = ingest(
+        loaded.document,
+        manifest,
+        dsn,
+        model=model,
+        next_model=next_model,
+        representation_id=loaded.representation_id,
+        raise_errors=raise_errors,
+        cache=cache,
+        adapter_config=adapter_config,
+        embedder_config=embedder_config,
+    )
+    receipt = (
+        receipt_from_ingest(loaded.representation_id, loaded.document.tenant_id, result)
+        if loaded.representation_id is not None
+        else None
+    )
+    return DeliveryIngestResult(delivery=loaded, ingest_result=result, receipt=receipt)
 
 
 def _activated(a, *, parents: int = 0, chunks: int = 0, stats: EmbedStats | None = None):

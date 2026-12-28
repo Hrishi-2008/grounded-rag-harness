@@ -14,7 +14,7 @@ def main(record_path: str, manifest_path: str, repo: str) -> None:
 
     import component_b
     from component_b import facade  # noqa: F401  (the read side imports too)
-    from component_b.adapters import load_component_a
+    from component_b.adapters import load_delivery
     from component_b.chunker import chunk
     from component_b.contracts import IngestionManifest
     from component_b.metadata import enrich
@@ -23,9 +23,12 @@ def main(record_path: str, manifest_path: str, repo: str) -> None:
     installed = Path(component_b.__file__).resolve()
     assert Path(repo).resolve() not in installed.parents, f"imported from the repo: {installed}"
 
-    record = load_component_a(Path(record_path).read_bytes())
+    loaded = load_delivery(Path(record_path).read_bytes())
+    record = loaded.document
     manifest = IngestionManifest.model_validate_json(Path(manifest_path).read_bytes())
-    parents, children = chunk(enrich(record, manifest))
+    parents, children = chunk(
+        enrich(record, manifest, representation_id=loaded.representation_id)
+    )
     assert parents and children
 
     assert sys.path == path_before, "component_b changed sys.path"
