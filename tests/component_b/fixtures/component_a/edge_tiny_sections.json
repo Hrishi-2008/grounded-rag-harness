@@ -1,0 +1,138 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EDGE-tiny_sections",
+  "trace_id": "TRACE-EDGE-tiny_sections",
+  "document_id": "EDGE03",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:c3f42bce7345ea07b4d3d9b492ad6fee3a0e949ee0908867e02d6516d6f8f15a",
+  "tenant_id": "acme",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Tiny Sections",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Office rules\n\nBadges\n\nWear your badge at all times.\n\nVisitors\n\nVisitors sign in at the front desk.\n\nParking\n\nYankee policy request bravo echo hotel kilo november quebec tango whiskey zulu item200. Approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha item201. Golf juliet mike papa sierra victor yankee policy request bravo echo hotel item202. November quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar item203. Uniform xray leave manager alpha delta golf juliet mike papa sierra victor item204.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Office rules",
+          "heading_path": [
+            "Office rules"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "heading",
+          "text": "Badges",
+          "heading_path": [
+            "Office rules",
+            "Badges"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b3",
+          "type": "paragraph",
+          "text": "Wear your badge at all times.",
+          "heading_path": [
+            "Office rules",
+            "Badges"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b4",
+          "type": "heading",
+          "text": "Visitors",
+          "heading_path": [
+            "Office rules",
+            "Visitors"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b5",
+          "type": "paragraph",
+          "text": "Visitors sign in at the front desk.",
+          "heading_path": [
+            "Office rules",
+            "Visitors"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b6",
+          "type": "heading",
+          "text": "Parking",
+          "heading_path": [
+            "Office rules",
+            "Parking"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b7",
+          "type": "paragraph",
+          "text": "Yankee policy request bravo echo hotel kilo november quebec tango whiskey zulu item200. Approval charlie foxtrot india lima oscar romeo uniform xray leave manager alpha item201. Golf juliet mike papa sierra victor yankee policy request bravo echo hotel item202. November quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar item203. Uniform xray leave manager alpha delta golf juliet mike papa sierra victor item204.",
+          "heading_path": [
+            "Office rules",
+            "Parking"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

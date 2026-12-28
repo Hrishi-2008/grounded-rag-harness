@@ -1,0 +1,185 @@
+{
+  "$defs": {
+    "SearchContext": {
+      "additionalProperties": false,
+      "description": "Built from the gateway's verified token. Never from the user's message.",
+      "properties": {
+        "deadline_ms": {
+          "description": "Time left for this call, in milliseconds.",
+          "exclusiveMinimum": 0,
+          "title": "Deadline Ms",
+          "type": "integer"
+        },
+        "principals": {
+          "description": "Canonical principals of the caller, e.g. 'group:hr'. The facade rejects any other form with B_INVALID_REQUEST.",
+          "items": {
+            "pattern": "^(group|user|role):\\S(.*\\S)?$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Principals",
+          "type": "array"
+        },
+        "request_id": {
+          "description": "Echoed in responses and errors.",
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "tenant_id": {
+          "description": "Only this tenant's chunks are visible.",
+          "minLength": 1,
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Caller's trace id, for logs.",
+          "title": "Trace Id"
+        }
+      },
+      "required": [
+        "tenant_id",
+        "principals",
+        "request_id",
+        "deadline_ms"
+      ],
+      "title": "SearchContext",
+      "type": "object"
+    },
+    "SearchFilters": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_type": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doc Type"
+        },
+        "effective_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Effective On"
+        },
+        "include_superseded": {
+          "default": false,
+          "title": "Include Superseded",
+          "type": "boolean"
+        },
+        "trust_level": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TrustLevel"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trust Level"
+        }
+      },
+      "title": "SearchFilters",
+      "type": "object"
+    },
+    "TrustLevel": {
+      "enum": [
+        "approved",
+        "draft",
+        "external",
+        "archived"
+      ],
+      "title": "TrustLevel",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "context": {
+      "$ref": "#/$defs/SearchContext"
+    },
+    "embedding_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Version query_vector was made with (vector_search).",
+      "title": "Embedding Version"
+    },
+    "filters": {
+      "$ref": "#/$defs/SearchFilters"
+    },
+    "k": {
+      "default": 30,
+      "maximum": 200,
+      "minimum": 1,
+      "title": "K",
+      "type": "integer"
+    },
+    "query_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Query Text"
+    },
+    "query_vector": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Query Vector"
+    }
+  },
+  "required": [
+    "context"
+  ],
+  "title": "SearchRequest",
+  "type": "object"
+}

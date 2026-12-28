@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-20261223-b9179ce0",
+  "trace_id": "TRACE-04082e599d5c",
+  "document_id": "DOC005",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:6b80a7a248a97820db23114d194f3a66d6b280313f6f91415e1a3cb4aa9d3842",
+  "tenant_id": "TENANT_ACME",
+  "source_type": "html",
+  "mime_type": "text/html",
+  "title": "Employee Handbook",
+  "language": null,
+  "page_count": 3,
+  "provenance": {
+    "source_id": "hr-portal",
+    "source_ref": "hr-portal://documents/handbook_html",
+    "ingested_at": "2026-12-23T15:30:59.501062Z",
+    "pipeline_version": "component-a/1.0.0",
+    "extractors": {
+      "html": "beautifulsoup4-4.15.0"
+    },
+    "security_policy_version": "sec-v1",
+    "redaction_policy_version": "redact-v1"
+  },
+  "access_context": {
+    "supplied_by": "hr-portal",
+    "visibility": "internal",
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "html_element",
+        "start": null,
+        "end": null,
+        "ref": "/html[1]/body[1]"
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "This handbook applies to all employees.",
+      "blocks": [
+        {
+          "block_id": "s1-b1",
+          "type": "paragraph",
+          "text": "This handbook applies to all employees.",
+          "heading_path": [],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "/html[1]/body[1]/p[1]"
+          }
+        }
+      ]
+    },
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "html_element",
+        "start": null,
+        "end": null,
+        "ref": "#benefits"
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "4 Employee Benefits\n\n4.2 Leave Policy\n\nPaid leave is 20 days per year.\n\n- Apply through the HR portal\n- Give two weeks notice\n\nEmployee level: Intern | Annual leave: 10 days\nEmployee level: Associate | Annual leave: 20 days",
+      "blocks": [
+        {
+          "block_id": "s2-b1",
+          "type": "heading",
+          "text": "4 Employee Benefits",
+          "heading_path": [
+            "4 Employee Benefits"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "#benefits"
+          }
+        },
+        {
+          "block_id": "s2-b2",
+          "type": "heading",
+          "text": "4.2 Leave Policy",
+          "heading_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "#leave-policy"
+          }
+        },
+        {
+          "block_id": "s2-b3",
+          "type": "paragraph",
+          "text": "Paid leave is 20 days per year.",
+          "heading_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "/html[1]/body[1]/p[2]"
+          }
+        },
+        {
+          "block_id": "s2-b4",
+          "type": "list",
+          "text": "- Apply through the HR portal\n- Give two weeks notice",
+          "heading_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "/html[1]/body[1]/ul[1]"
+          }
+        },
+        {
+          "block_id": "s2-b5",
+          "type": "table",
+          "text": "Employee level: Intern | Annual leave: 10 days\nEmployee level: Associate | Annual leave: 20 days",
+          "heading_path": [
+            "4 Employee Benefits",
+            "4.2 Leave Policy"
+          ],
+          "level": null,
+          "table_id": "t1",
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "/html[1]/body[1]/table[1]"
+          }
+        }
+      ]
+    },
+    {
+      "page_number": null,
+      "page_label": null,
+      "location": {
+        "kind": "html_element",
+        "start": null,
+        "end": null,
+        "ref": "/html[1]/body[1]/h1[2]"
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "5 Conduct\n\nTreat colleagues with respect.\n\nSee the conduct guide.",
+      "blocks": [
+        {
+          "block_id": "s3-b1",
+          "type": "heading",
+          "text": "5 Conduct",
+          "heading_path": [
+            "5 Conduct"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "/html[1]/body[1]/h1[2]"
+          }
+        },
+        {
+          "block_id": "s3-b2",
+          "type": "paragraph",
+          "text": "Treat colleagues with respect.",
+          "heading_path": [
+            "5 Conduct"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "/html[1]/body[1]/div[1]"
+          }
+        },
+        {
+          "block_id": "s3-b3",
+          "type": "paragraph",
+          "text": "See the conduct guide.",
+          "heading_path": [
+            "5 Conduct"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": {
+            "kind": "html_element",
+            "start": null,
+            "end": null,
+            "ref": "/html[1]/body[1]/p[3]"
+          }
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "table_id": "t1",
+      "page_number": null,
+      "location": {
+        "kind": "html_element",
+        "start": null,
+        "end": null,
+        "ref": "/html[1]/body[1]/table[1]"
+      },
+      "heading_path": [
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "caption": null,
+      "headers": [
+        "Employee level",
+        "Annual leave"
+      ],
+      "rows": [
+        [
+          "Intern",
+          "10 days"
+        ],
+        [
+          "Associate",
+          "20 days"
+        ]
+      ]
+    }
+  ],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [
+    {
+      "code": "EXTERNAL_LINK",
+      "page_number": null,
+      "message": "The document links to outside content, which was not fetched"
+    }
+  ],
+  "errors": []
+}

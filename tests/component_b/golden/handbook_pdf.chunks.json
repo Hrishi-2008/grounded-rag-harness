@@ -1,0 +1,268 @@
+{
+  "parents": [
+    {
+      "parent_id": "a1ae78785f2e56078894",
+      "document_id": "DOC001",
+      "document_version": "v1",
+      "text": "This handbook applies to all employees.",
+      "section_path": [
+        "Employee Handbook"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      }
+    },
+    {
+      "parent_id": "4e7c2f8d5391348fae5e",
+      "document_id": "DOC001",
+      "document_version": "v1",
+      "text": "Benefits start on the first day.",
+      "section_path": [
+        "Employee Handbook",
+        "4 Employee Benefits"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      }
+    },
+    {
+      "parent_id": "57608a8a6270f10fd4c7",
+      "document_id": "DOC001",
+      "document_version": "v1",
+      "text": "Paid leave is 20 days per year. Unused leave carries over to the next year.",
+      "section_path": [
+        "Employee Handbook",
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": 2,
+      "page_end": 2,
+      "locator": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null,
+        "page_label": "2"
+      }
+    },
+    {
+      "parent_id": "db3adcef5dcbcd6b65ba",
+      "document_id": "DOC001",
+      "document_version": "v1",
+      "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
+      "section_path": [
+        "Employee Handbook",
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": 2,
+      "page_end": 2,
+      "locator": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null,
+        "page_label": "2"
+      }
+    }
+  ],
+  "children": [
+    {
+      "chunk_id": "4ceda7c14a788a970807",
+      "parent_id": "a1ae78785f2e56078894",
+      "document_id": "DOC001",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "This handbook applies to all employees.",
+      "context_header": "Employee Handbook 2026 > Employee Handbook",
+      "chunk_type": "text",
+      "section_path": [
+        "Employee Handbook"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      },
+      "char_start": 19,
+      "char_end": 58,
+      "ordinal": 0,
+      "token_count": 7,
+      "text_hash": "sha256:1904fa1d179244c2de559ac613bb92de602fe10560506ed200d93bf0feaad8ea",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "policy",
+        "title": "Employee Handbook 2026",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-74ab3dd037b4",
+        "source_block_ids": [
+          "p1-b2"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    },
+    {
+      "chunk_id": "4326c53d08b397fc6bf4",
+      "parent_id": "4e7c2f8d5391348fae5e",
+      "document_id": "DOC001",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Benefits start on the first day.",
+      "context_header": "Employee Handbook 2026 > Employee Handbook > 4 Employee Benefits",
+      "chunk_type": "text",
+      "section_path": [
+        "Employee Handbook",
+        "4 Employee Benefits"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      },
+      "char_start": 81,
+      "char_end": 113,
+      "ordinal": 0,
+      "token_count": 7,
+      "text_hash": "sha256:3a9a34ca923a05dac5067e2e03cfb9390a5839162d76aa86332e69abedaba87f",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "policy",
+        "title": "Employee Handbook 2026",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-74ab3dd037b4",
+        "source_block_ids": [
+          "p1-b4"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    },
+    {
+      "chunk_id": "8881e8e2784266d60f26",
+      "parent_id": "57608a8a6270f10fd4c7",
+      "document_id": "DOC001",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Paid leave is 20 days per year. Unused leave carries over to the next year.",
+      "context_header": "Employee Handbook 2026 > Employee Handbook > 4 Employee Benefits > 4.2 Leave Policy",
+      "chunk_type": "text",
+      "section_path": [
+        "Employee Handbook",
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": 2,
+      "page_end": 2,
+      "locator": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null,
+        "page_label": "2"
+      },
+      "char_start": 18,
+      "char_end": 93,
+      "ordinal": 0,
+      "token_count": 17,
+      "text_hash": "sha256:95cb8e621913282f10b241aad1b5dc5b407e0473ddee4e5df4bf2167360cc221",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "policy",
+        "title": "Employee Handbook 2026",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-74ab3dd037b4",
+        "source_block_ids": [
+          "p2-b2"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    },
+    {
+      "chunk_id": "6ea5ad3c9448c894b57e",
+      "parent_id": "db3adcef5dcbcd6b65ba",
+      "document_id": "DOC001",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
+      "context_header": "Employee Handbook 2026 > Employee Handbook > 4 Employee Benefits > 4.2 Leave Policy",
+      "chunk_type": "table",
+      "section_path": [
+        "Employee Handbook",
+        "4 Employee Benefits",
+        "4.2 Leave Policy"
+      ],
+      "page_start": 2,
+      "page_end": 2,
+      "locator": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null,
+        "page_label": "2"
+      },
+      "char_start": null,
+      "char_end": null,
+      "ordinal": 1,
+      "token_count": 13,
+      "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "policy",
+        "title": "Employee Handbook 2026",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-74ab3dd037b4",
+        "source_block_ids": [
+          "p2-b3"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    }
+  ]
+}

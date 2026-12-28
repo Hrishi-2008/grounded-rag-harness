@@ -1,0 +1,204 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EDGE-repeated_disclaimer",
+  "trace_id": "TRACE-EDGE-repeated_disclaimer",
+  "document_id": "EDGE06",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:eee5280f59e841a706412f88545c23b9c71576be02b4fef752abdbdfa53639e9",
+  "tenant_id": "acme",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Repeated Disclaimer",
+  "language": null,
+  "page_count": 3,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Handbook\n\nLeave\n\nQuebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo item400. Xray leave manager alpha delta golf juliet mike papa sierra victor yankee item401. Request bravo echo hotel kilo november quebec tango whiskey zulu employee approval item402.\n\nThis document is confidential and may not be shared outside the company.\n\nThis document is confidential and may not be shared outside the company.\n\nExpenses\n\nWhiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray item410. Manager alpha delta golf juliet mike papa sierra victor yankee policy request item411. Echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot item412.\n\nThis document is confidential and may not be shared outside the company.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Handbook",
+          "heading_path": [
+            "Handbook"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "heading",
+          "text": "Leave",
+          "heading_path": [
+            "Handbook",
+            "Leave"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b3",
+          "type": "paragraph",
+          "text": "Quebec tango whiskey zulu employee approval charlie foxtrot india lima oscar romeo item400. Xray leave manager alpha delta golf juliet mike papa sierra victor yankee item401. Request bravo echo hotel kilo november quebec tango whiskey zulu employee approval item402.",
+          "heading_path": [
+            "Handbook",
+            "Leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b4",
+          "type": "paragraph",
+          "text": "This document is confidential and may not be shared outside the company.",
+          "heading_path": [
+            "Handbook",
+            "Leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b5",
+          "type": "paragraph",
+          "text": "This document is confidential and may not be shared outside the company.",
+          "heading_path": [
+            "Handbook",
+            "Leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b6",
+          "type": "heading",
+          "text": "Expenses",
+          "heading_path": [
+            "Handbook",
+            "Expenses"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b7",
+          "type": "paragraph",
+          "text": "Whiskey zulu employee approval charlie foxtrot india lima oscar romeo uniform xray item410. Manager alpha delta golf juliet mike papa sierra victor yankee policy request item411. Echo hotel kilo november quebec tango whiskey zulu employee approval charlie foxtrot item412.",
+          "heading_path": [
+            "Handbook",
+            "Expenses"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b8",
+          "type": "paragraph",
+          "text": "This document is confidential and may not be shared outside the company.",
+          "heading_path": [
+            "Handbook",
+            "Expenses"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "page_label": "2",
+      "location": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "This document is confidential and may not be shared outside the company.",
+      "blocks": [
+        {
+          "block_id": "p2-b1",
+          "type": "paragraph",
+          "text": "This document is confidential and may not be shared outside the company.",
+          "heading_path": [
+            "Handbook",
+            "Expenses"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    },
+    {
+      "page_number": 3,
+      "page_label": "3",
+      "location": {
+        "kind": "page",
+        "start": 3,
+        "end": 3,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "This document is confidential and may not be shared outside the company.",
+      "blocks": [
+        {
+          "block_id": "p3-b1",
+          "type": "paragraph",
+          "text": "This document is confidential and may not be shared outside the company.",
+          "heading_path": [
+            "Handbook",
+            "Expenses"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

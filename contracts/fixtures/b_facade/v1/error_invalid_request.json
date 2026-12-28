@@ -1,0 +1,36 @@
+{
+  "description": "A filter that tries to touch permissions.",
+  "call": "facade.keyword_search",
+  "schemas": {
+    "error": "BError"
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "group:all-employees"
+      ],
+      "request_id": "REQ-BADFILTER",
+      "deadline_ms": 10000,
+      "trace_id": "TRACE-REQ-BADFILTER"
+    },
+    "query_text": "paid leave days per year",
+    "filters": {
+      "access_control": [
+        "group:hr"
+      ]
+    }
+  },
+  "error": {
+    "error_code": "B_INVALID_REQUEST",
+    "message": "invalid filters: access_control",
+    "retryable": false,
+    "stage": "M6_facade",
+    "document_id": null,
+    "document_version": null,
+    "request_id": "REQ-BADFILTER",
+    "index_version": "unknown|bm25-v1|gen:none",
+    "took_ms": 0,
+    "resulting_state": null
+  }
+}

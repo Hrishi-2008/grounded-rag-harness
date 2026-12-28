@@ -1,0 +1,222 @@
+{
+  "parents": [
+    {
+      "parent_id": "6c4e633f9d77a0d95024",
+      "document_id": "DOC002",
+      "document_version": "v1",
+      "text": "The table below lists every employee with their department and office location.",
+      "section_path": [
+        "Employee Directory"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      }
+    },
+    {
+      "parent_id": "0fe48e990363e776003a",
+      "document_id": "DOC002",
+      "document_version": "v1",
+      "text": "Table 1: Employees by department\nEmployee ID | Name | Department | Location\nE001 | Employee 1 | Finance | Bengaluru\nE002 | Employee 2 | Engineering | Bengaluru\nE003 | Employee 3 | HR | Bengaluru\nE004 | Employee 4 | Finance | Bengaluru\nE005 | Employee 5 | Engineering | Bengaluru\nE006 | Employee 6 | HR | Bengaluru\nE007 | Employee 7 | Finance | Bengaluru\nE008 | Employee 8 | Engineering | Bengaluru\nE009 | Employee 9 | HR | Bengaluru\nE010 | Employee 10 | Finance | Bengaluru\nE011 | Employee 11 | Engineering | Bengaluru\nE012 | Employee 12 | HR | Bengaluru\nE013 | Employee 13 | Finance | Bengaluru\nE014 | Employee 14 | Engineering | Bengaluru\nE015 | Employee 15 | HR | Bengaluru\nE016 | Employee 16 | Finance | Bengaluru\nE017 | Employee 17 | Engineering | Bengaluru\nE018 | Employee 18 | HR | Bengaluru\nE019 | Employee 19 | Finance | Bengaluru\nE020 | Employee 20 | Engineering | Bengaluru\nE021 | Employee 21 | HR | Bengaluru\nE022 | Employee 22 | Finance | Bengaluru\nE023 | Employee 23 | Engineering | Bengaluru\nE024 | Employee 24 | HR | Bengaluru\nE025 | Employee 25 | Finance | Bengaluru",
+      "section_path": [
+        "Employee Directory"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      }
+    }
+  ],
+  "children": [
+    {
+      "chunk_id": "72646f129aaa8241d0c0",
+      "parent_id": "6c4e633f9d77a0d95024",
+      "document_id": "DOC002",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "The table below lists every employee with their department and office location.",
+      "context_header": "Employee Directory",
+      "chunk_type": "text",
+      "section_path": [
+        "Employee Directory"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      },
+      "char_start": 20,
+      "char_end": 99,
+      "ordinal": 0,
+      "token_count": 13,
+      "text_hash": "sha256:26aa822d2b3261620596946b65f43c930fad5c6ba945a3d997c3a9e038dd0105",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "directory",
+        "title": "Employee Directory",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-TEST-table25",
+        "source_block_ids": [
+          "p1-b2"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    },
+    {
+      "chunk_id": "d816d5a561b192f6dfbe",
+      "parent_id": "0fe48e990363e776003a",
+      "document_id": "DOC002",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Employee ID | Name | Department | Location\nE001 | Employee 1 | Finance | Bengaluru\nE002 | Employee 2 | Engineering | Bengaluru\nE003 | Employee 3 | HR | Bengaluru\nE004 | Employee 4 | Finance | Bengaluru\nE005 | Employee 5 | Engineering | Bengaluru\nE006 | Employee 6 | HR | Bengaluru\nE007 | Employee 7 | Finance | Bengaluru\nE008 | Employee 8 | Engineering | Bengaluru\nE009 | Employee 9 | HR | Bengaluru\nE010 | Employee 10 | Finance | Bengaluru",
+      "context_header": "Employee Directory > Table 1: Employees by department",
+      "chunk_type": "table",
+      "section_path": [
+        "Employee Directory"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      },
+      "char_start": null,
+      "char_end": null,
+      "ordinal": 1,
+      "token_count": 118,
+      "text_hash": "sha256:bc530ddfd9fbda0d5286db12e9f600ece4797a0782803d967a6bea9f828e3bb4",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "directory",
+        "title": "Employee Directory",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-TEST-table25",
+        "source_block_ids": [
+          "p1-b3"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    },
+    {
+      "chunk_id": "86d6e5b608c9fcddef4d",
+      "parent_id": "0fe48e990363e776003a",
+      "document_id": "DOC002",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Employee ID | Name | Department | Location\nE011 | Employee 11 | Engineering | Bengaluru\nE012 | Employee 12 | HR | Bengaluru\nE013 | Employee 13 | Finance | Bengaluru\nE014 | Employee 14 | Engineering | Bengaluru\nE015 | Employee 15 | HR | Bengaluru\nE016 | Employee 16 | Finance | Bengaluru\nE017 | Employee 17 | Engineering | Bengaluru\nE018 | Employee 18 | HR | Bengaluru\nE019 | Employee 19 | Finance | Bengaluru\nE020 | Employee 20 | Engineering | Bengaluru",
+      "context_header": "Employee Directory > Table 1: Employees by department",
+      "chunk_type": "table",
+      "section_path": [
+        "Employee Directory"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      },
+      "char_start": null,
+      "char_end": null,
+      "ordinal": 2,
+      "token_count": 118,
+      "text_hash": "sha256:74f1309856a7d5b89cd23725dadeecba1c335310b176100df6286e12da7df591",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "directory",
+        "title": "Employee Directory",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-TEST-table25",
+        "source_block_ids": [
+          "p1-b3"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    },
+    {
+      "chunk_id": "7485ca5a69bb1f4fc727",
+      "parent_id": "0fe48e990363e776003a",
+      "document_id": "DOC002",
+      "document_version": "v1",
+      "tenant_id": "TENANT_ACME",
+      "text": "Employee ID | Name | Department | Location\nE021 | Employee 21 | HR | Bengaluru\nE022 | Employee 22 | Finance | Bengaluru\nE023 | Employee 23 | Engineering | Bengaluru\nE024 | Employee 24 | HR | Bengaluru\nE025 | Employee 25 | Finance | Bengaluru",
+      "context_header": "Employee Directory > Table 1: Employees by department",
+      "chunk_type": "table",
+      "section_path": [
+        "Employee Directory"
+      ],
+      "page_start": 1,
+      "page_end": 1,
+      "locator": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null,
+        "page_label": "1"
+      },
+      "char_start": null,
+      "char_end": null,
+      "ordinal": 3,
+      "token_count": 63,
+      "text_hash": "sha256:343e293cdad91ff2e61d9f87ac98e43904a0eab8fd600d58cbbf0c1f44ba92cb",
+      "split_reason": null,
+      "duplicate_of": null,
+      "metadata": {
+        "doc_type": "directory",
+        "title": "Employee Directory",
+        "trust_level": "approved",
+        "effective_date": "2026-01-01",
+        "owner_department": "HR",
+        "access_control": [
+          "group:all-employees"
+        ],
+        "acl_version": 1,
+        "trace_id": "TRACE-TEST-table25",
+        "source_block_ids": [
+          "p1-b3"
+        ]
+      },
+      "chunker_version": "chunker-1.1.0"
+    }
+  ]
+}

@@ -1,0 +1,400 @@
+{
+  "$defs": {
+    "CellSegment": {
+      "additionalProperties": false,
+      "description": "One cell of one of A's ORIGINAL tables (never a merged continuation table). The chunk\ninterval holds exactly A's cell value.",
+      "properties": {
+        "chunk_end": {
+          "description": "Code point offset in the chunk text (exclusive).",
+          "minimum": 1,
+          "title": "Chunk End",
+          "type": "integer"
+        },
+        "chunk_start": {
+          "description": "Code point offset in the chunk text (inclusive).",
+          "minimum": 0,
+          "title": "Chunk Start",
+          "type": "integer"
+        },
+        "column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A's header name of the column.",
+          "title": "Column"
+        },
+        "column_index": {
+          "description": "0-based; header names may repeat.",
+          "minimum": 0,
+          "title": "Column Index",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "cell",
+          "default": "cell",
+          "title": "Kind",
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_index": {
+          "minimum": 0,
+          "title": "Page Index",
+          "type": "integer"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "row_index": {
+          "description": "0-based index in that original table's `rows`.",
+          "minimum": 0,
+          "title": "Row Index",
+          "type": "integer"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chunk_start",
+        "chunk_end",
+        "table_id",
+        "page_index",
+        "locator",
+        "row_index",
+        "column_index"
+      ],
+      "title": "CellSegment",
+      "type": "object"
+    },
+    "Locator": {
+      "additionalProperties": false,
+      "description": "Where something sits in the original. For PDF this is the page; for other formats it is\nA's Location (lines, paragraphs, rows or an HTML element).",
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        },
+        "kind": {
+          "enum": [
+            "page",
+            "lines",
+            "paragraphs",
+            "rows",
+            "html_element"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "page_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Label"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Locator",
+      "type": "object"
+    },
+    "RenderedSegment": {
+      "additionalProperties": false,
+      "description": "Text B generated (repeated header row, separators). NOT source: never cite it.",
+      "properties": {
+        "chunk_end": {
+          "description": "Code point offset in the chunk text (exclusive).",
+          "minimum": 1,
+          "title": "Chunk End",
+          "type": "integer"
+        },
+        "chunk_start": {
+          "description": "Code point offset in the chunk text (inclusive).",
+          "minimum": 0,
+          "title": "Chunk Start",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "rendered",
+          "default": "rendered",
+          "title": "Kind",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "header",
+            "separator"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "chunk_start",
+        "chunk_end",
+        "role"
+      ],
+      "title": "RenderedSegment",
+      "type": "object"
+    },
+    "TextSegment": {
+      "additionalProperties": false,
+      "description": "A's protected text, unchanged: page_text[block_start:block_end] ==\nchunk_text[chunk_start:chunk_end].",
+      "properties": {
+        "block_end": {
+          "description": "Exclusive end offset in A's protected page text.",
+          "minimum": 1,
+          "title": "Block End",
+          "type": "integer"
+        },
+        "block_id": {
+          "title": "Block Id",
+          "type": "string"
+        },
+        "block_start": {
+          "description": "Code point offset in A's protected PAGE text (inside this block).",
+          "minimum": 0,
+          "title": "Block Start",
+          "type": "integer"
+        },
+        "chunk_end": {
+          "description": "Code point offset in the chunk text (exclusive).",
+          "minimum": 1,
+          "title": "Chunk End",
+          "type": "integer"
+        },
+        "chunk_start": {
+          "description": "Code point offset in the chunk text (inclusive).",
+          "minimum": 0,
+          "title": "Chunk Start",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "text",
+          "default": "text",
+          "title": "Kind",
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_index": {
+          "description": "Position of the page in A's `pages`.",
+          "minimum": 0,
+          "title": "Page Index",
+          "type": "integer"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        }
+      },
+      "required": [
+        "chunk_start",
+        "chunk_end",
+        "block_id",
+        "page_index",
+        "locator",
+        "block_start",
+        "block_end"
+      ],
+      "title": "TextSegment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Source map of one chunk. Segments are ordered and cover the whole chunk text with no gap\nor overlap.",
+  "properties": {
+    "chunk_id": {
+      "title": "Chunk Id",
+      "type": "string"
+    },
+    "exact_digest": {
+      "description": "sha256 of the UTF-8 chunk text exactly as stored (no normalization).",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Exact Digest",
+      "type": "string"
+    },
+    "generation_id": {
+      "title": "Generation Id",
+      "type": "string"
+    },
+    "heading_path": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Heading Path",
+      "type": "array"
+    },
+    "offset_unit": {
+      "const": "unicode_code_point",
+      "default": "unicode_code_point",
+      "title": "Offset Unit",
+      "type": "string"
+    },
+    "page_end": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Page End"
+    },
+    "page_start": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Page Start"
+    },
+    "representation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A's representation descriptor; null until A provides it.",
+      "title": "Representation Id"
+    },
+    "schema_version": {
+      "const": "component-b.chunk-origin.v1",
+      "default": "component-b.chunk-origin.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "segments": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "cell": "#/$defs/CellSegment",
+            "rendered": "#/$defs/RenderedSegment",
+            "text": "#/$defs/TextSegment"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/TextSegment"
+          },
+          {
+            "$ref": "#/$defs/CellSegment"
+          },
+          {
+            "$ref": "#/$defs/RenderedSegment"
+          }
+        ]
+      },
+      "minItems": 1,
+      "title": "Segments",
+      "type": "array"
+    },
+    "source_block_ids": {
+      "description": "A's block ids, in order.",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Source Block Ids",
+      "type": "array"
+    },
+    "text_hash": {
+      "description": "sha256 of the NORMALIZED (whitespace-collapsed) text. Not for integrity.",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Text Hash",
+      "type": "string"
+    }
+  },
+  "required": [
+    "chunk_id",
+    "generation_id",
+    "exact_digest",
+    "text_hash",
+    "source_block_ids",
+    "segments"
+  ],
+  "title": "ChunkOrigin",
+  "type": "object"
+}

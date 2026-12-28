@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "component-b"
+version = "0.1.0"
+description = "Component B of the Grounded RAG Harness: metadata, chunking, embeddings, indexing, search facade."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2",
+    "sentence-transformers",
+    "psycopg[binary]",
+    "pgvector",
+    "opentelemetry-api",
+    "opentelemetry-sdk",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "hypothesis",
+    "testcontainers[postgres]",
+    "jsonschema",
+    "ruff",
+]
+
+[tool.setuptools.packages.find]
+include = ["component_b*"]
+
+[tool.setuptools.package-data]
+"component_b.store" = ["migrations/*.sql"]
+"component_b.upstream.a_contract" = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: loads the real embedding model (deselect with -m \"not slow\")"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["component_a"]  # owned by Component A: never lint or format it from B
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/eval_corpus.py" = ["E501"]  # prose paragraphs of the eval corpus

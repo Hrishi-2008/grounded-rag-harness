@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-20261220-0103",
+  "trace_id": "TRACE-0103",
+  "document_id": "DOC003",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:5f897c95f36b6c838be3ecc84e0dad39202b1c485d783c1b7e53efc39c8b9b4b",
+  "tenant_id": "acme",
+  "source_type": "pdf",
+  "mime_type": "application/pdf",
+  "title": "Travel policy",
+  "language": "en",
+  "page_count": 3,
+  "provenance": {
+    "source_id": "hr-portal",
+    "source_ref": "hr-portal://documents/6230",
+    "ingested_at": "2026-12-20T06:15:00Z",
+    "pipeline_version": "component-a/1.2.0",
+    "extractors": {
+      "pdf": "pdfplumber-0.11",
+      "render": "pypdfium2-5",
+      "ocr": "tesseract-5"
+    },
+    "security_policy_version": "sec-v1",
+    "redaction_policy_version": "redact-v2"
+  },
+  "access_context": {
+    "supplied_by": "hr-portal",
+    "visibility": "internal",
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Travel policy\n\nEconomy class is used for trips under six hours.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Travel policy",
+          "heading_path": [
+            "Travel policy"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "paragraph",
+          "text": "Economy class is used for trips under six hours.",
+          "heading_path": [
+            "Travel policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "page_label": "2",
+      "location": {
+        "kind": "page",
+        "start": 2,
+        "end": 2,
+        "ref": null
+      },
+      "status": "failed",
+      "extraction_method": "ocr",
+      "text": "",
+      "blocks": []
+    },
+    {
+      "page_number": 3,
+      "page_label": "3",
+      "location": {
+        "kind": "page",
+        "start": 3,
+        "end": 3,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Daily allowances are listed in the chart below.",
+      "blocks": [
+        {
+          "block_id": "p3-b1",
+          "type": "paragraph",
+          "text": "Daily allowances are listed in the chart below.",
+          "heading_path": [
+            "Travel policy"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "partial",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [
+    2
+  ],
+  "warnings": [
+    {
+      "code": "IMAGE_TEXT_MAY_BE_MISSING",
+      "page_number": 3,
+      "message": "Page 3 has an image whose text was not extracted"
+    }
+  ],
+  "errors": [
+    {
+      "code": "OCR_FAILED",
+      "page_number": 2,
+      "message": "Unable to read page 2"
+    }
+  ]
+}

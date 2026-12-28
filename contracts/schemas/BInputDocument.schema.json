@@ -1,0 +1,861 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "enum": [
+        "UNSUPPORTED_FORMAT",
+        "FILE_TOO_LARGE",
+        "EMPTY_FILE",
+        "RESOURCE_LIMIT_EXCEEDED",
+        "CORRUPTED_FILE",
+        "ENCRYPTED_FILE",
+        "MISSING_ACCESS_CONTEXT",
+        "UNVERIFIED_ACCESS_CONTEXT",
+        "POLICY_UNAVAILABLE",
+        "SCAN_FAILED",
+        "SECURITY_BLOCKED",
+        "OCR_FAILED",
+        "PARTIAL_EXTRACTION",
+        "REDACTION_FAILED",
+        "SCHEMA_INVALID",
+        "DUPLICATE_DOCUMENT"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "InputBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "block_id": {
+          "title": "Block Id",
+          "type": "string"
+        },
+        "char_end": {
+          "minimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "description": "Offset of the block in its page's text.",
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "heading_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Heading Path",
+          "type": "array"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Level"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_index": {
+          "description": "Position in BInputDocument.pages.",
+          "minimum": 0,
+          "title": "Page Index",
+          "type": "integer"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "skip_for_text": {
+          "description": "True for table blocks: tables are chunked from `tables`, not from text.",
+          "title": "Skip For Text",
+          "type": "boolean"
+        },
+        "table_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table Id"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "heading",
+            "paragraph",
+            "list",
+            "table"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "block_id",
+        "type",
+        "text",
+        "heading_path",
+        "page_index",
+        "locator",
+        "char_start",
+        "char_end",
+        "skip_for_text"
+      ],
+      "title": "InputBlock",
+      "type": "object"
+    },
+    "InputPage": {
+      "additionalProperties": false,
+      "properties": {
+        "blocks": {
+          "items": {
+            "$ref": "#/$defs/InputBlock"
+          },
+          "title": "Blocks",
+          "type": "array"
+        },
+        "extraction_method": {
+          "enum": [
+            "native",
+            "ocr",
+            "mixed",
+            "none"
+          ],
+          "title": "Extraction Method",
+          "type": "string"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_index": {
+          "minimum": 0,
+          "title": "Page Index",
+          "type": "integer"
+        },
+        "page_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Label"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "blank",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "page_index",
+        "status",
+        "extraction_method",
+        "locator",
+        "text",
+        "blocks"
+      ],
+      "title": "InputPage",
+      "type": "object"
+    },
+    "InputSection": {
+      "additionalProperties": false,
+      "description": "Derived from a heading block.",
+      "properties": {
+        "block_id": {
+          "title": "Block Id",
+          "type": "string"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "heading_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Heading Path",
+          "type": "array"
+        },
+        "level": {
+          "minimum": 1,
+          "title": "Level",
+          "type": "integer"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_index": {
+          "minimum": 0,
+          "title": "Page Index",
+          "type": "integer"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "level",
+        "heading_path",
+        "page_index",
+        "locator",
+        "char_start",
+        "block_id"
+      ],
+      "title": "InputSection",
+      "type": "object"
+    },
+    "InputTable": {
+      "additionalProperties": false,
+      "description": "From A's `tables`: A's `headers` is `header_row` here. `caption` is usually null.",
+      "properties": {
+        "caption": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caption"
+        },
+        "header_row": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Header Row",
+          "type": "array"
+        },
+        "heading_path": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Heading Path",
+          "type": "array"
+        },
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page End"
+        },
+        "page_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Index"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "row_pages": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Pages"
+        },
+        "row_sources": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RowSource"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Sources"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Rows",
+          "type": "array"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        },
+        "table_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Table Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "table_id",
+        "locator",
+        "heading_path",
+        "header_row",
+        "rows"
+      ],
+      "title": "InputTable",
+      "type": "object"
+    },
+    "Locator": {
+      "additionalProperties": false,
+      "description": "Where something sits in the original. For PDF this is the page; for other formats it is\nA's Location (lines, paragraphs, rows or an HTML element).",
+      "properties": {
+        "end": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End"
+        },
+        "kind": {
+          "enum": [
+            "page",
+            "lines",
+            "paragraphs",
+            "rows",
+            "html_element"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "page_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Label"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "Locator",
+      "type": "object"
+    },
+    "PageError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Number"
+        }
+      },
+      "required": [
+        "code",
+        "page_number",
+        "message"
+      ],
+      "title": "PageError",
+      "type": "object"
+    },
+    "PageWarning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/WarningCode"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Number"
+        }
+      },
+      "required": [
+        "code",
+        "page_number",
+        "message"
+      ],
+      "title": "PageWarning",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "extractors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Extractors",
+          "type": "object"
+        },
+        "ingested_at": {
+          "format": "date-time",
+          "title": "Ingested At",
+          "type": "string"
+        },
+        "pipeline_version": {
+          "minLength": 1,
+          "title": "Pipeline Version",
+          "type": "string"
+        },
+        "redaction_policy_version": {
+          "minLength": 1,
+          "title": "Redaction Policy Version",
+          "type": "string"
+        },
+        "security_policy_version": {
+          "minLength": 1,
+          "title": "Security Policy Version",
+          "type": "string"
+        },
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_ref",
+        "ingested_at",
+        "pipeline_version",
+        "extractors",
+        "security_policy_version",
+        "redaction_policy_version"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "RowSource": {
+      "additionalProperties": false,
+      "description": "Where one row of a merged (continued) table came from in A's record.",
+      "properties": {
+        "locator": {
+          "$ref": "#/$defs/Locator"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "row_index": {
+          "description": "Index in that A table's rows.",
+          "minimum": 0,
+          "title": "Row Index",
+          "type": "integer"
+        },
+        "table_id": {
+          "title": "Table Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "table_id",
+        "row_index",
+        "locator"
+      ],
+      "title": "RowSource",
+      "type": "object"
+    },
+    "TrustLevel": {
+      "enum": [
+        "approved",
+        "draft",
+        "external",
+        "archived"
+      ],
+      "title": "TrustLevel",
+      "type": "string"
+    },
+    "WarningCode": {
+      "enum": [
+        "LOW_OCR_CONFIDENCE",
+        "IMAGE_TEXT_MAY_BE_MISSING",
+        "EXTERNAL_LINK"
+      ],
+      "title": "WarningCode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "access_control": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Access Control",
+      "type": "array"
+    },
+    "content_hash": {
+      "title": "Content Hash",
+      "type": "string"
+    },
+    "doc_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Doc Type"
+    },
+    "document_id": {
+      "title": "Document Id",
+      "type": "string"
+    },
+    "document_version": {
+      "title": "Document Version",
+      "type": "string"
+    },
+    "effective_date": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Effective Date"
+    },
+    "errors": {
+      "items": {
+        "$ref": "#/$defs/PageError"
+      },
+      "title": "Errors",
+      "type": "array"
+    },
+    "failed_pages": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Failed Pages",
+      "type": "array"
+    },
+    "ingestion_id": {
+      "title": "Ingestion Id",
+      "type": "string"
+    },
+    "language": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Language"
+    },
+    "owner_department": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Owner Department"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/InputPage"
+      },
+      "title": "Pages",
+      "type": "array"
+    },
+    "processing_status": {
+      "enum": [
+        "completed",
+        "partial"
+      ],
+      "title": "Processing Status",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "redaction_status": {
+      "enum": [
+        "applied",
+        "not_required"
+      ],
+      "title": "Redaction Status",
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/InputSection"
+      },
+      "title": "Sections",
+      "type": "array"
+    },
+    "security_status": {
+      "const": "passed",
+      "title": "Security Status",
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "pdf",
+        "docx",
+        "txt",
+        "csv",
+        "html"
+      ],
+      "title": "Source Type",
+      "type": "string"
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes"
+    },
+    "tables": {
+      "items": {
+        "$ref": "#/$defs/InputTable"
+      },
+      "title": "Tables",
+      "type": "array"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Title"
+    },
+    "trace_id": {
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "trust_level": {
+      "$ref": "#/$defs/TrustLevel"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/PageWarning"
+      },
+      "title": "Warnings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "trace_id",
+    "ingestion_id",
+    "tenant_id",
+    "document_id",
+    "document_version",
+    "content_hash",
+    "source_type",
+    "processing_status",
+    "security_status",
+    "redaction_status",
+    "provenance",
+    "pages",
+    "sections",
+    "tables",
+    "trust_level",
+    "access_control"
+  ],
+  "title": "BInputDocument",
+  "type": "object"
+}

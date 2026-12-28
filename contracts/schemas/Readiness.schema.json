@@ -1,0 +1,22 @@
+{
+  "additionalProperties": false,
+  "description": "facade.check_ready(): ready only when there is no reason not to be.",
+  "properties": {
+    "ready": {
+      "title": "Ready",
+      "type": "boolean"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    }
+  },
+  "required": [
+    "ready"
+  ],
+  "title": "Readiness",
+  "type": "object"
+}

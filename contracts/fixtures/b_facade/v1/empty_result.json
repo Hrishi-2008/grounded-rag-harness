@@ -1,0 +1,34 @@
+{
+  "description": "Nothing matches: status ok and an empty list, never an error.",
+  "call": "facade.keyword_search",
+  "schemas": {
+    "request": "SearchRequest",
+    "response": "SearchResponse"
+  },
+  "request": {
+    "context": {
+      "tenant_id": "TENANT_ACME",
+      "principals": [
+        "group:all-employees"
+      ],
+      "request_id": "REQ-EMPTY",
+      "deadline_ms": 10000,
+      "trace_id": "TRACE-REQ-EMPTY"
+    },
+    "query_text": "zzzz qqqq",
+    "k": 10
+  },
+  "response": {
+    "schema_version": "component-b.search.v1",
+    "request_id": "REQ-EMPTY",
+    "search_type": "keyword",
+    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1|bm25-v1|gen:none",
+    "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1",
+    "results": [],
+    "returned": 0,
+    "filtered_out_by_acl": null,
+    "took_ms": 0,
+    "status": "ok",
+    "error": null
+  }
+}

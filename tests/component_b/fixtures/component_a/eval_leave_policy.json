@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0",
+  "ingestion_id": "ING-EVAL-EV1",
+  "trace_id": "TRACE-EVAL-EV1",
+  "document_id": "EV1",
+  "document_version": "v1",
+  "version_action": "new",
+  "previous_version": null,
+  "content_hash": "sha256:4f47d5eeee03951b70123a7502cc0f5604e8a997ec95d6a1317ae5ade990a576",
+  "tenant_id": "TENANT_ACME",
+  "source_type": "pdf",
+  "mime_type": "application/octet-stream",
+  "title": "Leave and Time Off Policy",
+  "language": null,
+  "page_count": 1,
+  "provenance": {
+    "source_id": "test",
+    "source_ref": "test://doc",
+    "ingested_at": "2026-01-01T00:00:00Z",
+    "pipeline_version": "test",
+    "extractors": {},
+    "security_policy_version": "s",
+    "redaction_policy_version": "r"
+  },
+  "access_context": {
+    "allowed_groups": [
+      "all-employees"
+    ]
+  },
+  "pages": [
+    {
+      "page_number": 1,
+      "page_label": "1",
+      "location": {
+        "kind": "page",
+        "start": 1,
+        "end": 1,
+        "ref": null
+      },
+      "status": "ok",
+      "extraction_method": "native",
+      "text": "Leave and Time Off Policy\n\nAnnual and sick leave\n\nThis policy explains how time away from work is earned, approved and recorded. It applies to every permanent employee of the company, in every office, from the first day of employment. Temporary staff and contractors follow the terms of their own agreements instead.\n\nFull-time employees receive 24 days of paid annual leave per calendar year. Leave accrues at two days for every month worked, so an employee who joins in July receives 12 days for the first year. Part-time employees receive leave in proportion to their contracted hours.\n\nUp to 5 unused days may be carried over into the following year. Carried-over days must be taken by 31 March, after which they expire without payment. Managers are expected to encourage staff to take their full allowance and to plan coverage in advance.\n\nEmployees are entitled to 12 days of paid sick leave per year. A medical certificate is required when an absence lasts longer than three consecutive working days. Sick leave cannot be carried over and is not paid out when employment ends.\n\nAn employee who is unwell must tell their manager before 10:00 on the first day of absence, by phone or message rather than by email. The manager records the absence in the HR portal the same day. Repeated short absences may lead to a supportive conversation with HR.\n\nFamily leave and holidays\n\nBirth mothers receive 26 weeks of paid maternity leave, which may start up to four weeks before the expected due date. Employees keep all benefits, including the pension contribution, while they are on maternity leave. They may return to the same role or an equivalent one.\n\nPartners receive 4 weeks of paid paternity leave, which must be taken within six months of the birth. Adoptive parents receive the same entitlement as birth parents, counted from the day the child is placed with the family. Leave may be taken in one block or in two shorter blocks.\n\nEmployees may take 5 days of paid bereavement leave on the death of a spouse, child or parent, and 2 days for the death of another close relative. Further unpaid time can be agreed with the line manager. HR can arrange counselling support through the employee assistance programme.\n\nThe company observes 11 public holidays each year, and the dates are published in the HR portal every December. An employee who is asked to work on a public holiday receives a day off in lieu, to be taken within 30 days. Holiday pay is never combined with the day in lieu.\n\nLeave requests are submitted in the HR portal. Requests for more than five consecutive days must be made at least 14 days in advance. The line manager approves or declines the request within three working days and gives a reason for any refusal.",
+      "blocks": [
+        {
+          "block_id": "p1-b1",
+          "type": "heading",
+          "text": "Leave and Time Off Policy",
+          "heading_path": [
+            "Leave and Time Off Policy"
+          ],
+          "level": 1,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b2",
+          "type": "heading",
+          "text": "Annual and sick leave",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Annual and sick leave"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b3",
+          "type": "paragraph",
+          "text": "This policy explains how time away from work is earned, approved and recorded. It applies to every permanent employee of the company, in every office, from the first day of employment. Temporary staff and contractors follow the terms of their own agreements instead.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Annual and sick leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b4",
+          "type": "paragraph",
+          "text": "Full-time employees receive 24 days of paid annual leave per calendar year. Leave accrues at two days for every month worked, so an employee who joins in July receives 12 days for the first year. Part-time employees receive leave in proportion to their contracted hours.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Annual and sick leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b5",
+          "type": "paragraph",
+          "text": "Up to 5 unused days may be carried over into the following year. Carried-over days must be taken by 31 March, after which they expire without payment. Managers are expected to encourage staff to take their full allowance and to plan coverage in advance.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Annual and sick leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b6",
+          "type": "paragraph",
+          "text": "Employees are entitled to 12 days of paid sick leave per year. A medical certificate is required when an absence lasts longer than three consecutive working days. Sick leave cannot be carried over and is not paid out when employment ends.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Annual and sick leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b7",
+          "type": "paragraph",
+          "text": "An employee who is unwell must tell their manager before 10:00 on the first day of absence, by phone or message rather than by email. The manager records the absence in the HR portal the same day. Repeated short absences may lead to a supportive conversation with HR.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Annual and sick leave"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b8",
+          "type": "heading",
+          "text": "Family leave and holidays",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Family leave and holidays"
+          ],
+          "level": 2,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b9",
+          "type": "paragraph",
+          "text": "Birth mothers receive 26 weeks of paid maternity leave, which may start up to four weeks before the expected due date. Employees keep all benefits, including the pension contribution, while they are on maternity leave. They may return to the same role or an equivalent one.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Family leave and holidays"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b10",
+          "type": "paragraph",
+          "text": "Partners receive 4 weeks of paid paternity leave, which must be taken within six months of the birth. Adoptive parents receive the same entitlement as birth parents, counted from the day the child is placed with the family. Leave may be taken in one block or in two shorter blocks.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Family leave and holidays"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b11",
+          "type": "paragraph",
+          "text": "Employees may take 5 days of paid bereavement leave on the death of a spouse, child or parent, and 2 days for the death of another close relative. Further unpaid time can be agreed with the line manager. HR can arrange counselling support through the employee assistance programme.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Family leave and holidays"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b12",
+          "type": "paragraph",
+          "text": "The company observes 11 public holidays each year, and the dates are published in the HR portal every December. An employee who is asked to work on a public holiday receives a day off in lieu, to be taken within 30 days. Holiday pay is never combined with the day in lieu.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Family leave and holidays"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        },
+        {
+          "block_id": "p1-b13",
+          "type": "paragraph",
+          "text": "Leave requests are submitted in the HR portal. Requests for more than five consecutive days must be made at least 14 days in advance. The line manager approves or declines the request within three working days and gives a reason for any refusal.",
+          "heading_path": [
+            "Leave and Time Off Policy",
+            "Family leave and holidays"
+          ],
+          "level": null,
+          "table_id": null,
+          "location": null
+        }
+      ]
+    }
+  ],
+  "tables": [],
+  "processing_status": "completed",
+  "security_status": "passed",
+  "redaction_status": "not_required",
+  "redaction_summary": {},
+  "failed_pages": [],
+  "warnings": [],
+  "errors": []
+}

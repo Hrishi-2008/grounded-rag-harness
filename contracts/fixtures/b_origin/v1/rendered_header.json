@@ -1,0 +1,1173 @@
+{
+  "description": "A later row group: its header line is repeated by B and marked 'rendered'.",
+  "a_fixture": "table_25_rows",
+  "chunk_text": "Employee ID | Name | Department | Location\nE011 | Employee 11 | Engineering | Bengaluru\nE012 | Employee 12 | HR | Bengaluru\nE013 | Employee 13 | Finance | Bengaluru\nE014 | Employee 14 | Engineering | Bengaluru\nE015 | Employee 15 | HR | Bengaluru\nE016 | Employee 16 | Finance | Bengaluru\nE017 | Employee 17 | Engineering | Bengaluru\nE018 | Employee 18 | HR | Bengaluru\nE019 | Employee 19 | Finance | Bengaluru\nE020 | Employee 20 | Engineering | Bengaluru",
+  "origin": {
+    "schema_version": "component-b.chunk-origin.v1",
+    "offset_unit": "unicode_code_point",
+    "chunk_id": "86d6e5b608c9fcddef4d",
+    "generation_id": "c682fa7f2f47fea5b70ea1e6fb9a606b3c34c32de76ff641eaf691e057380bff",
+    "representation_id": null,
+    "exact_digest": "sha256:31b12720eda6cdacef024fd730b61082834becc0dc87b66a1757614a1159ef17",
+    "text_hash": "sha256:74f1309856a7d5b89cd23725dadeecba1c335310b176100df6286e12da7df591",
+    "source_block_ids": [
+      "p1-b3"
+    ],
+    "segments": [
+      {
+        "chunk_start": 0,
+        "chunk_end": 42,
+        "kind": "rendered",
+        "role": "header"
+      },
+      {
+        "chunk_start": 42,
+        "chunk_end": 43,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 43,
+        "chunk_end": 47,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 10,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 47,
+        "chunk_end": 50,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 50,
+        "chunk_end": 61,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 10,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 61,
+        "chunk_end": 64,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 64,
+        "chunk_end": 75,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 10,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 75,
+        "chunk_end": 78,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 78,
+        "chunk_end": 87,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 10,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 87,
+        "chunk_end": 88,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 88,
+        "chunk_end": 92,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 11,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 92,
+        "chunk_end": 95,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 95,
+        "chunk_end": 106,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 11,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 106,
+        "chunk_end": 109,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 109,
+        "chunk_end": 111,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 11,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 111,
+        "chunk_end": 114,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 114,
+        "chunk_end": 123,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 11,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 123,
+        "chunk_end": 124,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 124,
+        "chunk_end": 128,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 12,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 128,
+        "chunk_end": 131,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 131,
+        "chunk_end": 142,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 12,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 142,
+        "chunk_end": 145,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 145,
+        "chunk_end": 152,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 12,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 152,
+        "chunk_end": 155,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 155,
+        "chunk_end": 164,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 12,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 164,
+        "chunk_end": 165,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 165,
+        "chunk_end": 169,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 13,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 169,
+        "chunk_end": 172,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 172,
+        "chunk_end": 183,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 13,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 183,
+        "chunk_end": 186,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 186,
+        "chunk_end": 197,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 13,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 197,
+        "chunk_end": 200,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 200,
+        "chunk_end": 209,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 13,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 209,
+        "chunk_end": 210,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 210,
+        "chunk_end": 214,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 14,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 214,
+        "chunk_end": 217,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 217,
+        "chunk_end": 228,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 14,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 228,
+        "chunk_end": 231,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 231,
+        "chunk_end": 233,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 14,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 233,
+        "chunk_end": 236,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 236,
+        "chunk_end": 245,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 14,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 245,
+        "chunk_end": 246,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 246,
+        "chunk_end": 250,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 15,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 250,
+        "chunk_end": 253,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 253,
+        "chunk_end": 264,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 15,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 264,
+        "chunk_end": 267,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 267,
+        "chunk_end": 274,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 15,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 274,
+        "chunk_end": 277,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 277,
+        "chunk_end": 286,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 15,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 286,
+        "chunk_end": 287,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 287,
+        "chunk_end": 291,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 16,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 291,
+        "chunk_end": 294,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 294,
+        "chunk_end": 305,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 16,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 305,
+        "chunk_end": 308,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 308,
+        "chunk_end": 319,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 16,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 319,
+        "chunk_end": 322,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 322,
+        "chunk_end": 331,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 16,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 331,
+        "chunk_end": 332,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 332,
+        "chunk_end": 336,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 17,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 336,
+        "chunk_end": 339,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 339,
+        "chunk_end": 350,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 17,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 350,
+        "chunk_end": 353,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 353,
+        "chunk_end": 355,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 17,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 355,
+        "chunk_end": 358,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 358,
+        "chunk_end": 367,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 17,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 367,
+        "chunk_end": 368,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 368,
+        "chunk_end": 372,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 18,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 372,
+        "chunk_end": 375,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 375,
+        "chunk_end": 386,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 18,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 386,
+        "chunk_end": 389,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 389,
+        "chunk_end": 396,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 18,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 396,
+        "chunk_end": 399,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 399,
+        "chunk_end": 408,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 18,
+        "column_index": 3,
+        "column": "Location"
+      },
+      {
+        "chunk_start": 408,
+        "chunk_end": 409,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 409,
+        "chunk_end": 413,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 19,
+        "column_index": 0,
+        "column": "Employee ID"
+      },
+      {
+        "chunk_start": 413,
+        "chunk_end": 416,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 416,
+        "chunk_end": 427,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 19,
+        "column_index": 1,
+        "column": "Name"
+      },
+      {
+        "chunk_start": 427,
+        "chunk_end": 430,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 430,
+        "chunk_end": 441,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 19,
+        "column_index": 2,
+        "column": "Department"
+      },
+      {
+        "chunk_start": 441,
+        "chunk_end": 444,
+        "kind": "rendered",
+        "role": "separator"
+      },
+      {
+        "chunk_start": 444,
+        "chunk_end": 453,
+        "kind": "cell",
+        "table_id": "t1",
+        "page_index": 0,
+        "page_number": 1,
+        "locator": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null,
+          "page_label": "1"
+        },
+        "row_index": 19,
+        "column_index": 3,
+        "column": "Location"
+      }
+    ],
+    "page_start": 1,
+    "page_end": 1,
+    "heading_path": [
+      "Employee Directory"
+    ]
+  },
+  "source": {
+    "pages": [
+      {
+        "page_index": 0,
+        "page_number": 1,
+        "text": "Employee Directory\n\nThe table below lists every employee with their department and office location.\n\nEmployee ID: E001 | Name: Employee 1 | Department: Finance | Location: Bengaluru\nEmployee ID: E002 | Name: Employee 2 | Department: Engineering | Location: Bengaluru\nEmployee ID: E003 | Name: Employee 3 | Department: HR | Location: Bengaluru\nEmployee ID: E004 | Name: Employee 4 | Department: Finance | Location: Bengaluru\nEmployee ID: E005 | Name: Employee 5 | Department: Engineering | Location: Bengaluru\nEmployee ID: E006 | Name: Employee 6 | Department: HR | Location: Bengaluru\nEmployee ID: E007 | Name: Employee 7 | Department: Finance | Location: Bengaluru\nEmployee ID: E008 | Name: Employee 8 | Department: Engineering | Location: Bengaluru\nEmployee ID: E009 | Name: Employee 9 | Department: HR | Location: Bengaluru\nEmployee ID: E010 | Name: Employee 10 | Department: Finance | Location: Bengaluru\nEmployee ID: E011 | Name: Employee 11 | Department: Engineering | Location: Bengaluru\nEmployee ID: E012 | Name: Employee 12 | Department: HR | Location: Bengaluru\nEmployee ID: E013 | Name: Employee 13 | Department: Finance | Location: Bengaluru\nEmployee ID: E014 | Name: Employee 14 | Department: Engineering | Location: Bengaluru\nEmployee ID: E015 | Name: Employee 15 | Department: HR | Location: Bengaluru\nEmployee ID: E016 | Name: Employee 16 | Department: Finance | Location: Bengaluru\nEmployee ID: E017 | Name: Employee 17 | Department: Engineering | Location: Bengaluru\nEmployee ID: E018 | Name: Employee 18 | Department: HR | Location: Bengaluru\nEmployee ID: E019 | Name: Employee 19 | Department: Finance | Location: Bengaluru\nEmployee ID: E020 | Name: Employee 20 | Department: Engineering | Location: Bengaluru\nEmployee ID: E021 | Name: Employee 21 | Department: HR | Location: Bengaluru\nEmployee ID: E022 | Name: Employee 22 | Department: Finance | Location: Bengaluru\nEmployee ID: E023 | Name: Employee 23 | Department: Engineering | Location: Bengaluru\nEmployee ID: E024 | Name: Employee 24 | Department: HR | Location: Bengaluru\nEmployee ID: E025 | Name: Employee 25 | Department: Finance | Location: Bengaluru"
+      }
+    ],
+    "tables": [
+      {
+        "table_id": "t1",
+        "page_number": 1,
+        "location": {
+          "kind": "page",
+          "start": 1,
+          "end": 1,
+          "ref": null
+        },
+        "heading_path": [
+          "Employee Directory"
+        ],
+        "caption": "Table 1: Employees by department",
+        "headers": [
+          "Employee ID",
+          "Name",
+          "Department",
+          "Location"
+        ],
+        "rows": [
+          [
+            "E001",
+            "Employee 1",
+            "Finance",
+            "Bengaluru"
+          ],
+          [
+            "E002",
+            "Employee 2",
+            "Engineering",
+            "Bengaluru"
+          ],
+          [
+            "E003",
+            "Employee 3",
+            "HR",
+            "Bengaluru"
+          ],
+          [
+            "E004",
+            "Employee 4",
+            "Finance",
+            "Bengaluru"
+          ],
+          [
+            "E005",
+            "Employee 5",
+            "Engineering",
+            "Bengaluru"
+          ],
+          [
+            "E006",
+            "Employee 6",
+            "HR",
+            "Bengaluru"
+          ],
+          [
+            "E007",
+            "Employee 7",
+            "Finance",
+            "Bengaluru"
+          ],
+          [
+            "E008",
+            "Employee 8",
+            "Engineering",
+            "Bengaluru"
+          ],
+          [
+            "E009",
+            "Employee 9",
+            "HR",
+            "Bengaluru"
+          ],
+          [
+            "E010",
+            "Employee 10",
+            "Finance",
+            "Bengaluru"
+          ],
+          [
+            "E011",
+            "Employee 11",
+            "Engineering",
+            "Bengaluru"
+          ],
+          [
+            "E012",
+            "Employee 12",
+            "HR",
+            "Bengaluru"
+          ],
+          [
+            "E013",
+            "Employee 13",
+            "Finance",
+            "Bengaluru"
+          ],
+          [
+            "E014",
+            "Employee 14",
+            "Engineering",
+            "Bengaluru"
+          ],
+          [
+            "E015",
+            "Employee 15",
+            "HR",
+            "Bengaluru"
+          ],
+          [
+            "E016",
+            "Employee 16",
+            "Finance",
+            "Bengaluru"
+          ],
+          [
+            "E017",
+            "Employee 17",
+            "Engineering",
+            "Bengaluru"
+          ],
+          [
+            "E018",
+            "Employee 18",
+            "HR",
+            "Bengaluru"
+          ],
+          [
+            "E019",
+            "Employee 19",
+            "Finance",
+            "Bengaluru"
+          ],
+          [
+            "E020",
+            "Employee 20",
+            "Engineering",
+            "Bengaluru"
+          ],
+          [
+            "E021",
+            "Employee 21",
+            "HR",
+            "Bengaluru"
+          ],
+          [
+            "E022",
+            "Employee 22",
+            "Finance",
+            "Bengaluru"
+          ],
+          [
+            "E023",
+            "Employee 23",
+            "Engineering",
+            "Bengaluru"
+          ],
+          [
+            "E024",
+            "Employee 24",
+            "HR",
+            "Bengaluru"
+          ],
+          [
+            "E025",
+            "Employee 25",
+            "Finance",
+            "Bengaluru"
+          ]
+        ]
+      }
+    ]
+  }
+}
