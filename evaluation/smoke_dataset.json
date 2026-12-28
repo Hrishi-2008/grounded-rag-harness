@@ -1,0 +1,36 @@
+{
+  "smoke_test_only": true,
+  "notice": "SMOKE TEST ONLY — Synthetic harness verification fixture over mocks/mock_kb.json. Not Role 7's dataset. Must NOT be used to justify any decision.",
+  "queries": [
+    {
+      "query": "How many sick days do I get?",
+      "user": "alice",
+      "gold_chunk_ids": ["L2-SICK"]
+    },
+    {
+      "query": "POL-2024-07",
+      "user": "alice",
+      "gold_chunk_ids": ["W-1"]
+    },
+    {
+      "query": "What is the difference between annual leave and sick leave?",
+      "user": "alice",
+      "gold_chunk_ids": ["L2-ANN", "L2-SICK"]
+    },
+    {
+      "query": "What are the eligibility requirements and application procedure for reimbursement?",
+      "user": "alice",
+      "gold_chunk_ids": ["R-ELIG", "R-PROC"]
+    },
+    {
+      "query": "compensatory leave on-call rotation",
+      "user": "eve",
+      "gold_chunk_ids": ["E-2"]
+    },
+    {
+      "query": "salary bands bonus policy",
+      "user": "finn",
+      "gold_chunk_ids": ["S-1", "S-2"]
+    }
+  ]
+}
