@@ -1,0 +1,19 @@
+name: Component E
+on:
+  pull_request:
+    branches: [Component-E, main]
+    paths: ["component_e/**", ".github/workflows/component-e.yml"]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s component_e/tests
+      - run: docker build -t component-e:ci component_e
+      - run: docker run --rm --network none component-e:ci python -m component_e.benchmark
+      - run: docker run --rm -v "$GITHUB_WORKSPACE/component_e:/src:ro" zricethezav/gitleaks:v8.24.2 dir /src --redact --no-banner
