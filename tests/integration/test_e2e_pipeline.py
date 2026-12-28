@@ -383,6 +383,117 @@ def test_scenario_7_refinement_and_attempt_numbering():
     assert e_ret.status in ("completed", "exhausted", "empty")
 
 
+def test_base_harness_completes_real_d_to_e_handoff(tmp_path):
+    from dataclasses import replace
+    from datetime import date
+    from time import time
+
+    from component_d.stages.evidence_models import QueryAspect, SourceRecord, SupportJudgment
+    from component_e.b_registry import lookup_chunk_to_source
+    from component_e.contracts import Config, Outcome, Request
+    from component_e.ingestion import Grant
+    from component_e.store import Store
+    from rag_base import BaseHarness, ComponentDAssessor
+
+    chunk = _make_b_chunk().model_copy(update={"char_start": 120, "char_end": 151})
+    origin = _make_b_origin(chunk, "rep-1")
+    identity = EIdentity("alice", "acme", frozenset({"group:all-employees"}))
+    grant = Grant(identity.subjects, "public", "policy-v1", "rep-1", time() + 3600)
+
+    def lookup(user, chunk_id):
+        if user != identity or chunk_id != chunk.chunk_id:
+            return None
+        return lookup_chunk_to_source(chunk, origin, grant, user)
+
+    question = "How many paid leave days per year?"
+    aspect = QueryAspect(id="leave", text=question, entities=("paid leave",))
+    record = SourceRecord(document_id="DOC001", document_version="v1",
+                          authority_level="approved", effective_from=date(2025, 1, 1))
+
+    # A deliberately narrow fixture verifier. It only recognizes this exact
+    # question and sentence; it is not a general semantic model.
+    def verify(requirement, candidate):
+        if requirement == aspect and candidate.text == "Paid leave is 20 days per year.":
+            return SupportJudgment(status="supported", confidence=1, quote=candidate.text)
+        return SupportJudgment(status="unknown", confidence=0)
+
+    assessor = ComponentDAssessor(
+        lookup=lookup, registry=lambda _: {("DOC001", "v1"): record},
+        plan=lambda _: (aspect,), verifier=verify,
+    )
+    store = Store(Config(tmp_path / "base.sqlite3"), lookup=lookup)
+    facade = _InMemoryBFacade(chunk, origin)
+    harness = BaseHarness.from_facade(
+        facade=facade, store=store, assessment=assessor,
+        judge=lambda *_: "unknown",
+        relevant=lambda q, _r, _texts, _claim: q == question,
+    )
+    request = Request("base-1", question)
+    events = []
+    run = harness.run(identity, request, sink=events.append)
+    assert run.outcome is Outcome.VERIFIED, " | ".join(str(e.reason) for e in events)
+    body = store.committed(identity, request, run.run_id)
+    assert "Paid leave is 20 days per year." in body
+    assert "DOC001" in body
+    assert harness.run(identity, request).run_id == run.run_id
+
+    unknown = replace(assessor, verifier=lambda *_: SupportJudgment(status="unknown", confidence=0))
+    assert replace(harness, assessment=unknown).run(
+        identity, Request("base-unknown", question)
+    ).outcome is Outcome.ABSTAINED
+
+    facade.fail_error = TimeoutError("fixture timeout")
+    assert harness.run(identity, Request("base-timeout", question)).outcome is Outcome.FAILED
+    facade.fail_error = None
+
+    wrong_source = replace(assessor, lookup=lambda *_: None)
+    with pytest.raises(ValueError, match="same source resolver"):
+        BaseHarness.from_facade(
+            facade=_InMemoryBFacade(chunk, origin), store=store, assessment=wrong_source,
+            judge=harness.judge, relevant=harness.relevant,
+        )
+
+
+def test_real_a_delivery_through_b_chunking_and_c_d(monkeypatch):
+    from component_b.chunker import chunk_with_origins
+    from component_b.contracts import IngestionManifest
+    from component_b.metadata import enrich
+    import component_b.chunker.chunker as chunker
+
+    # Keep this integration fixture offline. Production uses B's model tokenizer.
+    monkeypatch.setattr(chunker, "count_tokens", lambda s: len(s.split()))
+
+    loaded = load_delivery(DELIVERY_NEW.read_text(encoding="utf-8"))
+    manifest = IngestionManifest(doc_type="policy", trust_level="approved")
+    enriched = enrich(loaded.document, manifest, representation_id=loaded.representation_id)
+    _, children, origins = chunk_with_origins(enriched)
+    pair = next((c, o) for c, o in zip(children, origins, strict=True)
+                if "Paid leave is 20 days per year." in c.text)
+    child, origin = pair
+    record = ChunkRecord(
+        **child.model_dump(), generation_id=enriched.generation.generation_id,
+        status=DocumentState.ACTIVE, is_latest=True,
+        embedding_version=enriched.generation.embedding_version,
+    )
+    adapter = ComponentBAdapter(facade=_InMemoryBFacade(record, origin))
+    req = RetrievalRequest(
+        "real-chunk", "trace", "paid leave",
+        Identity("alice", "acme", frozenset({"group:all-employees"})), Budget(1500, 5),
+    )
+    result = retrieve(req, adapter)
+    assert result.status == "completed"
+    evidence = from_component_c_dict(result.to_dict())
+    assert len(evidence.candidates) == 1
+    candidate = evidence.candidates[0]
+    assert candidate.document_id == loaded.document.document_id
+    assert candidate.representation_id == loaded.representation_id
+    assert candidate.exact_digest == origin.exact_digest
+    assert "p2-b2" in candidate.source_block_ids
+    from component_d.pipeline import assess
+    package = assess(evidence)
+    assert package.processing_status.value == "ok"
+
+
 def test_scenario_8_backend_failure_propagates_through_c_and_e():
     b_chunk = _make_b_chunk()
     b_origin = _make_b_origin(b_chunk, "rep-" + "d" * 32)
@@ -434,3 +545,98 @@ def test_scenario_10_document_replacement_version_mismatch_detected():
     assert res.status_reason == "version_mismatch"
     assert "version_mismatch:c1" in res.warnings
     assert "fetch_missing_all" in res.warnings
+
+
+def test_scenario_12_to_15_invalid_binding_digest_stale_rep_and_missing_provider(tmp_path):
+    from datetime import date
+    from time import time
+
+    from component_d.stages.evidence_models import QueryAspect, SourceRecord, SupportJudgment
+    from component_e.b_registry import lookup_chunk_to_source
+    from component_e.contracts import Config, HarnessError, Request
+    from component_e.ingestion import Grant
+    from component_e.store import Store
+    from rag_base import BaseHarness, ComponentDAssessor
+
+    chunk = _make_b_chunk().model_copy(update={"char_start": 120, "char_end": 151})
+    origin = _make_b_origin(chunk, "rep-1")
+    identity = EIdentity("alice", "acme", frozenset({"group:all-employees"}))
+    grant = Grant(identity.subjects, "public", "policy-v1", "rep-1", time() + 3600)
+    question = "How many paid leave days per year?"
+    aspect = QueryAspect(id="leave", text=question, entities=("paid leave",))
+    record = SourceRecord(
+        document_id="DOC001", document_version="v1", authority_level="approved", effective_from=date(2025, 1, 1)
+    )
+
+    def lookup_ok(user, chunk_id):
+        return lookup_chunk_to_source(chunk, origin, grant, user) if user == identity and chunk_id == chunk.chunk_id else None
+
+    def verify_ok(req, cand):
+        return SupportJudgment(status="supported", confidence=1, quote=cand.text) if req == aspect else SupportJudgment(status="unknown", confidence=0)
+
+    store = Store(Config(tmp_path / "sec.sqlite3"), lookup=lookup_ok)
+    facade = _InMemoryBFacade(chunk, origin)
+
+    # Scenario 15: missing/empty planner output fails closed (INVALID_REQUIREMENT / FAILED)
+    empty_plan_assessor = ComponentDAssessor(
+        lookup=lookup_ok, registry=lambda _: {("DOC001", "v1"): record}, plan=lambda _: (), verifier=verify_ok
+    )
+    h_empty_plan = BaseHarness.from_facade(
+        facade=facade, store=store, assessment=empty_plan_assessor, judge=lambda *_: "unknown", relevant=lambda *_: True
+    )
+    assert h_empty_plan.run(identity, Request("s15", question)).outcome.value == "failed"
+
+    # Scenario 13: tampered exact_digest in origin is rejected before reaching D
+    bad_origin = origin.model_copy(update={"exact_digest": "sha256:" + "0" * 64})
+    bad_facade = _InMemoryBFacade(chunk, bad_origin)
+    adapter = ComponentBAdapter(facade=bad_facade)
+    res_bad_digest = retrieve(
+        RetrievalRequest("s13", "TRACE-1", "paid leave", Identity("alice", "acme", frozenset({"group:all-employees"})), Budget(1500, 5)),
+        adapter,
+    )
+    assert res_bad_digest.status == "error"
+
+    # Scenario 14: stale representation between D lookup and E store resolution fails closed
+    stale_grant = Grant(identity.subjects, "public", "policy-v1", "rep-STALE", time() + 3600)
+    stale_origin = origin.model_copy(update={"representation_id": "rep-STALE"})
+
+    def lookup_stale(user, chunk_id):
+        return lookup_chunk_to_source(chunk, stale_origin, stale_grant, user) if user == identity and chunk_id == chunk.chunk_id else None
+
+    stale_store = Store(Config(tmp_path / "stale.sqlite3"), lookup=lookup_stale)
+    stale_assessor = ComponentDAssessor(
+        lookup=lookup_stale, registry=lambda _: {("DOC001", "v1"): record}, plan=lambda _: (aspect,), verifier=verify_ok
+    )
+    h_stale = BaseHarness.from_facade(
+        facade=facade, store=stale_store, assessment=stale_assessor, judge=lambda *_: "unknown", relevant=lambda *_: True
+    )
+    assert h_stale.run(identity, Request("s14", question)).outcome.value != "verified"
+
+    # Scenario 12: missing binding fails closed inside build_support_map (never publishes unbound citation)
+    from component_d.contracts import CitationRef, EvidencePackage, EvidenceStatus, ProcessingStatus
+    from component_d.integration_contract import AssessmentEnvelope, build_support_map
+    env = AssessmentEnvelope(
+        assessment_id="a12",
+        package=EvidencePackage(
+            request_id="r12",
+            processing_status=ProcessingStatus.OK,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            citations=(
+                CitationRef(
+                    chunk_id="c1", document_id="DOC001", document_version="v1",
+                    page_number=2, char_start=0, char_end=10, exact_digest="a" * 64, representation_id="rep-1",
+                ),
+            ),
+            coverage_summary={
+                "requirements": [{"id": "leave", "entities": ["paid leave"]}],
+                "covered": ["leave"], "partial": [], "contradicted": [],
+                "matrix": [{"requirement_id": "leave", "document_id": "DOC001", "document_version": "v1", "chunk_id": "c1", "status": "supported"}],
+            },
+            decision_details={
+                "original_query": question,
+                "context_trace": [{"citation": {"document_id": "DOC001", "document_version": "v1", "chunk_id": "c1"}, "source_offsets": [(0, 10)]}],
+            },
+        ),
+    )
+    with pytest.raises(ValueError, match="missing binding"):
+        build_support_map(env, attempt=1, bindings={})
