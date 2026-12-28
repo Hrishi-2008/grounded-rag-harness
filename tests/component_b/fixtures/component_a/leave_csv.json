@@ -1,13 +1,13 @@
 {
   "schema_version": "1.0",
-  "ingestion_id": "ING-20261223-e2787cb4",
-  "trace_id": "TRACE-75cfb10398c0",
+  "ingestion_id": "ING-20261227-d5c0de20",
+  "trace_id": "TRACE-399b0b3ee928",
   "document_id": "DOC004",
   "document_version": "v1",
   "version_action": "new",
   "previous_version": null,
   "content_hash": "sha256:1647eecbc014b272ada8e2bd244896a5803ecbc1bd3f7953589e61379462fe04",
-  "tenant_id": "TENANT_ACME",
+  "tenant_id": "acme",
   "source_type": "csv",
   "mime_type": "text/csv",
   "title": null,
@@ -16,13 +16,13 @@
   "provenance": {
     "source_id": "hr-portal",
     "source_ref": "hr-portal://documents/leave_csv",
-    "ingested_at": "2026-12-23T15:30:59.460767Z",
-    "pipeline_version": "component-a/1.0.0",
+    "ingested_at": "2026-12-27T13:48:47.584928Z",
+    "pipeline_version": "component-a/1.2.0",
     "extractors": {
       "csv": "python-3.11"
     },
     "security_policy_version": "sec-v1",
-    "redaction_policy_version": "redact-v1"
+    "redaction_policy_version": "redact-v2"
   },
   "access_context": {
     "supplied_by": "hr-portal",

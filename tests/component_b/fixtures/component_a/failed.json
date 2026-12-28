@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "ingestion_id": "ING-20261220-0104",
   "trace_id": "TRACE-0104",
-  "tenant_id": "TENANT_ACME",
+  "tenant_id": "acme",
   "document_id": "DOC004",
   "document_version": null,
   "content_hash": "sha256:551e8f582a701ee1642926d348b22a82be9805a726784d15ebb7cbb7f90e29a8",
