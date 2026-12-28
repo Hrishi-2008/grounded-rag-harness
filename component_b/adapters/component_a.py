@@ -3,7 +3,10 @@
 Rules are in docs/component_b.md, "Integration with Component A". Pure Python, no ML.
 """
 
+import hashlib
 import json
+import re
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
@@ -27,12 +30,48 @@ from component_b.errors import raise_b
 
 STAGE = "A_adapter"
 BLOCK_JOIN = "\n\n"  # A's rule: page.text == "\n\n".join(block.text for block in page.blocks)
+DELIVERY_SCHEMA_VERSION = "component-a.delivery/1"
+REPRESENTATION_SCHEMA_VERSION = "component-a.representation/1"
+NOTICE_SCHEMA_VERSION = "component-a.notice/1"
+RECEIPT_SCHEMA_VERSION = "component-a.receipt/1"
+_REPRESENTATION_ID_RE = re.compile(r"^rep-[0-9a-f]{32}$")
+_SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+_RECEIPT_ERROR_CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
+_RECEIPT_STATUSES = frozenset({"activated", "duplicate", "rejected", "failed"})
+_DELIVERY_KEYS = frozenset({"schema_version", "representation", "document"})
+_REPRESENTATION_ACTIONS = frozenset({"new", "revision", "reprocess"})
+_DELIVERY_BOUND_FIELDS = (
+    "tenant_id",
+    "document_id",
+    "document_version",
+    "ingestion_id",
+    "content_hash",
+    "processing_status",
+)
 
 
-def load_component_a(payload: str | bytes | dict[str, Any]) -> NormalizedDocument:
-    """Parse a JSON record from A. An outcome record (what A keeps for jobs that stop) and
-    anything that fails A's own contract are rejected with codes, never with document text."""
-    data = json.loads(payload) if isinstance(payload, str | bytes) else payload
+def _canonical_digest(value: Any) -> str:
+    """Matches Component A's canonical JSON SHA-256 digest (sorted keys, compact, UTF-8)."""
+    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+@dataclass(frozen=True)
+class LoadedDelivery:
+    """Validated Component A handoff unpacked for Component B's ingestion pipeline."""
+
+    document: NormalizedDocument
+    representation_id: str | None = None
+    representation: dict[str, Any] | None = None
+
+
+def _parse_json_dict(payload: str | bytes | dict[str, Any]) -> Any:
+    return json.loads(payload) if isinstance(payload, str | bytes) else payload
+
+
+def _validate_normalized_document(data: Any) -> NormalizedDocument:
     if isinstance(data, dict) and "error_code" in data and "pages" not in data:
         raise_b(
             ErrorCode.B_UPSTREAM_INCOMPLETE,
@@ -51,6 +90,251 @@ def load_component_a(payload: str | bytes | dict[str, Any]) -> NormalizedDocumen
             f"Record fails A's NormalizedDocument contract at: {', '.join(where)}.",
             stage=STAGE,
         )
+
+
+def _validate_representation(rep: Any) -> tuple[str, dict[str, Any]]:
+    if not isinstance(rep, dict):
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Delivery wrapper is missing a valid 'representation' object.",
+            stage=STAGE,
+        )
+    if rep.get("schema_version") != REPRESENTATION_SCHEMA_VERSION:
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            f"Unsupported representation schema_version {rep.get('schema_version')!r}.",
+            stage=STAGE,
+        )
+    rep_id = rep.get("representation_id")
+    if not isinstance(rep_id, str) or not _REPRESENTATION_ID_RE.fullmatch(rep_id):
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Representation is missing a valid 'representation_id'.",
+            stage=STAGE,
+        )
+    for hash_field in ("content_hash", "protected_digest", "access_digest"):
+        val = rep.get(hash_field)
+        if not isinstance(val, str) or not _SHA256_RE.fullmatch(val):
+            raise_b(
+                ErrorCode.B_INPUT_INVALID,
+                f"Representation has invalid '{hash_field}' SHA-256 digest.",
+                stage=STAGE,
+            )
+    for field_name in (
+        "tenant_id",
+        "document_id",
+        "document_version",
+        "ingestion_id",
+        "policy_version",
+        "extractor_version",
+        "lineage_ref",
+        "released_at",
+    ):
+        val = rep.get(field_name)
+        if not isinstance(val, str) or not val.strip():
+            raise_b(
+                ErrorCode.B_INPUT_INVALID,
+                f"Representation is missing non-empty '{field_name}'.",
+                stage=STAGE,
+            )
+    gen = rep.get("generation")
+    action = rep.get("representation_action")
+    supersedes = rep.get("supersedes")
+    if isinstance(gen, bool) or not isinstance(gen, int) or gen < 1:
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Representation 'generation' must be an integer >= 1.",
+            stage=STAGE,
+        )
+    if action not in _REPRESENTATION_ACTIONS:
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            f"Unsupported representation_action {action!r}.",
+            stage=STAGE,
+        )
+    if supersedes is not None and (
+        not isinstance(supersedes, str) or not _REPRESENTATION_ID_RE.fullmatch(supersedes)
+    ):
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Representation 'supersedes' must be a valid representation_id or null.",
+            stage=STAGE,
+        )
+    is_first = gen == 1
+    if is_first != (supersedes is None) or is_first != (action == "new"):
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Representation generation 1 must have action 'new' and null 'supersedes'.",
+            stage=STAGE,
+        )
+    if supersedes == rep_id:
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Representation cannot supersede itself.",
+            stage=STAGE,
+        )
+    return rep_id, dict(rep)
+
+
+def _check_delivery_binding(rep: dict[str, Any], doc: NormalizedDocument) -> None:
+    """Verify every binding rule from Component A's ``Delivery`` contract."""
+    mismatched = [f for f in _DELIVERY_BOUND_FIELDS if rep.get(f) != getattr(doc, f)]
+    p = doc.provenance
+    computed = {
+        "protected_digest": _canonical_digest(doc.model_dump(mode="json")),
+        "access_digest": _canonical_digest(doc.access_context),
+        "policy_version": f"{p.security_policy_version}|{p.redaction_policy_version}",
+        "extractor_version": p.pipeline_version,
+        "lineage_ref": f"{p.source_id}:{p.source_ref}",
+        "warning_codes": sorted({w.code.value for w in doc.warnings}),
+    }
+    for name, expected in computed.items():
+        if rep.get(name) != expected:
+            mismatched.append(name)
+    merged_tables = rep.get("merged_cell_tables", [])
+    if not isinstance(merged_tables, list) or not all(isinstance(t, str) for t in merged_tables):
+        mismatched.append("merged_cell_tables")
+    else:
+        doc_tables = {t.table_id for t in doc.tables}
+        if not set(merged_tables).issubset(doc_tables):
+            mismatched.append("merged_cell_tables")
+    if mismatched:
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            f"Delivery representation does not match document at: {', '.join(mismatched)}.",
+            stage=STAGE,
+            document_id=doc.document_id,
+            document_version=doc.document_version,
+        )
+
+
+def load_delivery(payload: str | bytes | dict[str, Any]) -> LoadedDelivery:
+    """Validate and unwrap a Component A ``component-a.delivery/1`` envelope.
+
+    For unambiguous backward compatibility, raw ``NormalizedDocument`` v1.0
+    payloads are also accepted and returned with ``representation_id=None``.
+    """
+    data = _parse_json_dict(payload)
+    if not isinstance(data, dict):
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Expected a JSON object from Component A.",
+            stage=STAGE,
+        )
+
+    schema_version = data.get("schema_version")
+    if schema_version == NOTICE_SCHEMA_VERSION:
+        raise_b(
+            ErrorCode.B_UPSTREAM_INCOMPLETE,
+            f"A sent an intake notice ({data.get('status')}), not a Delivery.",
+            stage=STAGE,
+            document_id=data.get("document_id"),
+            document_version=data.get("document_version"),
+        )
+
+    if schema_version == DELIVERY_SCHEMA_VERSION:
+        extra_keys = sorted(set(data) - _DELIVERY_KEYS)
+        if extra_keys:
+            raise_b(
+                ErrorCode.B_INPUT_INVALID,
+                f"Delivery wrapper contains unexpected keys: {', '.join(extra_keys)}.",
+                stage=STAGE,
+            )
+        rep_id, rep = _validate_representation(data.get("representation"))
+        raw_doc = data.get("document")
+        if not isinstance(raw_doc, dict):
+            raise_b(
+                ErrorCode.B_INPUT_INVALID,
+                "Delivery wrapper is missing a valid 'document' object.",
+                stage=STAGE,
+                document_id=rep.get("document_id"),
+                document_version=rep.get("document_version"),
+            )
+        doc = _validate_normalized_document(raw_doc)
+        _check_delivery_binding(rep, doc)
+        return LoadedDelivery(document=doc, representation_id=rep_id, representation=rep)
+
+    if isinstance(schema_version, str) and schema_version.startswith("component-a.delivery/"):
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            f"Unsupported Delivery schema_version {schema_version!r}.",
+            stage=STAGE,
+        )
+
+    # Backward-compatible path for raw NormalizedDocument v1.0 payloads.
+    doc = _validate_normalized_document(data)
+    return LoadedDelivery(document=doc, representation_id=None, representation=None)
+
+
+def load_component_a(payload: str | bytes | dict[str, Any]) -> NormalizedDocument:
+    """Parse a JSON record or Delivery wrapper from A into a NormalizedDocument."""
+    return load_delivery(payload).document
+
+
+def build_receipt(
+    representation_id: str,
+    tenant_id: str,
+    status: str,
+    *,
+    error_code: str | None = None,
+) -> dict[str, Any]:
+    """Build a Component A ``component-a.receipt/1`` acknowledgement dict."""
+    if not isinstance(representation_id, str) or not _REPRESENTATION_ID_RE.fullmatch(representation_id):
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Receipt requires a valid 'representation_id'.",
+            stage=STAGE,
+        )
+    if not isinstance(tenant_id, str) or not tenant_id.strip():
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            "Receipt requires a non-empty 'tenant_id'.",
+            stage=STAGE,
+        )
+    status_map = {"replaced": "activated", "quarantined": "rejected"}
+    normalized_status = status_map.get(status, status)
+    if normalized_status not in _RECEIPT_STATUSES:
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            f"Unsupported receipt status {status!r}.",
+            stage=STAGE,
+        )
+    if error_code is not None and (
+        not isinstance(error_code, str) or not _RECEIPT_ERROR_CODE_RE.fullmatch(error_code)
+    ):
+        raise_b(
+            ErrorCode.B_INPUT_INVALID,
+            f"Invalid receipt error_code {error_code!r}.",
+            stage=STAGE,
+        )
+    return {
+        "schema_version": RECEIPT_SCHEMA_VERSION,
+        "representation_id": representation_id,
+        "tenant_id": tenant_id,
+        "status": normalized_status,
+        "error_code": error_code,
+    }
+
+
+def receipt_from_ingest(
+    representation_id: str,
+    tenant_id: str,
+    result: Any,
+) -> dict[str, Any]:
+    """Build a ``component-a.receipt/1`` dict directly from a B ``IngestResult``."""
+    status = getattr(result, "status", None)
+    error = getattr(result, "error", None)
+    code = getattr(error, "error_code", None) if error is not None else getattr(result, "code", None)
+    err_str = str(code) if code is not None else None
+    if status == "duplicate":
+        # Component A receipts use error_code only for failures/rejections.
+        err_str = None
+    return build_receipt(
+        representation_id=representation_id,
+        tenant_id=tenant_id,
+        status=status,
+        error_code=err_str,
+    )
 
 
 def _locator(loc: Location, page_label: str | None) -> Locator:
