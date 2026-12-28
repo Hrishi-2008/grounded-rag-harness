@@ -576,3 +576,108 @@ def test_digest_normalization_and_support_attempt_validation():
     for bad_attempt in (0, -1, True, False):
         with pytest.raises(ValueError, match="attempt must be an integer >= 1"):
             build_support_map(empty_env, attempt=bad_attempt)  # type: ignore[arg-type]
+
+
+def test_build_support_map_uses_chunk_relative_offsets_never_page_relative():
+    from component_d.integration_contract import build_support_map
+    from component_d.contracts import CitationRef
+    from component_e.support_wire import decode_support_map
+
+    text = "Paid leave is 20 days per year."
+    assert len(text) == 31
+    cit1 = CitationRef(
+        chunk_id="c1",
+        document_id="doc1",
+        document_version="v1",
+        page_number=2,
+        char_start=120,
+        char_end=151,
+        exact_digest="a" * 64,
+        representation_id="rep-1",
+    )
+    cit2 = CitationRef(
+        chunk_id="c2",
+        document_id="doc1",
+        document_version="v1",
+        page_number=2,
+        char_start=200,
+        char_end=240,
+        exact_digest="b" * 64,
+        representation_id="rep-1",
+    )
+    env = AssessmentEnvelope(
+        assessment_id="assess-offsets",
+        package=EvidencePackage(
+            request_id="req-offsets",
+            processing_status=P.OK,
+            evidence_status=S.SUFFICIENT,
+            citations=(cit1, cit2),
+            coverage_summary={
+                "requirements": [{"id": "leave", "entities": ["paid leave"]}],
+                "covered": ["leave"],
+                "partial": [],
+                "contradicted": [],
+                "matrix": [
+                    {"requirement_id": "leave", "document_id": "doc1", "document_version": "v1", "chunk_id": "c1", "status": "supported"},
+                    {"requirement_id": "leave", "document_id": "doc1", "document_version": "v1", "chunk_id": "c2", "status": "supported"},
+                ],
+            },
+            decision_details={
+                "original_query": "How many paid leave days per year?",
+                "context_trace": [
+                    {"citation": {"document_id": "doc1", "document_version": "v1", "chunk_id": "c1"}, "source_offsets": [(0, 31)]},
+                    {"citation": {"document_id": "doc1", "document_version": "v1", "chunk_id": "c2"}, "source_offsets": [(5, 19)]},
+                ],
+            },
+        ),
+    )
+    bindings = {
+        ("doc1", "v1", "c1"): "bind-1",
+        ("doc1", "v1", "c2"): "bind-2",
+    }
+    sidecar = build_support_map(env, attempt=1, bindings=bindings)
+    assert sidecar is not None
+    cits = {c.chunk_id: c for c in sidecar.requirements[0].citations}
+    assert (cits["c1"].start, cits["c1"].end) == (0, 31)
+    assert (cits["c2"].start, cits["c2"].end) == (5, 19)
+
+    # E decodes the sidecar cleanly via EvidenceMap.from_wire
+    from component_e.assessment import EvidenceMap
+    evidence_map = EvidenceMap.from_wire(sidecar.model_dump(mode="json"))
+    assert len(evidence_map.package.requirements[0].citations) == 2
+    assert evidence_map.attempt == 1
+
+    # Missing chunk-relative offsets must fail closed rather than falling back to page offsets 120..151
+    env_missing = env.model_copy(
+        update={
+            "package": env.package.model_copy(
+                update={"decision_details": {"original_query": "How many paid leave days per year?", "context_trace": []}}
+            )
+        }
+    )
+    with pytest.raises(ValueError, match="missing chunk-relative offsets"):
+        build_support_map(env_missing, attempt=1, bindings=bindings)
+
+    # Invalid offsets (end <= start or negative) are rejected by SupportCitation
+    with pytest.raises(ValidationError):
+        SupportCitation(
+            chunk_id="c1",
+            document_id="doc1",
+            document_version="v1",
+            start=10,
+            end=10,
+            digest="a" * 64,
+            representation_id="rep-1",
+            binding="bind-1",
+        )
+    with pytest.raises(ValidationError):
+        SupportCitation(
+            chunk_id="c1",
+            document_id="doc1",
+            document_version="v1",
+            start=-1,
+            end=5,
+            digest="a" * 64,
+            representation_id="rep-1",
+            binding="bind-1",
+        )

@@ -482,12 +482,12 @@ def build_support_map(
                 if not isinstance(binding, str) or not binding.strip():
                     raise ValueError(f"Cannot build support map: missing binding for {key}")
 
-                if cit.char_start is not None and cit.char_end is not None and 0 <= cit.char_start < cit.char_end:
-                    start, end = cit.char_start, cit.char_end
-                elif key in offsets_by_key:
+                # Chunk char_start/end refer to the source page. E requires
+                # offsets within the chunk, recorded by context packing.
+                if key in offsets_by_key:
                     start, end = offsets_by_key[key]
                 else:
-                    raise ValueError(f"Cannot build support map: missing character offsets (start/end) for {key}")
+                    raise ValueError(f"Cannot build support map: missing chunk-relative offsets for {key}")
 
                 src_info = sources_by_key.get(key) or {}
                 src_prov = src_info.get("source_provenance") if isinstance(src_info.get("source_provenance"), Mapping) else {}
