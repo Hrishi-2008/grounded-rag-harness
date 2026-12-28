@@ -255,7 +255,7 @@ def test_pdf_blocks_carry_the_page_number_and_a_page_locator(name):
         for blk in page.blocks:
             assert blk.page_number == page.page_number >= 1
             assert (blk.locator.kind, blk.locator.start) == ("page", page.page_number)
-            assert blk.locator.page_label == str(page.page_number)
+            assert blk.locator.page_label == page.page_label
 
 
 # ---- tables --------------------------------------------------------------------------

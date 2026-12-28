@@ -186,6 +186,62 @@ class GatewayTests(IsolatedAsyncioTestCase):
             )
         self.second.generate.assert_not_called()
 
+    async def test_permanent_failure_during_timeout_race_stops_fallback(self) -> None:
+        """Reliably exercise the race where timeout cancels wait() on the same tick task fails."""
+        real_wait = asyncio.wait
+
+        async def racing_wait(fs, *args, **kwargs):
+            # Ensure the task has deterministically completed with ProviderError
+            # before simulating cancellation arriving on the same event-loop tick.
+            await asyncio.gather(*fs, return_exceptions=True)
+            raise asyncio.CancelledError
+
+        self.first.generate.side_effect = ProviderError("PROVIDER_REJECTED")
+        with self.assertRaisesRegex(ProviderError, "PROVIDER_REJECTED"):
+            from unittest.mock import patch
+
+            with patch("component_e.gateway.asyncio.wait", side_effect=racing_wait):
+                await self.gateway.generate(
+                    self.snapshot,
+                    self.controls,
+                    "race",
+                    self.request,
+                    ("first", "second"),
+                )
+        self.second.generate.assert_not_called()
+
+    async def test_rate_limit_during_timeout_race_commits_and_falls_back(self) -> None:
+        """If timeout cancels wait() on the same tick RateLimited completes, still fall back cleanly."""
+        real_wait = asyncio.wait
+        fired = False
+
+        async def racing_wait(fs, *args, **kwargs):
+            nonlocal fired
+            if not fired:
+                fired = True
+                # Ensure task has deterministically completed with RateLimited
+                # before simulating cancellation arriving on the same tick.
+                await asyncio.gather(*fs, return_exceptions=True)
+                raise asyncio.CancelledError
+            return await real_wait(fs, *args, **kwargs)
+
+        self.first.generate.side_effect = RateLimited("BUSY")
+        self.second.generate.return_value = Generation(
+            "candidate", Usage(10, 5, 1, 20, 1)
+        )
+        from unittest.mock import patch
+
+        with patch("component_e.gateway.asyncio.wait", side_effect=racing_wait):
+            result = await self.gateway.generate(
+                self.snapshot,
+                self.controls,
+                "rl-race",
+                self.request,
+                ("first", "second"),
+            )
+        self.assertEqual(result.text, "candidate")
+        self.assertEqual(self.controls.ledger.used(), Usage(10, 5, 2, 20, 2))
+
     def test_route_priority(self) -> None:
         models = {
             "general": Model("allowed", self.first, 100),

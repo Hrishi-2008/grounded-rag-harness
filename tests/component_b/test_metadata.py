@@ -27,7 +27,7 @@ def test_happy_path_handbook_pdf():
     e = enrich(record, manifest)
     assert e.title == "Employee Handbook 2026"  # A's title
     assert e.doc_type == "policy"  # folder rule on /hr/policies/*
-    assert e.tenant_id == "TENANT_ACME" and e.trace_id == record.trace_id
+    assert e.tenant_id == "acme" and e.trace_id == record.trace_id
     assert e.trust_level is TrustLevel.APPROVED
     assert e.access_control == ["group:all-employees"]
     assert (e.page_count, e.section_count) == (2, 3)

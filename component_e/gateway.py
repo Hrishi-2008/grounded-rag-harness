@@ -170,10 +170,19 @@ class Gateway:
                                     if not task.done():
                                         controls.check()
                                 result = task.result()
-                            finally:
+                            except BaseException:
                                 if not task.done():
                                     task.cancel()
                                     await asyncio.gather(task, return_exceptions=True)
+                                elif not task.cancelled():
+                                    # If timeout/cancellation fired on the same tick that the
+                                    # task completed with a ProviderError (including RateLimited),
+                                    # retrieve and propagate it instead of leaking an unretrieved
+                                    # task exception and misclassifying it as TIMEOUT.
+                                    exc = task.exception()
+                                    if isinstance(exc, ProviderError):
+                                        raise exc from None
+                                raise
                         except RateLimited:
                             ledger.commit(op, Usage(calls=1, attempts=1))
                             reason = "RATE_LIMITED"
