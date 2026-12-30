@@ -289,6 +289,9 @@ export interface IngestionResult {
   generation_id: string;
   representation_id: string;
   protected_digest: string;
+  raw_preview?: string;
+  redacted_preview?: string;
+  redaction_hits?: Array<{ kind: string; original: string; masked: string }>;
   a_stages: StageTraceItem[];
   b_stages: StageTraceItem[];
   created_doc: KBDocument | null;

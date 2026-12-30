@@ -18,7 +18,7 @@ interface QueryConsoleViewProps {
   identity: IdentityContext;
   onIdentityChange: (id: IdentityContext) => void;
   lastResult: QuerySimulationResult | null;
-  onRunQuery: (opts: QueryOptions) => QuerySimulationResult;
+  onRunQuery: (opts: QueryOptions) => Promise<QuerySimulationResult>;
 }
 
 const DEFAULT_OPTIONS: QueryOptions = {
@@ -55,6 +55,7 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
   const [opts, setOpts] = useState<QueryOptions>(DEFAULT_OPTIONS);
   const [result, setResult] = useState<QuerySimulationResult | null>(lastResult);
   const [running, setRunning] = useState(false);
+  const [queryError, setQueryError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'answer' | 'd_stages' | 'c_rrf' | 'e_ledger' | 'wire'>('answer');
   const [wireKey, setWireKey] = useState<'b_search' | 'c_retrieval' | 'd_envelope' | 'd_support_map' | 'e_receipt'>('d_support_map');
   const [activeCite, setActiveCite] = useState<number>(1);
@@ -70,16 +71,20 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
     onIdentityChange({ ...identity, principals: next });
   };
 
-  const execute = (override?: Partial<QueryOptions>) => {
+  const execute = async (override?: Partial<QueryOptions>) => {
     const nextOpts = { ...opts, ...override };
     setOpts(nextOpts);
     setRunning(true);
-    setTimeout(() => {
-      const res = onRunQuery(nextOpts);
+    setQueryError(null);
+    try {
+      const res = await onRunQuery(nextOpts);
       setResult(res);
       setActiveCite(1);
+    } catch (err) {
+      setQueryError(err instanceof Error ? err.message : 'Query failed');
+    } finally {
       setRunning(false);
-    }, 220);
+    }
   };
 
   const selectedCitation = result?.citations.find((c) => c.index === activeCite) ?? result?.citations[0];
@@ -408,10 +413,15 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
               )}
             </div>
 
-            <button className="btn btn-primary" disabled={running} onClick={() => execute()}>
+            <button className="btn btn-primary" disabled={running} onClick={() => void execute()}>
               <Play size={14} />
               {running ? 'Running E → C ⇄ B → D → E…' : 'Run Harness'}
             </button>
+            {queryError && (
+              <div className="mono" style={{ fontSize: 11, color: 'var(--rose)' }}>
+                API Error: {queryError}
+              </div>
+            )}
           </div>
         </div>
 

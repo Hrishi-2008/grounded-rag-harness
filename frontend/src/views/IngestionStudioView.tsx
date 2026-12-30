@@ -1,16 +1,19 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileUp, Play, ShieldAlert } from 'lucide-react';
 import { AVAILABLE_PRINCIPALS, AVAILABLE_TENANTS, INGESTION_PRESETS } from '../data/mockCorpus';
-import { inferDocType, simulateIngestion } from '../engine/simulator';
+import { inferDocType } from '../engine/simulator';
 import { StatusBadge } from '../components/StatusBadge';
-import type { DocFormat, IngestionOptions, IngestionResult, KBDocument, TrustLevel } from '../types/rag';
+import type { DocFormat, IngestionOptions, IngestionResult, TrustLevel } from '../types/rag';
 
 interface IngestionStudioViewProps {
-  onDocumentActivated: (doc: KBDocument) => void;
+  onIngest: (opts: IngestionOptions, uploadedFile?: File | null) => Promise<IngestionResult>;
 }
 
-export const IngestionStudioView: React.FC<IngestionStudioViewProps> = ({ onDocumentActivated }) => {
+export const IngestionStudioView: React.FC<IngestionStudioViewProps> = ({ onIngest }) => {
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [running, setRunning] = useState(false);
+  const [ingestError, setIngestError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const [opts, setOpts] = useState<IngestionOptions>({
     filename: INGESTION_PRESETS[0].filename,
@@ -73,12 +76,15 @@ export const IngestionStudioView: React.FC<IngestionStudioViewProps> = ({ onDocu
       needs_ocr: p.needs_ocr,
       redaction_hits: p.redaction_hits,
     }));
+    setUploadedFile(null);
     setResult(null);
     setAddedToKb(false);
+    setIngestError(null);
   };
 
   const handleFile = (file: File | undefined) => {
     if (!file) return;
+    setUploadedFile(file);
     const ext = file.name.split('.').pop()?.toLowerCase();
     const format: DocFormat =
       ext === 'pdf' || ext === 'docx' || ext === 'txt' || ext === 'csv' || ext === 'html'
@@ -112,13 +118,28 @@ export const IngestionStudioView: React.FC<IngestionStudioViewProps> = ({ onDocu
     });
   };
 
-  const runPipeline = () => {
-    const res = simulateIngestion(opts);
-    setResult(res);
+  const runPipeline = async () => {
+    setRunning(true);
+    setIngestError(null);
     setAddedToKb(false);
-    if (res.created_doc) {
-      onDocumentActivated(res.created_doc);
-      setAddedToKb(true);
+    try {
+      const res = await onIngest(opts, uploadedFile);
+      setResult(res);
+      if (res.redacted_preview !== undefined) {
+        setOpts((prev) => ({
+          ...prev,
+          raw_preview: res.raw_preview ?? prev.raw_preview,
+          redacted_preview: res.redacted_preview ?? prev.redacted_preview,
+          redaction_hits: res.redaction_hits ?? prev.redaction_hits,
+        }));
+      }
+      if (res.created_doc) {
+        setAddedToKb(true);
+      }
+    } catch (err) {
+      setIngestError(err instanceof Error ? err.message : 'Ingestion failed');
+    } finally {
+      setRunning(false);
     }
   };
 
@@ -343,10 +364,15 @@ export const IngestionStudioView: React.FC<IngestionStudioViewProps> = ({ onDocu
               />
             </div>
 
-            <button className="btn btn-primary" onClick={runPipeline}>
+            <button className="btn btn-primary" disabled={running} onClick={() => void runPipeline()}>
               <Play size={14} />
-              Run A (8 stages) → B (M1–M5)
+              {running ? 'Running live A → B…' : 'Run A (8 stages) → B (M1–M5)'}
             </button>
+            {ingestError && (
+              <div className="mono" style={{ fontSize: 11, color: 'var(--rose)' }}>
+                API Error: {ingestError}
+              </div>
+            )}
           </div>
         </div>
 

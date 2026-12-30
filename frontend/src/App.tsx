@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { api, type HealthResponse, type LiveContractsResponse, type LiveTelemetryPoint } from './api/client';
 import { INITIAL_AUDIT_LOG, INITIAL_CORPUS } from './data/mockCorpus';
-import { simulateQuery } from './engine/simulator';
 import { Header } from './components/Header';
 import { OverviewView } from './views/OverviewView';
 import { QueryConsoleView } from './views/QueryConsoleView';
@@ -11,6 +11,8 @@ import { ContractsOpsView } from './views/ContractsOpsView';
 import type {
   DocumentState,
   IdentityContext,
+  IngestionOptions,
+  IngestionResult,
   KBDocument,
   NavRoute,
   QueryOptions,
@@ -31,27 +33,27 @@ const ROUTE_TITLES: Record<Exclude<NavRoute, 'overview'>, { title: string; desc:
   query: {
     eyebrow: '01 / Online Runtime · E → C ⇄ B → D → E',
     title: 'Query Harness Console',
-    desc: 'Tune every retrieval, assessment, and policy parameter and verify exact chunk-relative citations.',
+    desc: 'Executes live against real Component B facade, Component C retrieval/RRF, Component D 8-stage assessment, and Component E SQLite Store.',
   },
   ingestion: {
     eyebrow: '02 / Offline Pipeline · Component A → B',
     title: 'Ingestion & Protection Studio',
-    desc: 'Inspect 8-stage intake, redaction diffs, ACL narrowing intersections, and M1–M5 index activation.',
+    desc: 'Runs real normalizer, secret scanner, NormalizedDocument v1.0 validation, B enrich (M1), and chunk_with_origins (M2).',
   },
   kb: {
     eyebrow: '03 / Storage & Lifecycle · Component B',
     title: 'Corpus, ACL & 3D Vector Space',
-    desc: 'Manage document generations, narrow permissions in real time, and explore chunk geometry.',
+    desc: 'Live document generations, real-time ACL mutations, and numpy SVD 3D embedding projections.',
   },
   evidence: {
     eyebrow: '04 / Release Authority · Component D & E',
     title: 'Evidence SupportMap & Fail-Closed Gates',
-    desc: 'Verify digest bindings, offset coordinate frames, and tamper-rejection error codes.',
+    desc: 'Calls real component_e.b_registry.lookup_chunk_to_source and Source.citation() fail-closed checks.',
   },
   ops: {
     eyebrow: '05 / Observability & Contracts',
     title: 'Schemas, Errors & Telemetry',
-    desc: 'Browse the 8 shared wire contracts, error catalog, stage latency breakdown, and security audit log.',
+    desc: 'Live schemas read from disk, real ErrorCode enums, per-run latency telemetry, and live facade audit log.',
   },
 };
 
@@ -60,79 +62,120 @@ export const App: React.FC = () => {
   const [identity, setIdentity] = useState<IdentityContext>(INITIAL_IDENTITY);
   const [docs, setDocs] = useState<KBDocument[]>(INITIAL_CORPUS);
   const [auditLog, setAuditLog] = useState<SearchAuditEntry[]>(INITIAL_AUDIT_LOG);
+  const [telemetry, setTelemetry] = useState<LiveTelemetryPoint[]>([]);
+  const [contractsInfo, setContractsInfo] = useState<LiveContractsResponse | null>(null);
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [backendError, setBackendError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<QuerySimulationResult | null>(null);
   const [runCount, setRunCount] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
+
+  const refreshBackendState = useCallback(async () => {
+    try {
+      const [h, c, a, t, ct] = await Promise.all([
+        api.health(),
+        api.corpus(),
+        api.audit(),
+        api.telemetry(),
+        api.contracts(),
+      ]);
+      setHealth(h);
+      setDocs(c.docs);
+      setAuditLog(a.entries);
+      setTelemetry(t.points);
+      setContractsInfo(ct);
+      setBackendError(null);
+    } catch (err) {
+      setHealth(null);
+      setBackendError(err instanceof Error ? err.message : 'Backend API unreachable');
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const [h, c, a, t, ct] = await Promise.all([
+          api.health(),
+          api.corpus(),
+          api.audit(),
+          api.telemetry(),
+          api.contracts(),
+        ]);
+        if (!active) return;
+        setHealth(h);
+        setDocs(c.docs);
+        setAuditLog(a.entries);
+        setTelemetry(t.points);
+        setContractsInfo(ct);
+        setBackendError(null);
+      } catch (err) {
+        if (!active) return;
+        setHealth(null);
+        setBackendError(err instanceof Error ? err.message : 'Backend API unreachable');
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleNavigate = (next: NavRoute) => {
     setRoute(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleRunQuery = (opts: QueryOptions): QuerySimulationResult => {
+  const handleRunQuery = async (opts: QueryOptions): Promise<QuerySimulationResult> => {
     const reqId = `req-${Math.random().toString(16).slice(2, 6)}`;
     const trId = `tr-${Math.random().toString(16).slice(2, 6)}`;
     const nextIdentity = { ...identity, request_id: reqId, trace_id: trId };
-    const result = simulateQuery(docs, nextIdentity, opts);
+    const result = await api.runQuery(nextIdentity, opts);
     setLastResult(result);
     setRunCount((c) => c + 1);
-    const now = new Date().toTimeString().slice(0, 8);
-    setAuditLog((prev) => [
-      {
-        id: `aud-${Date.now()}`,
-        ts: now,
-        op: opts.strategy === 'hybrid' ? 'b.facade.hybrid_search' : 'b.facade.keyword_search',
-        request_id: reqId,
-        trace_id: trId,
-        tenant_id: identity.tenant_id,
-        returned: result.returned_count,
-        acl_dropped: result.acl_dropped_count,
-        took_ms: result.total_ms,
-        status: result.outcome === 'ERROR' ? 'error' : result.outcome === 'DENIED' ? 'denied' : 'ok',
-        error_code: result.error_code ?? undefined,
-      },
-      ...prev.slice(0, 29),
-    ]);
+    setBackendError(null);
+    const [a, t] = await Promise.all([api.audit(), api.telemetry()]);
+    setAuditLog(a.entries);
+    setTelemetry(t.points);
     return result;
   };
 
-  const handleDocumentActivated = (doc: KBDocument) => {
-    setDocs((prev) => [doc, ...prev]);
+  const handleIngest = async (opts: IngestionOptions, uploadedFile?: File | null): Promise<IngestionResult> => {
+    const res = uploadedFile ? await api.uploadFile(uploadedFile, opts) : await api.ingestJson(opts);
+    const [c, h] = await Promise.all([api.corpus(), api.health()]);
+    setDocs(c.docs);
+    setHealth(h);
+    return res;
   };
 
-  const handleUpdateDocAcl = (docId: string, version: string, nextAcl: string[]) => {
-    setDocs((prev) =>
-      prev.map((d) => {
-        if (d.document_id !== docId || d.document_version !== version) return d;
-        const nextState: DocumentState =
-          nextAcl.length === 0 ? 'QUARANTINED' : d.state === 'QUARANTINED' ? 'ACTIVE' : d.state;
-        return {
-          ...d,
-          access_control: nextAcl,
-          state: nextState,
-          chunks: d.chunks.map((c) => ({ ...c, access_control: nextAcl })),
-        };
-      })
-    );
+  const handleUpdateDocAcl = async (docId: string, version: string, nextAcl: string[]) => {
+    await api.updateDocAcl(docId, version, nextAcl);
+    const [c, h] = await Promise.all([api.corpus(), api.health()]);
+    setDocs(c.docs);
+    setHealth(h);
   };
 
-  const handleChangeDocState = (docId: string, version: string, nextState: DocumentState) => {
-    setDocs((prev) =>
-      prev.map((d) =>
-        d.document_id === docId && d.document_version === version ? { ...d, state: nextState } : d
-      )
-    );
+  const handleChangeDocState = async (docId: string, version: string, nextState: DocumentState) => {
+    await api.updateDocState(docId, version, nextState);
+    const [c, h] = await Promise.all([api.corpus(), api.health()]);
+    setDocs(c.docs);
+    setHealth(h);
   };
 
-  const handleResetAll = () => {
-    setDocs(INITIAL_CORPUS);
+  const handleResetAll = async () => {
+    const res = await api.reset();
+    setDocs(res.docs);
+    setAuditLog(res.audit);
     setIdentity(INITIAL_IDENTITY);
-    setAuditLog(INITIAL_AUDIT_LOG);
     setLastResult(null);
     setRunCount(0);
+    setTelemetry([]);
+    const h = await api.health();
+    setHealth(h);
   };
 
   const subMeta = route === 'overview' ? null : ROUTE_TITLES[route];
+  const connected = Boolean(health && health.status === 'ok');
 
   return (
     <div className="editorial-shell">
@@ -141,11 +184,34 @@ export const App: React.FC = () => {
         onChange={handleNavigate}
         identity={identity}
         onIdentityChange={setIdentity}
-        onResetAll={handleResetAll}
+        onResetAll={() => void handleResetAll()}
         docCount={docs.length}
       />
 
       <main className="ed-main">
+        {backendError && (
+          <div
+            className="card"
+            style={{
+              marginBottom: 16,
+              borderColor: 'var(--rose-line)',
+              background: '#fff5f2',
+              padding: '10px 14px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 10,
+            }}
+          >
+            <span className="mono" style={{ fontSize: 11.5, color: 'var(--rose)' }}>
+              Backend API error: {backendError} — ensure uvicorn is running on port 8000.
+            </span>
+            <button className="btn btn-sm" onClick={() => void refreshBackendState()}>
+              Retry
+            </button>
+          </div>
+        )}
+
         <div key={route} className="route-stage">
           {subMeta && (
             <div className="view-header" style={{ marginBottom: 20 }}>
@@ -156,7 +222,9 @@ export const App: React.FC = () => {
                 <h1 className="view-title">{subMeta.title}</h1>
                 <p className="view-desc">{subMeta.desc}</p>
               </div>
-              <span className="badge badge-amber">PROTOTYPE · SIMULATED</span>
+              <span className={`badge ${connected ? 'badge-emerald' : 'badge-rose'}`}>
+                {connected ? 'LIVE BACKEND · CONNECTED' : 'BACKEND OFFLINE'}
+              </span>
             </div>
           )}
 
@@ -167,6 +235,8 @@ export const App: React.FC = () => {
               reducedMotion={reducedMotion}
               onNavigate={handleNavigate}
               totalRuns={runCount}
+              connected={connected}
+              schemaCount={contractsInfo?.total_schema_files ?? 22}
             />
           )}
           {route === 'query' && (
@@ -179,23 +249,25 @@ export const App: React.FC = () => {
             />
           )}
           {route === 'ingestion' && (
-            <IngestionStudioView onDocumentActivated={handleDocumentActivated} />
+            <IngestionStudioView onIngest={handleIngest} />
           )}
           {route === 'kb' && (
             <KnowledgeBaseView
               docs={docs}
               identity={identity}
               reducedMotion={reducedMotion}
-              onUpdateDocAcl={handleUpdateDocAcl}
-              onChangeDocState={handleChangeDocState}
+              onUpdateDocAcl={(docId, ver, acl) => void handleUpdateDocAcl(docId, ver, acl)}
+              onChangeDocState={(docId, ver, st) => void handleChangeDocState(docId, ver, st)}
             />
           )}
           {route === 'evidence' && (
-            <EvidenceInspectorView docs={docs} lastResult={lastResult} />
+            <EvidenceInspectorView docs={docs} identity={identity} lastResult={lastResult} />
           )}
           {route === 'ops' && (
             <ContractsOpsView
               auditLog={auditLog}
+              telemetry={telemetry}
+              contractsInfo={contractsInfo}
               reducedMotion={reducedMotion}
               onToggleReducedMotion={() => setReducedMotion((m) => !m)}
             />
@@ -204,8 +276,10 @@ export const App: React.FC = () => {
       </main>
 
       <footer className="ed-footer">
-        <span>Grounded RAG Harness · Frontend Prototype (Simulated Backend)</span>
-        <span>main 06c0f1d · React + TypeScript + Three.js</span>
+        <span>
+          Grounded RAG Harness · {connected ? 'Full-Stack Live (FastAPI + Components A–E)' : 'Disconnected'}
+        </span>
+        <span>Frontend branch · 30baa95 · React + TypeScript + Three.js</span>
       </footer>
     </div>
   );

@@ -2,22 +2,30 @@ import React, { useState } from 'react';
 import { Activity, FileCode2, Settings, ShieldCheck } from 'lucide-react';
 import { CONTRACT_CATALOG, ERROR_CODE_CATALOG, TELEMETRY_SERIES } from '../data/mockCorpus';
 import { StatusBadge } from '../components/StatusBadge';
+import type { LiveContractsResponse, LiveTelemetryPoint } from '../api/client';
 import type { SearchAuditEntry } from '../types/rag';
 
 interface ContractsOpsViewProps {
   auditLog: SearchAuditEntry[];
+  telemetry: LiveTelemetryPoint[];
+  contractsInfo: LiveContractsResponse | null;
   reducedMotion: boolean;
   onToggleReducedMotion: () => void;
 }
 
 export const ContractsOpsView: React.FC<ContractsOpsViewProps> = ({
   auditLog,
+  telemetry,
+  contractsInfo,
   reducedMotion,
   onToggleReducedMotion,
 }) => {
   const [tab, setTab] = useState<'contracts' | 'errors' | 'telemetry' | 'audit'>('contracts');
 
-  const maxTotal = Math.max(...TELEMETRY_SERIES.map((p) => p.a_ms + p.b_ms + p.c_ms + p.d_ms + p.e_ms));
+  const chartData = telemetry.length > 0
+    ? telemetry
+    : TELEMETRY_SERIES.map((p) => ({ label: p.label, a_ms: p.a_ms, b_ms: p.b_ms, c_ms: p.c_ms, d_ms: p.d_ms, e_ms: p.e_ms, outcome: 'BASELINE' }));
+  const maxTotal = Math.max(10, ...chartData.map((p) => p.a_ms + p.b_ms + p.c_ms + p.d_ms + p.e_ms));
 
   return (
     <div className="page-stack">
@@ -110,11 +118,11 @@ export const ContractsOpsView: React.FC<ContractsOpsViewProps> = ({
                     <span className="badge badge-emerald">E Verify</span>
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${TELEMETRY_SERIES.length}, 1fr)`, gap: 10, alignItems: 'end', height: 180 }}>
-                  {TELEMETRY_SERIES.map((pt) => {
+                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${chartData.length}, 1fr)`, gap: 10, alignItems: 'end', height: 180 }}>
+                  {chartData.map((pt, i) => {
                     const h = (v: number) => `${Math.max(4, (v / maxTotal) * 145)}px`;
                     return (
-                      <div key={pt.label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                      <div key={`${pt.label}-${i}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                         <div style={{ width: '100%', maxWidth: 44, display: 'flex', flexDirection: 'column-reverse', borderRadius: 5, overflow: 'hidden' }}>
                           <div style={{ height: h(pt.e_ms), background: '#146c43' }} title={`E: ${pt.e_ms}ms`} />
                           <div style={{ height: h(pt.d_ms), background: '#ef4826' }} title={`D: ${pt.d_ms}ms`} />
@@ -141,9 +149,13 @@ export const ContractsOpsView: React.FC<ContractsOpsViewProps> = ({
                   <div style={{ fontSize: 11.2, color: 'var(--text-muted)' }}>Returns status_reason="rung_unavailable"</div>
                 </div>
                 <div className="kv-box">
-                  <div className="kv-k">Schema Parity</div>
-                  <div style={{ fontSize: 22, fontFamily: 'var(--display)', fontWeight: 700, color: 'var(--cyan)', marginTop: 4 }}>22 schemas</div>
-                  <div style={{ fontSize: 11.2, color: 'var(--text-muted)' }}>19 in contracts/schemas + 3 in D</div>
+                  <div className="kv-k">Exported Schemas (Live Disk)</div>
+                  <div style={{ fontSize: 22, fontFamily: 'var(--display)', fontWeight: 700, color: 'var(--cyan)', marginTop: 4 }}>
+                    {contractsInfo?.total_schema_files ?? 22} schemas
+                  </div>
+                  <div style={{ fontSize: 11.2, color: 'var(--text-muted)' }}>
+                    {contractsInfo?.b_schema_files.length ?? 19} in contracts/schemas + {contractsInfo?.d_schema_files.length ?? 3} in D
+                  </div>
                 </div>
               </div>
             </div>

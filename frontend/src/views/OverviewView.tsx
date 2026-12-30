@@ -12,6 +12,8 @@ interface OverviewViewProps {
   reducedMotion: boolean;
   onNavigate: (r: NavRoute) => void;
   totalRuns: number;
+  connected: boolean;
+  schemaCount: number;
 }
 
 const ARCH_COLORS: Record<ComponentId, string> = {
@@ -29,6 +31,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   reducedMotion,
   onNavigate,
   totalRuns,
+  connected,
+  schemaCount,
 }) => {
   const [sceneMode, setSceneMode] = useState<'architecture' | 'vectors'>('architecture');
   const [selected, setSelected] = useState<ComponentId>('D');
@@ -54,8 +58,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       {/* Cortesia-style Top Signal Strip */}
       <div className="signal-line">
         <span>
-          <span className="signal-dot" />
-          main 06c0f1d · interactive prototype · simulated backend
+          <span className="signal-dot" style={{ background: connected ? 'var(--emerald)' : 'var(--red)' }} />
+          main 06c0f1d · {connected ? 'full-stack live · fastapi + components a–e' : 'backend connecting…'}
         </span>
         <span>Deterministic first · Fail-closed verification</span>
       </div>
@@ -199,9 +203,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Wire Contracts</div>
-          <div className="kpi-value">08</div>
-          <div className="kpi-meta">A v1.2 · B M1–M6 · D 8-stage</div>
+          <div className="kpi-label">Exported Schemas</div>
+          <div className="kpi-value">{schemaCount}</div>
+          <div className="kpi-meta">Real disk JSON + ErrorCode enum</div>
         </div>
       </div>
 

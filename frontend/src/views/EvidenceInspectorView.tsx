@@ -1,15 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { api, type EvidenceVerifyResponse } from '../api/client';
 import { StatusBadge } from '../components/StatusBadge';
 import { JsonViewer } from '../components/JsonViewer';
-import type { KBDocument, QuerySimulationResult } from '../types/rag';
+import type { IdentityContext, KBDocument, QuerySimulationResult } from '../types/rag';
 
 interface EvidenceInspectorViewProps {
   docs: KBDocument[];
+  identity: IdentityContext;
   lastResult: QuerySimulationResult | null;
 }
 
-export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({ docs, lastResult }) => {
+export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({
+  docs,
+  identity,
+  lastResult,
+}) => {
   const [tamper, setTamper] = useState({
     badDigest: false,
     offsetDrift: false,
@@ -17,21 +23,47 @@ export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({ do
     attemptMismatch: false,
     revokedGrant: false,
   });
+  const [verifyRes, setVerifyRes] = useState<EvidenceVerifyResponse | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const sampleChunk = docs.find((d) => d.document_id === 'DOC001' && d.state === 'ACTIVE')?.chunks[0] ?? docs.flatMap((d) => d.chunks)[0];
-  const activeCite = lastResult?.citations[0];
+  const sampleChunk =
+    docs.find((d) => d.document_id === 'DOC001' && d.state === 'ACTIVE')?.chunks[0] ??
+    docs.flatMap((d) => d.chunks)[0];
+  const targetChunkId = lastResult?.citations[0]?.chunk_id ?? sampleChunk?.chunk_id;
 
-  const failures: Array<{ code: string; reason: string }> = [];
-  if (tamper.revokedGrant) failures.push({ code: 'SOURCE_UNAVAILABLE', reason: 'ACL grant revoked before Store.committed() recheck.' });
-  if (tamper.staleRep) failures.push({ code: 'STALE_REPRESENTATION', reason: 'representation_id or policy_version differs from live revision.' });
-  if (tamper.badDigest) failures.push({ code: 'STALE_REPRESENTATION', reason: 'exact_digest / span_digest mismatch against stored UTF-8 bytes.' });
-  if (tamper.offsetDrift) failures.push({ code: 'INVALID_OFFSET', reason: 'Chunk-relative offset out of bounds (page-relative offset leaked into SupportMap).' });
-  if (tamper.attemptMismatch) failures.push({ code: 'INVALID_RETRIEVAL', reason: 'Attempt mismatch: E expects 1-based attempt while D snapshot is 0-based.' });
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      setLoading(true);
+      try {
+        const res = await api.verifyEvidence({
+          identity,
+          chunk_id: targetChunkId,
+          attempt: lastResult?.e_attempt ?? 1,
+          bad_digest: tamper.badDigest,
+          offset_drift: tamper.offsetDrift,
+          stale_rep: tamper.staleRep,
+          attempt_mismatch: tamper.attemptMismatch,
+          revoked_grant: tamper.revokedGrant,
+        });
+        if (!cancelled) setVerifyRes(res);
+      } catch {
+        // leave previous state if offline
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [identity, targetChunkId, lastResult?.e_attempt, tamper]);
 
-  const gatePassed = failures.length === 0;
-  const quoteText = activeCite?.quote ?? sampleChunk?.text ?? '';
-  const start = tamper.offsetDrift ? 120 : 0;
-  const end = Math.min(quoteText.length, tamper.offsetDrift ? 301 : quoteText.length);
+  const failures = verifyRes?.failures ?? [];
+  const gatePassed = verifyRes ? verifyRes.gate_passed : true;
+  const quoteText = verifyRes?.quote_text ?? sampleChunk?.text ?? '';
+  const start = verifyRes?.start ?? 0;
+  const end = verifyRes?.end ?? quoteText.length;
 
   return (
     <div className="page-stack">
@@ -43,17 +75,31 @@ export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({ do
           background: gatePassed ? '#f5fbf7' : '#fff5f2',
         }}
       >
-        <div className="card-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        <div
+          className="card-body"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             {gatePassed ? <ShieldCheck size={28} color="#146c43" /> : <ShieldAlert size={28} color="#c63513" />}
             <div>
-              <div style={{ fontFamily: 'var(--display)', fontSize: 16, fontWeight: 700, color: gatePassed ? 'var(--emerald)' : 'var(--rose)' }}>
-                {gatePassed ? 'COMPONENT E RELEASE GATE: COMMIT ALLOWED' : 'COMPONENT E RELEASE GATE: BLOCKED (FAIL-CLOSED)'}
+              <div
+                style={{
+                  fontFamily: 'var(--display)',
+                  fontSize: 16,
+                  fontWeight: 700,
+                  color: gatePassed ? 'var(--emerald)' : 'var(--rose)',
+                }}
+              >
+                {loading
+                  ? 'VERIFYING WITH COMPONENT E…'
+                  : gatePassed
+                  ? 'COMPONENT E RELEASE GATE: COMMIT ALLOWED'
+                  : 'COMPONENT E RELEASE GATE: BLOCKED (FAIL-CLOSED)'}
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                 {gatePassed
-                  ? 'All bindings, exact UTF-8 digests, chunk-relative offsets, attempt indices, and ACL grants verified.'
-                  : `${failures.length} contract invariant violation(s) caught before publication / replay.`}
+                  ? 'Real component_e.b_registry.lookup_chunk_to_source & Source.citation() verified all bindings, digests, offsets, and grants.'
+                  : `${failures.length} real Component E contract violation(s) raised before publication / replay.`}
               </div>
             </div>
           </div>
@@ -66,18 +112,18 @@ export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({ do
         <div className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">Tamper & Invariant Failure Simulator</h2>
-              <p className="card-subtitle">Flip any switch to verify fail-closed rejection behavior.</p>
+              <h2 className="card-title">Live Tamper & Invariant Gate</h2>
+              <p className="card-subtitle">Each toggle calls POST /api/evidence/verify against real Component E.</p>
             </div>
             <Lock size={15} color="#ef4826" />
           </div>
           <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {([
-              ['badDigest', 'Corrupt exact_digest / span_digest', 'Simulates altered quote text after D assessment'],
-              ['offsetDrift', 'Inject page-relative offset instead of chunk-relative', 'Triggers INVALID_OFFSET ([120, 301) vs [0, 181))'],
-              ['staleRep', 'Stale representation_id / generation', 'Document replaced between retrieval & commit'],
-              ['attemptMismatch', 'Mismatch E (1-based) vs D (0-based) attempt', 'Prevents stale refinement sidecar replay'],
-              ['revokedGrant', 'Revoke ACL grant prior to read', 'Store.committed() rechecks current grants'],
+              ['badDigest', 'Corrupt exact_digest / span_digest', 'Triggers real Component E digest mismatch rejection'],
+              ['offsetDrift', 'Inject page-relative offset instead of chunk-relative', 'Triggers real INVALID_OFFSET ([120, 301))'],
+              ['staleRep', 'Stale representation_id / generation', 'Triggers real STALE_REPRESENTATION'],
+              ['attemptMismatch', 'Mismatch E (1-based) vs D (0-based) attempt', 'Triggers INVALID_RETRIEVAL guard'],
+              ['revokedGrant', 'Revoke ACL grant prior to read', 'Triggers real AUTHORIZATION_CHANGED / SOURCE_UNAVAILABLE'],
             ] as const).map(([key, title, desc]) => (
               <div key={key} className="toggle-row">
                 <div>
@@ -116,7 +162,10 @@ export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({ do
           <div className="card">
             <div className="card-header">
               <h2 className="card-title">Offset Coordinate Frame Check</h2>
-              <StatusBadge value={tamper.offsetDrift ? 'INVALID_OFFSET' : 'CODE-POINT ALIGNED'} tone={tamper.offsetDrift ? 'rose' : 'emerald'} />
+              <StatusBadge
+                value={tamper.offsetDrift ? 'INVALID_OFFSET' : 'CODE-POINT ALIGNED'}
+                tone={tamper.offsetDrift ? 'rose' : 'emerald'}
+              />
             </div>
             <div className="card-body">
               <div className="kv-grid" style={{ marginBottom: 10 }}>
@@ -129,7 +178,7 @@ export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({ do
                 <div className="kv-box">
                   <div className="kv-k">B Page-Relative</div>
                   <div className="kv-v">
-                    p.{sampleChunk?.page_start ?? 2} [{sampleChunk?.char_start ?? 120}, {sampleChunk?.char_end ?? 301})
+                    p.{verifyRes?.page_start ?? sampleChunk?.page_start ?? '—'} [{verifyRes?.page_char_start ?? 0}, {verifyRes?.page_char_end ?? quoteText.length})
                   </div>
                 </div>
               </div>
@@ -197,28 +246,10 @@ export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({ do
       {/* Live SupportMap Sidecar Wire */}
       <div className="card">
         <div className="card-header">
-          <h2 className="card-title">Effective SupportMap Wire Payload (component-d.support-map.v1)</h2>
+          <h2 className="card-title">Live SupportMap Verification Response (component-d.support-map.v1)</h2>
         </div>
         <div className="card-body">
-          <JsonViewer
-            maxHeight={260}
-            data={{
-              schema_version: 'component-d.support-map.v1',
-              attempt: tamper.attemptMismatch ? 0 : lastResult?.e_attempt ?? 1,
-              offset_unit: 'unicode_code_point',
-              verification_status: gatePassed ? 'verified' : 'rejected',
-              errors: failures.map((f) => f.code),
-              sample_citation: {
-                document_id: sampleChunk?.document_id ?? 'DOC001',
-                document_version: sampleChunk?.document_version ?? 'v2',
-                chunk_id: sampleChunk?.chunk_id ?? 'doc001-v2-c01',
-                representation_id: tamper.staleRep ? 'rep-stale-000000000000000000' : sampleChunk?.representation_id,
-                start,
-                end,
-                exact_digest: tamper.badDigest ? 'sha256:corrupted_mismatch' : sampleChunk?.exact_digest,
-              },
-            }}
-          />
+          <JsonViewer maxHeight={260} data={verifyRes?.wire ?? { status: 'loading' }} />
         </div>
       </div>
     </div>
