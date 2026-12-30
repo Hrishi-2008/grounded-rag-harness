@@ -204,7 +204,7 @@ export const App: React.FC = () => {
             }}
           >
             <span className="mono" style={{ fontSize: 11.5, color: 'var(--rose)' }}>
-              Backend API error: {backendError} — ensure uvicorn is running on port 8000.
+              Backend API error: {backendError} — check backend connectivity (https://aegisrag-3bk5.onrender.com or local port 8000).
             </span>
             <button className="btn btn-sm" onClick={() => void refreshBackendState()}>
               Retry

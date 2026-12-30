@@ -52,8 +52,11 @@ export interface LiveTelemetryPoint {
   outcome: string;
 }
 
+const API_BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const fullUrl = `${API_BASE}${url}`;
+  const res = await fetch(fullUrl, init);
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
     try {
