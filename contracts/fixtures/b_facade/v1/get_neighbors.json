@@ -9,7 +9,7 @@
   },
   "request": {
     "context": {
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "principals": [
         "group:all-employees"
       ],
@@ -17,17 +17,17 @@
       "deadline_ms": 10000,
       "trace_id": "TRACE-REQ-NEIGHBORS"
     },
-    "chunk_id": "d8db68cdd4b1c9a6510a",
+    "chunk_id": "7b4067726add4136ca10",
     "before": 1,
     "after": 1
   },
   "response": [
     {
-      "chunk_id": "e7ef304420003177095e",
-      "parent_id": "4d9c3ec4389f8de95a11",
+      "chunk_id": "ec6f44837f48a82f0342",
+      "parent_id": "b39e0165c0f5e0f6e294",
       "document_id": "DOC002",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Paid leave is 20 days per year.\n\n- Apply through the HR portal\n- Give two weeks notice",
       "context_header": "4 Employee Benefits > 4.2 Leave Policy",
       "chunk_type": "text",
@@ -61,14 +61,14 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-d4911f2fbd34",
+        "trace_id": "TRACE-4ea289830577",
         "source_block_ids": [
           "s2-b3",
           "s2-b4"
         ]
       },
       "chunker_version": "chunker-1.1.0",
-      "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+      "generation_id": "76e9b10a32d6504d7aa4a5c062ea31f2ca2a22251cf6d48d240e14adba5f486f",
       "status": "ACTIVE",
       "is_latest": true,
       "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"

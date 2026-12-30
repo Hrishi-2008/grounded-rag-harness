@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "a1ae78785f2e56078894",
+      "parent_id": "bd08454a9f84ef4ad5dc",
       "document_id": "DOC001",
       "document_version": "v1",
       "text": "This handbook applies to all employees.",
@@ -15,11 +15,11 @@
         "start": 1,
         "end": 1,
         "ref": null,
-        "page_label": "1"
+        "page_label": null
       }
     },
     {
-      "parent_id": "4e7c2f8d5391348fae5e",
+      "parent_id": "14de3df85a5c3ac53c40",
       "document_id": "DOC001",
       "document_version": "v1",
       "text": "Benefits start on the first day.",
@@ -34,11 +34,11 @@
         "start": 1,
         "end": 1,
         "ref": null,
-        "page_label": "1"
+        "page_label": null
       }
     },
     {
-      "parent_id": "57608a8a6270f10fd4c7",
+      "parent_id": "c61d0fe6cc4bec913c40",
       "document_id": "DOC001",
       "document_version": "v1",
       "text": "Paid leave is 20 days per year. Unused leave carries over to the next year.",
@@ -54,11 +54,11 @@
         "start": 2,
         "end": 2,
         "ref": null,
-        "page_label": "2"
+        "page_label": null
       }
     },
     {
-      "parent_id": "db3adcef5dcbcd6b65ba",
+      "parent_id": "1ac521b07aa225221791",
       "document_id": "DOC001",
       "document_version": "v1",
       "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
@@ -74,17 +74,17 @@
         "start": 2,
         "end": 2,
         "ref": null,
-        "page_label": "2"
+        "page_label": null
       }
     }
   ],
   "children": [
     {
-      "chunk_id": "4ceda7c14a788a970807",
-      "parent_id": "a1ae78785f2e56078894",
+      "chunk_id": "c69c5783196d0f80daf3",
+      "parent_id": "bd08454a9f84ef4ad5dc",
       "document_id": "DOC001",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "This handbook applies to all employees.",
       "context_header": "Employee Handbook 2026 > Employee Handbook",
       "chunk_type": "text",
@@ -98,7 +98,7 @@
         "start": 1,
         "end": 1,
         "ref": null,
-        "page_label": "1"
+        "page_label": null
       },
       "char_start": 19,
       "char_end": 58,
@@ -117,7 +117,7 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-74ab3dd037b4",
+        "trace_id": "TRACE-a206f2c1c0b2",
         "source_block_ids": [
           "p1-b2"
         ]
@@ -125,11 +125,11 @@
       "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "4326c53d08b397fc6bf4",
-      "parent_id": "4e7c2f8d5391348fae5e",
+      "chunk_id": "ac649af68a92dc7e5def",
+      "parent_id": "14de3df85a5c3ac53c40",
       "document_id": "DOC001",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Benefits start on the first day.",
       "context_header": "Employee Handbook 2026 > Employee Handbook > 4 Employee Benefits",
       "chunk_type": "text",
@@ -144,7 +144,7 @@
         "start": 1,
         "end": 1,
         "ref": null,
-        "page_label": "1"
+        "page_label": null
       },
       "char_start": 81,
       "char_end": 113,
@@ -163,7 +163,7 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-74ab3dd037b4",
+        "trace_id": "TRACE-a206f2c1c0b2",
         "source_block_ids": [
           "p1-b4"
         ]
@@ -171,11 +171,11 @@
       "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "8881e8e2784266d60f26",
-      "parent_id": "57608a8a6270f10fd4c7",
+      "chunk_id": "4dc62fb04c0ea1393a17",
+      "parent_id": "c61d0fe6cc4bec913c40",
       "document_id": "DOC001",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Paid leave is 20 days per year. Unused leave carries over to the next year.",
       "context_header": "Employee Handbook 2026 > Employee Handbook > 4 Employee Benefits > 4.2 Leave Policy",
       "chunk_type": "text",
@@ -191,7 +191,7 @@
         "start": 2,
         "end": 2,
         "ref": null,
-        "page_label": "2"
+        "page_label": null
       },
       "char_start": 18,
       "char_end": 93,
@@ -210,7 +210,7 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-74ab3dd037b4",
+        "trace_id": "TRACE-a206f2c1c0b2",
         "source_block_ids": [
           "p2-b2"
         ]
@@ -218,11 +218,11 @@
       "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "6ea5ad3c9448c894b57e",
-      "parent_id": "db3adcef5dcbcd6b65ba",
+      "chunk_id": "c8c9602451722839792e",
+      "parent_id": "1ac521b07aa225221791",
       "document_id": "DOC001",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
       "context_header": "Employee Handbook 2026 > Employee Handbook > 4 Employee Benefits > 4.2 Leave Policy",
       "chunk_type": "table",
@@ -238,7 +238,7 @@
         "start": 2,
         "end": 2,
         "ref": null,
-        "page_label": "2"
+        "page_label": null
       },
       "char_start": null,
       "char_end": null,
@@ -257,7 +257,7 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-74ab3dd037b4",
+        "trace_id": "TRACE-a206f2c1c0b2",
         "source_block_ids": [
           "p2-b3"
         ]

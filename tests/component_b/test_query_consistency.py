@@ -18,7 +18,7 @@ from component_b.store import ingest
 from scripts import reembed
 from tests.component_b.helpers import FakeModel, load_fixture
 
-TENANT = "TENANT_ACME"
+TENANT = "acme"
 READER = ["group:all-employees"]
 NEXT_DIM = 768
 NEXT = reembed.next_active("fake/next-model", "rev2")

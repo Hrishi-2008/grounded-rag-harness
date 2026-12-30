@@ -9,7 +9,7 @@
   },
   "request": {
     "context": {
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "principals": [
         "group:all-employees"
       ],
@@ -18,19 +18,19 @@
       "trace_id": "TRACE-REQ-CHUNKS"
     },
     "chunk_ids": [
-      "4ceda7c14a788a970807",
-      "d8db68cdd4b1c9a6510a",
-      "5fa055af5192723b538a",
+      "c69c5783196d0f80daf3",
+      "7b4067726add4136ca10",
+      "58f2b51da09e6d35bf39",
       "no-such-chunk"
     ]
   },
   "response": [
     {
-      "chunk_id": "4ceda7c14a788a970807",
-      "parent_id": "a1ae78785f2e56078894",
+      "chunk_id": "c69c5783196d0f80daf3",
+      "parent_id": "bd08454a9f84ef4ad5dc",
       "document_id": "DOC001",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "This handbook applies to all employees.",
       "context_header": "Employee Handbook 2026 > Employee Handbook",
       "chunk_type": "text",
@@ -44,7 +44,7 @@
         "start": 1,
         "end": 1,
         "ref": null,
-        "page_label": "1"
+        "page_label": null
       },
       "char_start": 19,
       "char_end": 58,
@@ -63,23 +63,23 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-74ab3dd037b4",
+        "trace_id": "TRACE-a206f2c1c0b2",
         "source_block_ids": [
           "p1-b2"
         ]
       },
       "chunker_version": "chunker-1.1.0",
-      "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+      "generation_id": "b4dd327205c7604c010be89d1d858ad2f719325099982b80acdc3e62294cb44d",
       "status": "ACTIVE",
       "is_latest": true,
       "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
     },
     {
-      "chunk_id": "d8db68cdd4b1c9a6510a",
-      "parent_id": "d8a6815749c173813187",
+      "chunk_id": "7b4067726add4136ca10",
+      "parent_id": "cd7709328b283f42239b",
       "document_id": "DOC002",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
       "context_header": "4 Employee Benefits > 4.2 Leave Policy",
       "chunk_type": "table",
@@ -113,23 +113,23 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-d4911f2fbd34",
+        "trace_id": "TRACE-4ea289830577",
         "source_block_ids": [
           "s2-b5"
         ]
       },
       "chunker_version": "chunker-1.1.0",
-      "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+      "generation_id": "76e9b10a32d6504d7aa4a5c062ea31f2ca2a22251cf6d48d240e14adba5f486f",
       "status": "ACTIVE",
       "is_latest": true,
       "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
     },
     {
-      "chunk_id": "5fa055af5192723b538a",
-      "parent_id": "3d93791a9fba09d1f42f",
+      "chunk_id": "58f2b51da09e6d35bf39",
+      "parent_id": "c5549940eeed55d680dc",
       "document_id": "DOC002",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "This handbook applies to all employees.",
       "context_header": "4 Employee Benefits > Segment 1",
       "chunk_type": "text",
@@ -162,13 +162,13 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-d4911f2fbd34",
+        "trace_id": "TRACE-4ea289830577",
         "source_block_ids": [
           "s1-b1"
         ]
       },
       "chunker_version": "chunker-1.1.0",
-      "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+      "generation_id": "76e9b10a32d6504d7aa4a5c062ea31f2ca2a22251cf6d48d240e14adba5f486f",
       "status": "ACTIVE",
       "is_latest": true,
       "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"

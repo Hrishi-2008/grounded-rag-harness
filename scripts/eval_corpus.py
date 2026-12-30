@@ -108,7 +108,7 @@ def _record(name: str, spec: dict) -> dict:
     record = a_record(
         [page],
         document_id=spec["id"],
-        tenant_id="TENANT_ACME",
+        tenant_id="acme",
         ingestion_id=f"ING-EVAL-{spec['id']}",
         trace_id=f"TRACE-EVAL-{spec['id']}",
         content_hash="sha256:" + hashlib.sha256(f"eval {name}".encode()).hexdigest(),

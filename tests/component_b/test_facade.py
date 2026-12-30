@@ -28,7 +28,7 @@ from component_b.store import connect, ingest
 from tests.component_b.helpers import FakeModel, load_a, load_manifest
 
 SCHEMAS = Path(__file__).parents[2] / "contracts" / "schemas"
-TENANT = "TENANT_ACME"
+TENANT = "acme"
 ENGINEER = ["group:engineering", "group:all-employees"]
 HR = ["group:hr", "group:all-employees"]
 FAKE = FakeModel()
@@ -63,7 +63,7 @@ def put(dsn, name, *, groups=None, document_id=None, manifest_update=None, model
 
 @pytest.fixture
 def world(db):
-    """handbook_pdf (all employees, DOC001) + pay_txt (HR only, DOC003) in TENANT_ACME."""
+    """handbook_pdf (all employees, DOC001) + pay_txt (HR only, DOC003) in acme."""
     facade.configure(db)
     put(db, "handbook_pdf")
     put(db, "pay_txt", groups=["hr"])

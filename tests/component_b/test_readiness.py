@@ -20,7 +20,7 @@ from tests.component_b.helpers import FakeModel, load_fixture
 
 def ctx():
     return SearchContext(
-        tenant_id="TENANT_ACME",
+        tenant_id="acme",
         principals=["group:all-employees"],
         request_id="req-r",
         deadline_ms=10_000,

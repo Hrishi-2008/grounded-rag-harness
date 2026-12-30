@@ -30,7 +30,7 @@ from tests.component_b.helpers import (
 )
 
 S = DocumentState
-ACME = "TENANT_ACME"
+ACME = "acme"
 OTHER = "TENANT_OTHER"
 QUERY = "leave policy employees"
 
@@ -240,10 +240,10 @@ def test_same_document_id_in_two_tenants_is_two_documents(served):
     assert (ra.status, rb.status) == ("activated", "activated")
     assert ra.generation_id != rb.generation_id
 
-    assert rows(db, "SELECT tenant_id, state, is_latest FROM documents ORDER BY 1") == [
+    assert sorted(rows(db, "SELECT tenant_id, state, is_latest FROM documents")) == sorted([
         (ACME, "ACTIVE", True),
         (OTHER, "ACTIVE", True),
-    ]
+    ])
     ids_a = {r[0] for r in rows(db, "SELECT chunk_id FROM chunks WHERE tenant_id = %s", ACME)}
     ids_b = {r[0] for r in rows(db, "SELECT chunk_id FROM chunks WHERE tenant_id = %s", OTHER)}
     assert ids_a and ids_b and not ids_a & ids_b

@@ -7,7 +7,7 @@
   "version_action": "new",
   "previous_version": null,
   "content_hash": "sha256:f875b087f09e77cb19ce7e98e41cc9e1a02ea8ed3d5dfd50db50c7abea8568f3",
-  "tenant_id": "TENANT_ACME",
+  "tenant_id": "acme",
   "source_type": "pdf",
   "mime_type": "application/octet-stream",
   "title": "Remote Work Policy",

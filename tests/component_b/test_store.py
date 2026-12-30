@@ -214,7 +214,7 @@ def test_vector_query_uses_the_hnsw_index(db, capsys):
             "FROM (SELECT * FROM chunks LIMIT 1) c, generate_series(1, 20000) g"
         )
         conn.execute("ANALYZE chunks")
-        args = ("TENANT_ACME", ["group:all-employees"], str(query))
+        args = ("acme", ["group:all-employees"], str(query))
         plan = "\n".join(r[0] for r in conn.execute(sql, args))
         if "chunks_embedding_hnsw" not in plan:
             conn.execute("SET LOCAL enable_seqscan = off")

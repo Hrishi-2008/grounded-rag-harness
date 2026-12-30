@@ -20,7 +20,7 @@ from tests.component_b.helpers import FakeModel, load_fixture
 
 ROOT = Path(__file__).parents[2]
 SCHEMAS = ROOT / "contracts" / "schemas"
-TENANT = "TENANT_ACME"
+TENANT = "acme"
 
 
 def ctx(*principals, tenant=TENANT, request_id="req-c", **kw):

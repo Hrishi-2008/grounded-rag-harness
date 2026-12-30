@@ -9,7 +9,7 @@
   },
   "request": {
     "context": {
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "principals": [
         "group:all-employees"
       ],
@@ -18,9 +18,9 @@
       "trace_id": "TRACE-REQ-ORIGINS"
     },
     "chunk_ids": [
-      "4ceda7c14a788a970807",
-      "d8db68cdd4b1c9a6510a",
-      "5fa055af5192723b538a",
+      "c69c5783196d0f80daf3",
+      "7b4067726add4136ca10",
+      "58f2b51da09e6d35bf39",
       "no-such-chunk"
     ]
   },
@@ -28,8 +28,8 @@
     {
       "schema_version": "component-b.chunk-origin.v1",
       "offset_unit": "unicode_code_point",
-      "chunk_id": "4ceda7c14a788a970807",
-      "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+      "chunk_id": "c69c5783196d0f80daf3",
+      "generation_id": "b4dd327205c7604c010be89d1d858ad2f719325099982b80acdc3e62294cb44d",
       "representation_id": null,
       "exact_digest": "sha256:1904fa1d179244c2de559ac613bb92de602fe10560506ed200d93bf0feaad8ea",
       "text_hash": "sha256:1904fa1d179244c2de559ac613bb92de602fe10560506ed200d93bf0feaad8ea",
@@ -49,7 +49,7 @@
             "start": 1,
             "end": 1,
             "ref": null,
-            "page_label": "1"
+            "page_label": null
           },
           "block_start": 19,
           "block_end": 58
@@ -64,8 +64,8 @@
     {
       "schema_version": "component-b.chunk-origin.v1",
       "offset_unit": "unicode_code_point",
-      "chunk_id": "d8db68cdd4b1c9a6510a",
-      "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+      "chunk_id": "7b4067726add4136ca10",
+      "generation_id": "76e9b10a32d6504d7aa4a5c062ea31f2ca2a22251cf6d48d240e14adba5f486f",
       "representation_id": null,
       "exact_digest": "sha256:d13030dfd2daf39b2cb78e8cac875a264e3c196f44ca2c1673c5d27d3dfb18bb",
       "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
@@ -186,8 +186,8 @@
     {
       "schema_version": "component-b.chunk-origin.v1",
       "offset_unit": "unicode_code_point",
-      "chunk_id": "5fa055af5192723b538a",
-      "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+      "chunk_id": "58f2b51da09e6d35bf39",
+      "generation_id": "76e9b10a32d6504d7aa4a5c062ea31f2ca2a22251cf6d48d240e14adba5f486f",
       "representation_id": null,
       "exact_digest": "sha256:1904fa1d179244c2de559ac613bb92de602fe10560506ed200d93bf0feaad8ea",
       "text_hash": "sha256:1904fa1d179244c2de559ac613bb92de602fe10560506ed200d93bf0feaad8ea",

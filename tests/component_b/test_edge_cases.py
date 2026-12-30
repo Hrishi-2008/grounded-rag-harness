@@ -31,7 +31,7 @@ from tests.component_b.helpers import (
 DISCLAIMER = "This document is confidential and may not be shared outside the company."
 
 
-def ctx(*principals, tenant="TENANT_ACME"):
+def ctx(*principals, tenant="acme"):
     return SearchContext(
         tenant_id=tenant,
         principals=list(principals) or ["group:all-employees"],

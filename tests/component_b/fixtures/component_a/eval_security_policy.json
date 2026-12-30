@@ -7,7 +7,7 @@
   "version_action": "new",
   "previous_version": null,
   "content_hash": "sha256:0de87da13864df465d042cfa4eb6ec4a2876b42d37614b67df7c67f6f3a7ff8c",
-  "tenant_id": "TENANT_ACME",
+  "tenant_id": "acme",
   "source_type": "pdf",
   "mime_type": "application/octet-stream",
   "title": "Information Security Policy",

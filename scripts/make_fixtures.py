@@ -33,7 +33,7 @@ def manifest(**fields) -> dict:
 MANIFESTS = {
     # doc_type left out on purpose: the folder rule /hr/policies/* gives "policy".
     "handbook_pdf": manifest(
-        document_id="DOC001", tenant_id="TENANT_ACME", source_path="/hr/policies/handbook.pdf"
+        document_id="DOC001", tenant_id="acme", source_path="/hr/policies/handbook.pdf"
     ),
     "handbook_pdf_v2": manifest(
         document_id="DOC001",
