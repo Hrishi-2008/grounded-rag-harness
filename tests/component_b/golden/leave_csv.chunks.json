@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "dd3fdb4a9ee093952ed7",
+      "parent_id": "70b507a14c6c25e3f5e8",
       "document_id": "DOC004",
       "document_version": "v1",
       "text": "Employee level | Annual leave | Note\nIntern | 10 days | Pro-rated, from joining\nAssociate | 20 days | Two lines: first, second\nManager | 25 days | —",
@@ -21,11 +21,11 @@
   ],
   "children": [
     {
-      "chunk_id": "c7490f60b8ee109f345f",
-      "parent_id": "dd3fdb4a9ee093952ed7",
+      "chunk_id": "f973435c6b1fdeacbf1b",
+      "parent_id": "70b507a14c6c25e3f5e8",
       "document_id": "DOC004",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Employee level | Annual leave | Note\nIntern | 10 days | Pro-rated, from joining\nAssociate | 20 days | Two lines: first, second\nManager | 25 days | —",
       "context_header": "leave.csv > Segment 1",
       "chunk_type": "table",
@@ -58,7 +58,7 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-75cfb10398c0",
+        "trace_id": "TRACE-399b0b3ee928",
         "source_block_ids": [
           "s1-b1"
         ]

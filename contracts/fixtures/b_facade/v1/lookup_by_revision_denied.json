@@ -7,7 +7,7 @@
   },
   "request": {
     "context": {
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "principals": [
         "group:all-employees"
       ],
@@ -19,7 +19,7 @@
       {
         "document_id": "DOC003",
         "document_version": "v1",
-        "generation_id": "7d2b77f10084a1e3c384eaf911957e6fb35f0988d84ea7f57f82dccb25ece057",
+        "generation_id": "cddd5e84fcbbbdad04f8587a2875403fd7dad0ef82d1bfb3eeb6672e4c333839",
         "chunk_ids": null
       }
     ]

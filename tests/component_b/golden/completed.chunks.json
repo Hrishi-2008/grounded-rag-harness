@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "3b6e986b959486e2392e",
+      "parent_id": "947a2b796deede0478a0",
       "document_id": "DOC002",
       "document_version": "v1",
       "text": "The office is closed on 26 January and 15 August. Requests for leave go through the HR portal.",
@@ -21,11 +21,11 @@
   ],
   "children": [
     {
-      "chunk_id": "62f61874dd9fca425104",
-      "parent_id": "3b6e986b959486e2392e",
+      "chunk_id": "6ef0d7a1feaea6c08a4c",
+      "parent_id": "947a2b796deede0478a0",
       "document_id": "DOC002",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "The office is closed on 26 January and 15 August. Requests for leave go through the HR portal.",
       "context_header": "Holiday calendar 2027",
       "chunk_type": "text",

@@ -5,8 +5,8 @@
   "origin": {
     "schema_version": "component-b.chunk-origin.v1",
     "offset_unit": "unicode_code_point",
-    "chunk_id": "6ea5ad3c9448c894b57e",
-    "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+    "chunk_id": "c8c9602451722839792e",
+    "generation_id": "b4dd327205c7604c010be89d1d858ad2f719325099982b80acdc3e62294cb44d",
     "representation_id": null,
     "exact_digest": "sha256:d13030dfd2daf39b2cb78e8cac875a264e3c196f44ca2c1673c5d27d3dfb18bb",
     "text_hash": "sha256:14a8a1c0d9be3994d4d26e51175a0066b4c7416de5c99e1433c8b1c746a78a63",
@@ -38,7 +38,7 @@
           "start": 2,
           "end": 2,
           "ref": null,
-          "page_label": "2"
+          "page_label": null
         },
         "row_index": 0,
         "column_index": 0,
@@ -62,7 +62,7 @@
           "start": 2,
           "end": 2,
           "ref": null,
-          "page_label": "2"
+          "page_label": null
         },
         "row_index": 0,
         "column_index": 1,
@@ -86,7 +86,7 @@
           "start": 2,
           "end": 2,
           "ref": null,
-          "page_label": "2"
+          "page_label": null
         },
         "row_index": 1,
         "column_index": 0,
@@ -110,7 +110,7 @@
           "start": 2,
           "end": 2,
           "ref": null,
-          "page_label": "2"
+          "page_label": null
         },
         "row_index": 1,
         "column_index": 1,

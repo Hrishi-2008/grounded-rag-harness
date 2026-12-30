@@ -30,7 +30,7 @@ from component_b.store.db import default_dsn  # noqa: E402
 from tests.component_b.helpers import FakeModel, load_fixture  # noqa: E402
 
 OUT_DIR = ROOT / "contracts" / "fixtures" / "b_facade" / "v1"
-TENANT = "TENANT_ACME"
+TENANT = "acme"
 QUERY = "paid leave days per year"
 # name -> allowed_groups: the TXT document is HR only, so there is something to be denied
 CORPUS = {

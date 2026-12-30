@@ -6,7 +6,7 @@
   },
   "request": {
     "context": {
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "principals": [
         "group:all-employees"
       ],

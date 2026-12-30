@@ -2,14 +2,14 @@
   "description": "Refused: table t1 claims page 1 but its table block is on page 2.",
   "record": {
     "schema_version": "1.0",
-    "ingestion_id": "ING-20261223-d64460c7",
-    "trace_id": "TRACE-74ab3dd037b4",
+    "ingestion_id": "ING-20261227-de789960",
+    "trace_id": "TRACE-a206f2c1c0b2",
     "document_id": "DOC001",
     "document_version": "v1",
     "version_action": "new",
     "previous_version": null,
     "content_hash": "sha256:3b65822c748fbf8552a8f3f5d2711fc5144faeade93f3b696c9018581bdce1bc",
-    "tenant_id": "TENANT_ACME",
+    "tenant_id": "acme",
     "source_type": "pdf",
     "mime_type": "application/pdf",
     "title": "Employee Handbook 2026",
@@ -18,13 +18,13 @@
     "provenance": {
       "source_id": "hr-portal",
       "source_ref": "hr-portal://documents/handbook_pdf",
-      "ingested_at": "2026-12-23T15:30:59.360056Z",
-      "pipeline_version": "component-a/1.0.0",
+      "ingested_at": "2026-12-27T13:48:47.134887Z",
+      "pipeline_version": "component-a/1.2.0",
       "extractors": {
         "pdf": "pdfplumber-0.11.11"
       },
       "security_policy_version": "sec-v1",
-      "redaction_policy_version": "redact-v1"
+      "redaction_policy_version": "redact-v2"
     },
     "access_context": {
       "supplied_by": "hr-portal",
@@ -36,7 +36,7 @@
     "pages": [
       {
         "page_number": 1,
-        "page_label": "1",
+        "page_label": null,
         "location": {
           "kind": "page",
           "start": 1,
@@ -97,7 +97,7 @@
       },
       {
         "page_number": 2,
-        "page_label": "2",
+        "page_label": null,
         "location": {
           "kind": "page",
           "start": 2,
@@ -192,7 +192,7 @@
   },
   "manifest": {
     "document_id": "DOC001",
-    "tenant_id": "TENANT_ACME",
+    "tenant_id": "acme",
     "source_path": "/hr/policies/handbook.pdf",
     "filename": null,
     "doc_type": null,
@@ -204,7 +204,7 @@
   },
   "expected_error": {
     "error_code": "B_SOURCE_MAP_AMBIGUOUS",
-    "message": "no unambiguous source map for chunk 6ea5ad3c9448c894b57e: table t1 says page 1, its block is on 2",
+    "message": "no unambiguous source map for chunk c8c9602451722839792e: table t1 says page 1, its block is on 2",
     "retryable": false,
     "stage": "M2_chunk_origin",
     "document_id": "DOC001",

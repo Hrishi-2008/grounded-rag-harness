@@ -23,7 +23,7 @@ from scripts import reembed
 from tests.component_b.helpers import FakeModel, enriched_fixture, load_a, load_fixture
 
 S = DocumentState
-TENANT = "TENANT_ACME"
+TENANT = "acme"
 NEXT_MODEL, NEXT_REV = "test/next-model", "rev1"
 NEXT_DIM = 768
 

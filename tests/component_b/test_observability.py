@@ -45,7 +45,7 @@ def world(db):
 
 def ctx(principals=None, request_id="req-obs-1"):
     return SearchContext(
-        tenant_id="TENANT_ACME",
+        tenant_id="acme",
         principals=principals or ["group:all-employees"],
         request_id=request_id,
         deadline_ms=10_000,
@@ -115,7 +115,7 @@ def test_each_facade_call_has_a_span_with_request_id_and_trace_id(world, spans):
     got = {s.name: s for s in spans.get_finished_spans()}
     for op in ("vector_search", "keyword_search", "get_chunks", "get_parent", "get_neighbors"):
         attrs = got[f"b.facade.{op}"].attributes
-        assert attrs["b.request_id"] == "req-span" and attrs["b.tenant_id"] == "TENANT_ACME"
+        assert attrs["b.request_id"] == "req-span" and attrs["b.tenant_id"] == "acme"
         assert len(attrs["b.trace_id"]) == 32
         assert attrs["b.status"] == "ok"
     assert "b.facade.health" in got
@@ -131,7 +131,7 @@ def test_one_json_log_line_per_facade_call_with_the_agreed_fields(world, caplog)
     for line, op in ((v, "vector_search"), (k, "keyword_search")):
         assert set(line) == LOG_KEYS
         assert line["op"] == op and line["component"] == "B" and line["status"] == "ok"
-        assert line["tenant_id"] == "TENANT_ACME" and line["acl_dropped"] == 0
+        assert line["tenant_id"] == "acme" and line["acl_dropped"] == 0
         assert line["embedding_version"].startswith("BAAI/bge-small-en-v1.5@")
         assert isinstance(line["took_ms"], int) and line["trace_id"] is None  # no SDK tracer
     assert (v["request_id"], v["k"], v["returned"]) == ("r-v", 7, 4)
@@ -192,7 +192,7 @@ def test_query_text_goes_only_to_the_audit_table(world):
         ).fetchone()[0]
     kw, vec = rows
     assert kw[0] == "keyword_search" and kw[1] == SECRET_QUERY
-    assert kw[2] == "TENANT_ACME" and kw[3] == ["group:all-employees", "group:eng"]
+    assert kw[2] == "acme" and kw[3] == ["group:all-employees", "group:eng"]
     assert kw[4]["doc_type"] == ["policy"] and kw[5] == 5
     assert kw[6] == [x.chunk.chunk_id for x in r.results] and kw[7] == 0 and kw[8] == "ok"
     assert vec[0] == "vector_search" and vec[1] is None  # a vector is not text

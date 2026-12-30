@@ -5,8 +5,8 @@
   "origin": {
     "schema_version": "component-b.chunk-origin.v1",
     "offset_unit": "unicode_code_point",
-    "chunk_id": "e7ef304420003177095e",
-    "generation_id": "573859ed923eea4e0a07f0f37159a7aeb27c4eb9956b27d0aa5253ae7246c1ef",
+    "chunk_id": "ec6f44837f48a82f0342",
+    "generation_id": "76e9b10a32d6504d7aa4a5c062ea31f2ca2a22251cf6d48d240e14adba5f486f",
     "representation_id": null,
     "exact_digest": "sha256:9ed29f997899c46c88f6b6a9ec160878e18a31abe551e53eb62ae8a818a6cee2",
     "text_hash": "sha256:ee4c78ccbc608a2cfd6fe9f67656d63291d1de5783973eaa20f12e5f832fe779",

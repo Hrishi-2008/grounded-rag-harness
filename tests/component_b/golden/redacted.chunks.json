@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "6d60d80e8f73013a8a73",
+      "parent_id": "092f9a57f7e7cffaa2da",
       "document_id": "DOC001",
       "document_version": "v2",
       "text": "This section describes leave, insurance and learning benefits.",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "parent_id": "c6d58d768a005c114a37",
+      "parent_id": "4deab2f99469b3af51aa",
       "document_id": "DOC001",
       "document_version": "v2",
       "text": "Paid leave is 20 days. Contact [PERSON] at [EMAIL].",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "parent_id": "77b36c38175329d6443d",
+      "parent_id": "8e16f8bca308d0cc675d",
       "document_id": "DOC001",
       "document_version": "v2",
       "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
@@ -59,11 +59,11 @@
   ],
   "children": [
     {
-      "chunk_id": "79f1c5cbe2a81c602159",
-      "parent_id": "6d60d80e8f73013a8a73",
+      "chunk_id": "8592ba8def1545004981",
+      "parent_id": "092f9a57f7e7cffaa2da",
       "document_id": "DOC001",
       "document_version": "v2",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "This section describes leave, insurance and learning benefits.",
       "context_header": "Employee Handbook 2026 > 4 Employee Benefits",
       "chunk_type": "text",
@@ -104,11 +104,11 @@
       "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "7cdf78c944b977a10c27",
-      "parent_id": "c6d58d768a005c114a37",
+      "chunk_id": "61c4de747ea7338c0d76",
+      "parent_id": "4deab2f99469b3af51aa",
       "document_id": "DOC001",
       "document_version": "v2",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Paid leave is 20 days. Contact [PERSON] at [EMAIL].",
       "context_header": "Employee Handbook 2026 > 4 Employee Benefits > 4.2 Leave Policy",
       "chunk_type": "text",
@@ -150,11 +150,11 @@
       "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "4884ecf05dc2a559d485",
-      "parent_id": "77b36c38175329d6443d",
+      "chunk_id": "ab308031ceb17b9ded0c",
+      "parent_id": "8e16f8bca308d0cc675d",
       "document_id": "DOC001",
       "document_version": "v2",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Employee level | Annual leave\nIntern | 10 days\nAssociate | 20 days",
       "context_header": "Employee Handbook 2026 > 4 Employee Benefits > 4.2 Leave Policy",
       "chunk_type": "table",

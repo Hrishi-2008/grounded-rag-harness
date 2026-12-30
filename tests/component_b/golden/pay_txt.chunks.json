@@ -1,7 +1,7 @@
 {
   "parents": [
     {
-      "parent_id": "e68d261032c6f7dfc4fe",
+      "parent_id": "0157c7f8e6ac7a3bf25e",
       "document_id": "DOC003",
       "document_version": "v1",
       "text": "Salary band: ₹50,000 to ₹80,000 per month. Cold-room limit: −10°C; notice period 10–15 days.",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "parent_id": "3fed81062e2020fbfbdb",
+      "parent_id": "e452c9a8f5435b37e65c",
       "document_id": "DOC003",
       "document_version": "v1",
       "text": "Water (H₂O) and café rules: café spelt with a combining accent.\n\n- Apply through the HR portal\n- Give two weeks notice",
@@ -40,11 +40,11 @@
   ],
   "children": [
     {
-      "chunk_id": "a8cbc5c99250702f7ddb",
-      "parent_id": "e68d261032c6f7dfc4fe",
+      "chunk_id": "b6249aa139c232b1ea2e",
+      "parent_id": "0157c7f8e6ac7a3bf25e",
       "document_id": "DOC003",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Salary band: ₹50,000 to ₹80,000 per month. Cold-room limit: −10°C; notice period 10–15 days.",
       "context_header": "Pay and leave",
       "chunk_type": "text",
@@ -77,7 +77,7 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-025007a8612d",
+        "trace_id": "TRACE-2074b9e1b24e",
         "source_block_ids": [
           "s1-b2"
         ]
@@ -85,11 +85,11 @@
       "chunker_version": "chunker-1.1.0"
     },
     {
-      "chunk_id": "b0cce04262950a2a482a",
-      "parent_id": "3fed81062e2020fbfbdb",
+      "chunk_id": "52af66b2e9c331ddb9eb",
+      "parent_id": "e452c9a8f5435b37e65c",
       "document_id": "DOC003",
       "document_version": "v1",
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "text": "Water (H₂O) and café rules: café spelt with a combining accent.\n\n- Apply through the HR portal\n- Give two weeks notice",
       "context_header": "Pay and leave > Section 4.2",
       "chunk_type": "text",
@@ -123,7 +123,7 @@
           "group:all-employees"
         ],
         "acl_version": 1,
-        "trace_id": "TRACE-025007a8612d",
+        "trace_id": "TRACE-2074b9e1b24e",
         "source_block_ids": [
           "s1-b4",
           "s1-b5"

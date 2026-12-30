@@ -7,7 +7,7 @@
   },
   "request": {
     "context": {
-      "tenant_id": "TENANT_ACME",
+      "tenant_id": "acme",
       "principals": [
         "group:all-employees"
       ],
@@ -19,16 +19,16 @@
       {
         "document_id": "DOC001",
         "document_version": "v1",
-        "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+        "generation_id": "b4dd327205c7604c010be89d1d858ad2f719325099982b80acdc3e62294cb44d",
         "chunk_ids": [
-          "4ceda7c14a788a970807",
-          "d8db68cdd4b1c9a6510a"
+          "c69c5783196d0f80daf3",
+          "7b4067726add4136ca10"
         ]
       },
       {
         "document_id": "DOC003",
         "document_version": "v1",
-        "generation_id": "7d2b77f10084a1e3c384eaf911957e6fb35f0988d84ea7f57f82dccb25ece057",
+        "generation_id": "cddd5e84fcbbbdad04f8587a2875403fd7dad0ef82d1bfb3eeb6672e4c333839",
         "chunk_ids": null
       }
     ]
@@ -36,21 +36,21 @@
   "response": {
     "schema_version": "component-b.lookup.v1",
     "request_id": "REQ-LOOKUP",
-    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1|bm25-v1|gen:63cecbd1cf20e7ac",
+    "index_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1|bm25-v1|gen:64daa608803990b4",
     "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1",
     "items": [
       {
         "document_id": "DOC001",
         "document_version": "v1",
-        "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+        "generation_id": "b4dd327205c7604c010be89d1d858ad2f719325099982b80acdc3e62294cb44d",
         "chunks": [
           {
             "chunk": {
-              "chunk_id": "4ceda7c14a788a970807",
-              "parent_id": "a1ae78785f2e56078894",
+              "chunk_id": "c69c5783196d0f80daf3",
+              "parent_id": "bd08454a9f84ef4ad5dc",
               "document_id": "DOC001",
               "document_version": "v1",
-              "tenant_id": "TENANT_ACME",
+              "tenant_id": "acme",
               "text": "This handbook applies to all employees.",
               "context_header": "Employee Handbook 2026 > Employee Handbook",
               "chunk_type": "text",
@@ -64,7 +64,7 @@
                 "start": 1,
                 "end": 1,
                 "ref": null,
-                "page_label": "1"
+                "page_label": null
               },
               "char_start": 19,
               "char_end": 58,
@@ -83,13 +83,13 @@
                   "group:all-employees"
                 ],
                 "acl_version": 1,
-                "trace_id": "TRACE-74ab3dd037b4",
+                "trace_id": "TRACE-a206f2c1c0b2",
                 "source_block_ids": [
                   "p1-b2"
                 ]
               },
               "chunker_version": "chunker-1.1.0",
-              "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+              "generation_id": "b4dd327205c7604c010be89d1d858ad2f719325099982b80acdc3e62294cb44d",
               "status": "ACTIVE",
               "is_latest": true,
               "embedding_version": "BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a|norm=l2|prefix=query-instr-v1"
@@ -97,8 +97,8 @@
             "origin": {
               "schema_version": "component-b.chunk-origin.v1",
               "offset_unit": "unicode_code_point",
-              "chunk_id": "4ceda7c14a788a970807",
-              "generation_id": "084b8c26d090c459c7d62059c105ccda9e4d2f81cc632971c617b64f8a0ade04",
+              "chunk_id": "c69c5783196d0f80daf3",
+              "generation_id": "b4dd327205c7604c010be89d1d858ad2f719325099982b80acdc3e62294cb44d",
               "representation_id": null,
               "exact_digest": "sha256:1904fa1d179244c2de559ac613bb92de602fe10560506ed200d93bf0feaad8ea",
               "text_hash": "sha256:1904fa1d179244c2de559ac613bb92de602fe10560506ed200d93bf0feaad8ea",
@@ -118,7 +118,7 @@
                     "start": 1,
                     "end": 1,
                     "ref": null,
-                    "page_label": "1"
+                    "page_label": null
                   },
                   "block_start": 19,
                   "block_end": 58

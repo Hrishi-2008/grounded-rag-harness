@@ -211,7 +211,7 @@ def test_other_contradictions_are_refused(fault, monkeypatch):
 # --- storage and facade ----------------------------------------------------------------------
 
 
-def ctx(*principals, tenant="TENANT_ACME"):
+def ctx(*principals, tenant="acme"):
     return SearchContext(
         tenant_id=tenant, principals=list(principals), request_id="r", deadline_ms=10_000
     )
@@ -265,7 +265,7 @@ def test_origins_are_removed_with_their_chunks(db):
         chunks, origins = conn.execute(count).fetchone()
         assert chunks == origins > 0
         conn.rollback()
-        delete(conn, "DOC001", "v1", tenant_id="TENANT_ACME")
+        delete(conn, "DOC001", "v1", tenant_id="acme")
         purge_deleted(conn, 0)
         assert conn.execute(count).fetchone() == (0, 0)
 

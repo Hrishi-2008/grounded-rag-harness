@@ -31,7 +31,7 @@ from component_b.store import ingest  # noqa: E402
 from tests.component_b.helpers import load_a, load_manifest  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden.jsonl"
-TENANT = "TENANT_ACME"
+TENANT = "acme"
 PRINCIPALS = ["group:all-employees"]
 K = 20
 
