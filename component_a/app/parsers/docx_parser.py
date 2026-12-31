@@ -50,7 +50,28 @@ def _has_merged_cells(table: DocxTable) -> bool:
     """True when cells span columns or rows. python-docx repeats a merged value in every cell it spans."""
     return any(tc.grid_span > 1 or tc.vMerge is not None for tr in table._tbl.tr_lst for tc in tr.tc_lst)
 
-
+def _margin_texts(document, part: str) -> list[str]:
+    """Unique text lines from every header or footer (part is "header" or "footer")."""
+    lines: list[str] = []
+    for section in document.sections:
+        parts = [getattr(section, part)]
+        if section.different_first_page_header_footer:
+            parts.append(getattr(section, f"first_page_{part}"))
+        if document.settings.odd_and_even_pages_header_footer:
+            parts.append(getattr(section, f"even_page_{part}"))
+        for margin in parts:
+            if margin.is_linked_to_previous:
+                continue
+            for element in margin.iter_inner_content():
+                if isinstance(element, DocxTable):
+                    raw = " | ".join(cell.text for row in element.rows for cell in row.cells)
+                else:
+                    raw = element.text
+                text = " ".join(raw.split())
+                if text and text not in lines:
+                    lines.append(text)
+    return lines
+    
 def parse_docx(data: bytes, settings: Settings) -> ParseResult:
     document = _open(data, settings.max_unzipped_size_mb * 1024 * 1024)
 
@@ -99,7 +120,17 @@ def parse_docx(data: bytes, settings: Settings) -> ParseResult:
             blocks.append(Block(block_id=next_id(), type=kind, text=payload, level=level,
                                 heading_path=heading_path, location=location))
         pages.append(make_page(blocks, Location(kind="paragraphs", start=section[0][3], end=section[-1][4])))
-
+    # Headers and footers have no paragraph number, so they follow the body as one extra section
+    position = max((item[4] for item in items), default=0)
+    next_id, blocks, start = BlockIds(f"s{len(pages) + 1}"), [], position + 1
+    for part in ("header", "footer"):
+        for text in _margin_texts(document, part):
+            position += 1
+            blocks.append(Block(block_id=next_id(), type="paragraph", text=text, level=None,
+                                heading_path=[part.title()],
+                                location=Location(kind="paragraphs", start=position, end=position)))
+    if blocks:
+        pages.append(make_page(blocks, Location(kind="paragraphs", start=start, end=position)))
     if not pages:
         pages = [make_page([], Location(kind="paragraphs", start=1, end=1))]
     external = any(rel.reltype == HYPERLINK and rel.is_external for rel in document.part.rels.values())
