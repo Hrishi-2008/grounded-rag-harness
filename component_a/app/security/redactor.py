@@ -52,6 +52,10 @@ NAME_HEADERS = {
     "manager name", "reporting manager", "staff name", "candidate name", "approved by", "requested by",
     "submitted by",
 }
+
+LABELLED_NAME = re.compile(
+    r"\b(?i:approver|approved by|reviewed by|manager|employee name)[ \t]*:[ \t]*"
+    r"(?P<name>[A-Z][a-z]+(?:[ \t]+[A-Z][a-z]*\.?)+)")
 PLACEHOLDER = re.compile(r"^(?:\[[A-Z_]+\]\s*)+$")
 
 
@@ -90,8 +94,10 @@ class Masker:
 
     def find(self, text: str, names: bool = True) -> list[Span]:
         entities = self.entities if names else self.rescan_entities
-        return merge(pii_spans(self.analyzer, text, entities, self.min_score) + secret_spans(text))
-
+        labelled = [(*m.span("name"), "PERSON") for m in LABELLED_NAME.finditer(text)] \
+            if names and self.person_entities else []
+        return merge(pii_spans(self.analyzer, text, entities, self.min_score) + secret_spans(text) + labelled)
+   
     def text(self, raw: str, count: bool = True) -> str:
         """Normalized and masked; identical text always gives identical output."""
         clean = normalize(raw)
