@@ -105,7 +105,7 @@ def test_14_same_bytes_after_a_failure_are_processed_again(tracker):
 def test_14_same_bytes_under_new_masking_rules_are_processed_again(tracker):
     pdf = f.text_pdf(["Paid leave is 20 days per year."])
     finish_ok(tracker, run(tracker, pdf))
-    again = run(tracker, pdf, redaction_policy_version="redact-v3")
+    again = run(tracker, pdf, redaction_policy_version="redact-v4")
     assert isinstance(again, Job) and again.version == 1
 
 
