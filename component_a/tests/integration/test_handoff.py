@@ -168,11 +168,11 @@ def test_a_narrower_access_list_reprocesses_and_replaces_the_old_one(tracker):
 def test_a_redaction_policy_change_gives_a_distinct_representation(tracker):
     data = f.canary_docx()                  # built once: a DOCX carries its build time, so rebuilding changes the bytes
     _, first = send(tracker, data, "contacts.docx")
-    _, second = send(tracker, data, "contacts.docx", settings=f.settings(redaction_policy_version="redact-v3"))
+    _, second = send(tracker, data, "contacts.docx", settings=f.settings(redaction_policy_version="redact-v4"))
     old, new = first.representation, second.representation
     assert (new.document_id, new.document_version, new.content_hash) == (old.document_id, old.document_version,
                                                                          old.content_hash)
-    assert new.policy_version.endswith("|redact-v3") and new.policy_version != old.policy_version
+    assert new.policy_version.endswith("|redact-v4") and new.policy_version != old.policy_version
     assert new.protected_digest != old.protected_digest and new.representation_action == "reprocess"
     assert delivery_problems({**json.loads(second.model_dump_json()),
                               "representation": old.model_dump(mode="json")}) != []   # old label, new text
