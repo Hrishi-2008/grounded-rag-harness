@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     pii_categories: list[str] = ["PERSON", "EMAIL", "PHONE", "GOV_ID"]   # ADDRESS once a tested recognizer passes
     pii_min_score: float = 0.3           # Presidio findings scored lower are ignored (phones score 0.4)
     security_policy_version: str = "sec-v1"
-    redaction_policy_version: str = "redact-v2"     # v2: "password is ..." secrets, names in tables
+    redaction_policy_version: str = "redact-v3"     # v3: Bearer tokens, names after labels
     pipeline_version: str = "component-a/1.2.0"
     # How allowed_groups are written in the signed access context (decision OD-01):
     #   bare       "all-employees": B adds the "group:" prefix once (B's current adapter)
