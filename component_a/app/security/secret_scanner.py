@@ -18,6 +18,7 @@ SECRET_RULES = [
     r"\b(?P<secret>AKIA[0-9A-Z]{16})\b",                                    # AWS access key ID
     r"\b(?P<secret>gh[pousr]_[A-Za-z0-9]{36})\b",                           # GitHub token
     r"\b(?P<secret>eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})",                    # JSON Web Token
+    r"(?i)\bbearer\s+(?P<secret>[\w.+/~=-]{16,})",                          # Bearer token
     r"://[^\s:/@]+:(?P<secret>(?!\[SECRET\])[^\s@/]+)@",                    # password inside a URL
     rf"(?i)\b{KEYWORDS}\s*[:=]\s*(?P<secret>(?!\[SECRET\])\S+)",             # password: hunter2
 ]
