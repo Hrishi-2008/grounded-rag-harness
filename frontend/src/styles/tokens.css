@@ -1,0 +1,169 @@
+/* ==========================================================================
+   Grounded RAG Harness — Canonical Design Tokens (Single Source of Truth)
+   Imported by BOTH routes: `/` (landing.css) and `/app` (index.css / App.css).
+   Single brand spot colour: Lime (#B5F23D / #A6E36B). Never purple/coral/orange.
+   Never use lime as text on white; lime fills always carry #111111 ink.
+   ========================================================================== */
+
+:root {
+  /* Page & Shell Surfaces */
+  --page-bg: #F3F4F2;
+  --shell-bg: #F3F4F2;
+  --surface: #FFFFFF;
+  --surface-muted: #F5F6F5;
+  --surface-2: #ECEEEA;
+  --surface-subtle: #F7F8F7;
+  --surface-dark: #1C1C1C;
+  --surface-dark-2: #262626;
+  --surface-dark-chip: rgba(255, 255, 255, 0.1);
+  --surface-topbar: rgba(243, 244, 242, 0.94);
+  --surface-overlay: rgba(255, 255, 255, 0.9);
+  --surface-disabled: #EFEFEF;
+  --surface-track: #E4E7E6;
+  --surface-switch-off: #D9DDDD;
+  --surface-skeleton-a: #F0F1F2;
+  --surface-skeleton-b: #E6E8E9;
+
+  /* Scope Card Gradient Stops (subtle lime glow into dark ink) */
+  --scope-glow: rgba(181, 242, 61, 0.28);
+  --scope-glow-mid: rgba(181, 242, 61, 0.06);
+  --scope-bg-start: #1E2412;
+  --scope-bg-mid: #141414;
+  --scope-bg-end: #0E0E0E;
+
+  /* Borders & Dividers */
+  --line: rgba(17, 17, 17, 0.07);
+  --line-strong: rgba(17, 17, 17, 0.14);
+  --line-hover: rgba(17, 17, 17, 0.26);
+  --line-dashed: rgba(17, 17, 17, 0.2);
+  --line-dark: rgba(255, 255, 255, 0.14);
+
+  /* Ink */
+  --ink: #111111;
+  --ink-2: #2A2A2A;
+  --text-secondary: #525866;
+  --text-muted: #6B7280;
+  --ink-muted: #6B7280;
+  --text-on-dark: #FFFFFF;
+  --text-on-dark-muted: rgba(255, 255, 255, 0.74);
+
+  /* Single Brand Accent: Lime */
+  --accent-lime: #B5F23D;
+  --accent-lime-hover: #A6E529;
+  --accent-lime-soft: #A6E36B;
+  --accent-lime-pale: #EDFAD2;
+  --accent-lime-pale-2: #F3FCE0;
+  --accent-lime-mark: #EAF98A;
+  --accent-lime-ring: rgba(181, 242, 61, 0.35);
+  --accent-lime-glow-soft: rgba(181, 242, 61, 0.16);
+  --illustration-accent: #B5F23D;
+
+  /* Semantic Colours (distinct from lime, >= 4.5:1 contrast for text) */
+  --success: #1F8A4C;
+  --success-bg: #E8F5ED;
+  --success-line: #B8DEC6;
+  --success-surface: #F6FBF8;
+
+  --warning: #9A6000;
+  --warning-dot: #D98A00;
+  --warning-bg: #FDF4E1;
+  --warning-line: #EED59F;
+
+  --danger: #B93232;
+  --danger-dot: #D64545;
+  --danger-bg: #FCECEB;
+  --danger-line: #F0C2BF;
+
+  --info: #2358B8;
+  --info-dot: #2F6FDE;
+  --info-bg: #ECF2FD;
+  --info-line: #C3D6F9;
+
+  --slate: #4B5563;
+  --slate-bg: #F3F4F6;
+  --slate-line: rgba(17, 17, 17, 0.08);
+  --slate-dot: #CBD5E1;
+
+  --sample-bg: #FDF4E1;
+  --sample-ink: #8A5300;
+  --sample-line: #EED59F;
+
+  /* File-type Badge Tokens */
+  --ft-pdf-bg: #FDECEC;
+  --ft-pdf-ink: #C62828;
+  --ft-docx-bg: #EBF2FE;
+  --ft-docx-ink: #1E56C5;
+  --ft-csv-bg: #E8F5ED;
+  --ft-csv-ink: #1F8A4C;
+  --ft-txt-bg: #ECEEEA;
+  --ft-txt-ink: #374151;
+
+  /* Dark JSON Viewer Syntax Tokens */
+  --json-bg: #1C1C1C;
+  --json-text: #F3F4F6;
+  --json-key: #B5F23D;
+  --json-str: #FFFFFF;
+  --json-num: #8FC4FF;
+  --json-bool: #A6E36B;
+  --json-null: #9CA3AF;
+
+  /* Legacy aliases */
+  --bg: var(--shell-bg);
+  --emerald: var(--success);
+  --emerald-bg: var(--success-bg);
+  --emerald-line: var(--success-line);
+  --amber: var(--warning);
+  --amber-bg: var(--warning-bg);
+  --amber-line: var(--warning-line);
+  --rose: var(--danger);
+  --rose-bg: var(--danger-bg);
+  --rose-line: var(--danger-line);
+  --cyan: var(--info);
+  --cyan-bg: var(--info-bg);
+  --cyan-line: var(--info-line);
+  --indigo: var(--info);
+  --indigo-bg: var(--info-bg);
+  --indigo-line: var(--info-line);
+  --accent: var(--ink);
+  --accent-bg: var(--accent-lime-pale);
+  --accent-line: var(--accent-lime-soft);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --text: var(--ink);
+  --text-dim: var(--text-secondary);
+
+  /* Typography */
+  --font-display: 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii & Spacing */
+  --r-card: 22px;
+  --r-tile: 16px;
+  --r-input: 14px;
+  --r-pill: 9999px;
+  --gap: 20px;
+  --pad-card: 24px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(17, 17, 17, 0.03), 0 8px 24px rgba(17, 17, 17, 0.03);
+  --shadow-float: 0 18px 46px rgba(17, 17, 17, 0.14);
+  --shadow-dark: 0 18px 44px rgba(17, 17, 17, 0.22);
+  --shadow-popover: 0 16px 40px rgba(17, 17, 17, 0.14);
+  --shadow-knob: 0 1px 3px rgba(17, 17, 17, 0.22);
+
+  /* Hatched empty progress bar pattern */
+  --hatch-bg: repeating-linear-gradient(
+    -45deg,
+    rgba(17, 17, 17, 0.02),
+    rgba(17, 17, 17, 0.02) 5px,
+    rgba(17, 17, 17, 0.085) 5px,
+    rgba(17, 17, 17, 0.085) 7px
+  );
+
+  /* Subtle dark utility shades */
+  --danger-on-dark: #FCA5A5;
+  --danger-on-dark-line: rgba(252, 165, 165, 0.35);
+  --light-btn-bg: rgba(255, 255, 255, 0.7);
+  --not-applied-bg: #F1F2F4;
+}

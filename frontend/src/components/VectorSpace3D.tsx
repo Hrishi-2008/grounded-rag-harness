@@ -1,7 +1,10 @@
-import React from 'react';
-import { PipelineScene3D } from './PipelineScene3D';
+import React, { Suspense, lazy } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import type { IdentityContext, KBDocument } from '../types/rag';
+
+const LazyPipelineScene3D = lazy(() =>
+  import('./PipelineScene3D').then((m) => ({ default: m.PipelineScene3D }))
+);
 
 interface VectorSpace3DProps {
   docs: KBDocument[];
@@ -22,30 +25,45 @@ export const VectorSpace3D: React.FC<VectorSpace3DProps> = ({ docs, identity, re
   const totalChunks = docs.flatMap((d) => d.chunks).length;
 
   return (
-    <div className="canvas-shell">
-      <div className="canvas-hud-top">
-        <div className="hud-pill">
-          <span style={{ color: '#146c43' }}>●</span> Allowed ({identity.tenant_id}): {visibleCount}/{totalChunks}
-        </div>
-        <div className="hud-pill">
-          <span style={{ color: '#ef4826' }}>●</span> ACL / Tenant Denied dimmed
-        </div>
+    <div className="vs-shell">
+      <div className="ov-scene-hud-top">
+        <span className="ov-hud-pill mono">
+          <span className="vs-dot vs-dot-allowed" aria-hidden="true" />
+          Allowed ({identity.tenant_id}): {visibleCount}/{totalChunks}
+        </span>
+        <span className="ov-hud-pill mono">
+          <span className="vs-dot vs-dot-denied" aria-hidden="true" />
+          ACL / Tenant denied (dimmed)
+        </span>
       </div>
       <ErrorBoundary fallbackTitle="WebGL Vector Space unavailable">
-        <PipelineScene3D
-          mode="vectors"
-          selectedComponent="B"
-          onSelectComponent={() => {}}
-          simulationPulse={{ active: false, variant: 'happy', key: 0 }}
-          docs={docs}
-          identity={identity}
-          reducedMotion={reducedMotion}
-          height={350}
-        />
+        <Suspense
+          fallback={
+            <div className="ov-scene-fallback" style={{ minHeight: 350 }}>
+              <div className="pulse-lime-dot" aria-hidden="true" />
+              <span className="mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                Loading 3D vector space…
+              </span>
+            </div>
+          }
+        >
+          <div style={{ width: '100%', flex: 1, display: 'flex', minHeight: 350 }}>
+            <LazyPipelineScene3D
+              mode="vectors"
+              selectedComponent="B"
+              onSelectComponent={() => {}}
+              simulationPulse={{ active: false, variant: 'happy', key: 0 }}
+              docs={docs}
+              identity={identity}
+              reducedMotion={reducedMotion}
+              height={350}
+            />
+          </div>
+        </Suspense>
       </ErrorBoundary>
-      <div className="canvas-hud-bottom">
-        <div className="hud-pill">Drag to orbit · Scroll to zoom</div>
-        <div className="hud-pill">bge-small-en-v1.5@v1 · 3D projection</div>
+      <div className="ov-scene-hud-bottom">
+        <span className="ov-hud-pill mono">Drag to orbit · Scroll to zoom</span>
+        <span className="ov-hud-pill mono">bge-small-en-v1.5@v1 · 3D projection</span>
       </div>
     </div>
   );

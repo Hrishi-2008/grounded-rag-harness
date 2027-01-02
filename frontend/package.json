@@ -10,7 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/inter": "^6.0.3",
+    "@fontsource/jetbrains-mono": "^6.0.3",
+    "@fontsource/poppins": "^6.0.0",
     "@types/three": "^0.188.0",
+    "framer-motion": "^15.1.0",
     "lucide-react": "^1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

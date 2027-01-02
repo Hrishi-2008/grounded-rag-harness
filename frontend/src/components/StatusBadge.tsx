@@ -10,7 +10,9 @@ const STATUS_TONE: Record<string, Tone> = {
   approved: 'emerald',
   completed: 'emerald',
   pass: 'emerald',
+  PASS: 'emerald',
   ok: 'emerald',
+  ALLOWED: 'emerald',
   PARTIAL: 'amber',
   STAGING: 'cyan',
   RECEIVED: 'slate',
@@ -32,6 +34,7 @@ const STATUS_TONE: Record<string, Tone> = {
   ERROR: 'rose',
   error: 'rose',
   fail: 'rose',
+  FAIL: 'rose',
   denied: 'rose',
   DELETED: 'rose',
   EMBED_FAILED: 'rose',
@@ -43,22 +46,12 @@ const STATUS_TONE: Record<string, Tone> = {
 export const StatusBadge: React.FC<{ value: string; tone?: Tone; dot?: boolean }> = ({
   value,
   tone,
-  dot = false,
+  dot = true,
 }) => {
   const resolved = tone ?? STATUS_TONE[value] ?? 'slate';
   return (
     <span className={`badge badge-${resolved}`}>
-      {dot && (
-        <span
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: '50%',
-            background: 'currentColor',
-            display: 'inline-block',
-          }}
-        />
-      )}
+      {dot && <span className="badge-dot" aria-hidden="true" />}
       {value}
     </span>
   );

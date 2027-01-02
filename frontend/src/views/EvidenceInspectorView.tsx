@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { api, type EvidenceVerifyResponse } from '../api/client';
+import { Illustration } from '../components/Illustration';
 import { StatusBadge } from '../components/StatusBadge';
 import { JsonViewer } from '../components/JsonViewer';
 import type { IdentityContext, KBDocument, QuerySimulationResult } from '../types/rag';
@@ -10,6 +11,21 @@ interface EvidenceInspectorViewProps {
   identity: IdentityContext;
   lastResult: QuerySimulationResult | null;
 }
+
+const TAMPER_CONTROLS = [
+  ['badDigest', 'Corrupt exact_digest / span_digest', 'Triggers Component E digest mismatch rejection'],
+  ['offsetDrift', 'Inject page-relative offset instead of chunk-relative', 'Triggers INVALID_OFFSET ([120, 301))'],
+  ['staleRep', 'Stale representation_id / generation', 'Triggers STALE_REPRESENTATION'],
+  ['attemptMismatch', 'Mismatch E (1-based) vs D (0-based) attempt', 'Triggers INVALID_RETRIEVAL guard'],
+  ['revokedGrant', 'Revoke ACL grant prior to read', 'Triggers AUTHORIZATION_CHANGED / SOURCE_UNAVAILABLE'],
+] as const;
+
+const AUTHORITY_ROWS = [
+  { rank: 1, level: 'approved', note: 'Ratified authoritative policy or runbook (preferred over all).' },
+  { rank: 2, level: 'draft', note: 'Unratified proposal — triggers conflict warning against approved.' },
+  { rank: 3, level: 'external', note: 'Partner SLA or third-party source.' },
+  { rank: 4, level: 'archived', note: 'Superseded historical version — audit only.' },
+];
 
 export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({
   docs,
@@ -66,192 +82,171 @@ export const EvidenceInspectorView: React.FC<EvidenceInspectorViewProps> = ({
   const end = verifyRes?.end ?? quoteText.length;
 
   return (
-    <div className="page-stack">
-      {/* Fail-Closed Gate Status Banner */}
-      <div
-        className="card"
-        style={{
-          borderColor: gatePassed ? 'var(--emerald-line)' : 'var(--rose-line)',
-          background: gatePassed ? '#f5fbf7' : '#fff5f2',
-        }}
-      >
-        <div
-          className="card-body"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            {gatePassed ? <ShieldCheck size={28} color="#146c43" /> : <ShieldAlert size={28} color="#c63513" />}
-            <div>
-              <div
-                style={{
-                  fontFamily: 'var(--display)',
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: gatePassed ? 'var(--emerald)' : 'var(--rose)',
-                }}
-              >
-                {loading
-                  ? 'VERIFYING WITH COMPONENT E…'
-                  : gatePassed
-                  ? 'COMPONENT E RELEASE GATE: COMMIT ALLOWED'
-                  : 'COMPONENT E RELEASE GATE: BLOCKED (FAIL-CLOSED)'}
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                {gatePassed
-                  ? 'Real component_e.b_registry.lookup_chunk_to_source & Source.citation() verified all bindings, digests, offsets, and grants.'
-                  : `${failures.length} real Component E contract violation(s) raised before publication / replay.`}
-              </div>
+    <div className="ev-stack">
+      {/* Release-Gate Banner (soft lime when allowed, soft red when blocked) */}
+      <section className={`ev-gate-banner ${gatePassed ? 'is-pass' : 'is-block'}`} role="status">
+        <div className="ev-gate-main">
+          <div className="ev-gate-icon" aria-hidden="true">
+            {gatePassed ? (
+              <ShieldCheck size={28} strokeWidth={1.75} />
+            ) : (
+              <ShieldAlert size={28} strokeWidth={1.75} />
+            )}
+          </div>
+          <div>
+            <div className="ev-gate-title">
+              {loading
+                ? 'Verifying with Component E…'
+                : gatePassed
+                ? 'Component E release gate: commit allowed'
+                : 'Component E release gate: blocked (fail-closed)'}
+            </div>
+            <p className="ev-gate-desc">
+              {gatePassed
+                ? 'lookup_chunk_to_source & Source.citation() verified bindings, digests, offsets, and active ACL grants.'
+                : `${failures.length} contract violation(s) raised before publication or replay.`}
+            </p>
+            <div style={{ marginTop: 10 }}>
+              <StatusBadge value={gatePassed ? 'COMMITTED' : 'ABORTED'} tone={gatePassed ? 'emerald' : 'rose'} />
             </div>
           </div>
-          <StatusBadge value={gatePassed ? 'COMMITTED' : 'ABORTED'} tone={gatePassed ? 'emerald' : 'rose'} dot />
         </div>
-      </div>
+
+        <div className="ev-gate-art">
+          <Illustration
+            name="evidence-gate"
+            alt="Character stamping a checklist beside a barrier gate"
+            maxWidth={210}
+          />
+        </div>
+      </section>
 
       <div className="grid-2">
-        {/* Tamper Simulator */}
-        <div className="card">
-          <div className="card-header">
+        {/* 5 Tamper Toggles Card */}
+        <section className="card">
+          <div className="card-head">
             <div>
-              <h2 className="card-title">Live Tamper & Invariant Gate</h2>
-              <p className="card-subtitle">Each toggle calls POST /api/evidence/verify against real Component E.</p>
+              <h2 className="card-title">Tamper & invariant gate</h2>
+              <p className="card-sub">Each toggle calls POST /api/evidence/verify against Component E</p>
             </div>
-            <Lock size={15} color="#ef4826" />
+            <Lock size={16} strokeWidth={1.75} aria-hidden="true" />
           </div>
-          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-            {([
-              ['badDigest', 'Corrupt exact_digest / span_digest', 'Triggers real Component E digest mismatch rejection'],
-              ['offsetDrift', 'Inject page-relative offset instead of chunk-relative', 'Triggers real INVALID_OFFSET ([120, 301))'],
-              ['staleRep', 'Stale representation_id / generation', 'Triggers real STALE_REPRESENTATION'],
-              ['attemptMismatch', 'Mismatch E (1-based) vs D (0-based) attempt', 'Triggers INVALID_RETRIEVAL guard'],
-              ['revokedGrant', 'Revoke ACL grant prior to read', 'Triggers real AUTHORIZATION_CHANGED / SOURCE_UNAVAILABLE'],
-            ] as const).map(([key, title, desc]) => (
-              <div key={key} className="toggle-row">
+
+          <div className="stack" style={{ gap: 10 }}>
+            {TAMPER_CONTROLS.map(([key, title, desc]) => (
+              <div key={key} className="ev-toggle-row">
                 <div>
-                  <div style={{ color: 'var(--text-primary)', fontWeight: 550, fontSize: 12.2 }}>{title}</div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{desc}</div>
+                  <div className="ev-toggle-title">{title}</div>
+                  <div className="ev-toggle-desc">{desc}</div>
                 </div>
                 <button
                   type="button"
-                  className={`switch ${tamper[key] ? 'on' : ''}`}
-                  style={tamper[key] ? { background: '#ef4826' } : undefined}
-                  onClick={() => setTamper((p) => ({ ...p, [key]: !p[key] }))}
+                  role="switch"
+                  aria-checked={tamper[key]}
                   aria-label={title}
+                  className="toggle-switch"
+                  onClick={() => setTamper((p) => ({ ...p, [key]: !p[key] }))}
                 />
               </div>
             ))}
 
             {failures.length > 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
+              <div className="stack" style={{ gap: 8, marginTop: 8 }}>
                 {failures.map((f, i) => (
-                  <div
-                    key={i}
-                    className="kv-box"
-                    style={{ borderColor: 'var(--rose-line)', background: '#fff5f2' }}
-                  >
-                    <div className="mono" style={{ fontSize: 11, fontWeight: 700, color: 'var(--rose)' }}>{f.code}</div>
-                    <div style={{ fontSize: 11.8, color: 'var(--text-secondary)', marginTop: 2 }}>{f.reason}</div>
+                  <div key={i} className="ev-failure-card">
+                    <div className="mono ev-failure-code">{f.code}</div>
+                    <div className="ev-failure-reason">{f.reason}</div>
                   </div>
                 ))}
               </div>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Span Frame Visualizer + Authority Hierarchy */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title">Offset Coordinate Frame Check</h2>
+        {/* Offset Frame Check + Authority Hierarchy */}
+        <div className="stack" style={{ gap: 20 }}>
+          <section className="card">
+            <div className="card-head">
+              <div>
+                <h2 className="card-title">Offset coordinate frame check</h2>
+                <p className="card-sub">Chunk-relative vs. page-relative Unicode code points</p>
+              </div>
               <StatusBadge
                 value={tamper.offsetDrift ? 'INVALID_OFFSET' : 'CODE-POINT ALIGNED'}
                 tone={tamper.offsetDrift ? 'rose' : 'emerald'}
               />
             </div>
-            <div className="card-body">
-              <div className="kv-grid" style={{ marginBottom: 10 }}>
-                <div className="kv-box">
-                  <div className="kv-k">D / E Chunk-Relative</div>
-                  <div className="kv-v" style={{ color: tamper.offsetDrift ? 'var(--rose)' : 'var(--emerald)' }}>
-                    [{start}, {end}) len={quoteText.length}
-                  </div>
-                </div>
-                <div className="kv-box">
-                  <div className="kv-k">B Page-Relative</div>
-                  <div className="kv-v">
-                    p.{verifyRes?.page_start ?? sampleChunk?.page_start ?? '—'} [{verifyRes?.page_char_start ?? 0}, {verifyRes?.page_char_end ?? quoteText.length})
-                  </div>
-                </div>
-              </div>
-              <div
-                style={{
-                  background: 'var(--bg-input)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 6,
-                  padding: 12,
-                  fontSize: 12.6,
-                  lineHeight: 1.65,
-                }}
-              >
-                {tamper.offsetDrift ? (
-                  <>
-                    <span style={{ opacity: 0.45 }}>{quoteText.slice(0, start)}</span>
-                    <span className="span-highlight-tampered">{quoteText.slice(start, end) || '[OUT OF BOUNDS]'}</span>
-                    <span className="mono" style={{ display: 'block', marginTop: 6, color: 'var(--rose)', fontSize: 11 }}>
-                      ✖ Error: requested end offset 301 exceeds chunk length {quoteText.length}
-                    </span>
-                  </>
-                ) : (
-                  <span className="span-highlight">{quoteText}</span>
-                )}
-              </div>
-            </div>
-          </div>
 
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title">Component D Authority Hierarchy (Stage 4)</h2>
-            </div>
-            <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-              {[
-                { rank: 1, level: 'approved', note: 'Ratified authoritative policy / runbook (preferred over all)' },
-                { rank: 2, level: 'draft', note: 'Unratified proposal — triggers conflict warning vs approved' },
-                { rank: 3, level: 'external', note: 'Partner SLA / third-party source' },
-                { rank: 4, level: 'archived', note: 'Superseded historical version — audit only' },
-              ].map((item) => (
+            <div className="grid-2" style={{ gap: 10, marginBottom: 12 }}>
+              <div className="tile">
+                <div className="mono ov-tile-k">D / E chunk-relative</div>
                 <div
-                  key={item.level}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '7px 10px',
-                    borderRadius: 6,
-                    background: 'var(--paper-alt)',
-                    border: '1px solid var(--line-soft)',
-                  }}
+                  className="mono q-meta-val"
+                  style={{ color: tamper.offsetDrift ? 'var(--danger)' : 'var(--success)', fontWeight: 600 }}
                 >
-                  <span className="mono" style={{ color: 'var(--ink-muted)', fontWeight: 700, width: 20 }}>
-                    #{item.rank}
-                  </span>
+                  [{start}, {end}) len={quoteText.length}
+                </div>
+              </div>
+              <div className="tile">
+                <div className="mono ov-tile-k">B page-relative</div>
+                <div className="mono q-meta-val" style={{ fontWeight: 600 }}>
+                  p.{verifyRes?.page_start ?? sampleChunk?.page_start ?? '—'} [{verifyRes?.page_char_start ?? 0},{' '}
+                  {verifyRes?.page_char_end ?? quoteText.length})
+                </div>
+              </div>
+            </div>
+
+            <div className="q-quote-box">
+              {tamper.offsetDrift ? (
+                <>
+                  <span style={{ opacity: 0.45 }}>{quoteText.slice(0, start)}</span>
+                  <mark className="ev-tampered-mark">
+                    {quoteText.slice(start, end) || '[OUT OF BOUNDS]'}
+                  </mark>
+                  <div className="mono" style={{ marginTop: 8, color: 'var(--danger)', fontSize: 11.5 }}>
+                    Error: requested end offset 301 exceeds chunk length {quoteText.length}
+                  </div>
+                </>
+              ) : (
+                <mark className="lime-highlight">{quoteText}</mark>
+              )}
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <div>
+                <h2 className="card-title">Authority hierarchy (Stage 4)</h2>
+                <p className="card-sub">Resolution priority when claims overlap</p>
+              </div>
+            </div>
+
+            <div className="stack" style={{ gap: 8 }}>
+              {AUTHORITY_ROWS.map((item) => (
+                <div key={item.level} className="ev-authority-row">
+                  <span className="ev-auth-rank mono">{item.rank}</span>
                   <StatusBadge value={item.level} />
-                  <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>{item.note}</span>
-                  {item.rank === 1 && <CheckCircle2 size={14} color="#146c43" style={{ marginLeft: 'auto' }} />}
+                  <span className="ev-auth-note">{item.note}</span>
+                  {item.rank === 1 && (
+                    <CheckCircle2 size={15} color="var(--success)" style={{ marginLeft: 'auto', flexShrink: 0 }} aria-hidden="true" />
+                  )}
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         </div>
       </div>
 
-      {/* Live SupportMap Sidecar Wire */}
-      <div className="card">
-        <div className="card-header">
-          <h2 className="card-title">Live SupportMap Verification Response (component-d.support-map.v1)</h2>
+      {/* SupportMap JSON Viewer (Dark #1C1C1C card) */}
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <h2 className="card-title">SupportMap verification response</h2>
+            <p className="card-sub mono">component-d.support-map.v1</p>
+          </div>
         </div>
-        <div className="card-body">
-          <JsonViewer maxHeight={260} data={verifyRes?.wire ?? { status: 'loading' }} />
-        </div>
-      </div>
+        <JsonViewer maxHeight={280} data={verifyRes?.wire ?? { status: 'loading' }} />
+      </section>
     </div>
   );
 };

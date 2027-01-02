@@ -21,15 +21,17 @@ interface NodeSpec {
   pos: [number, number, number];
   color: number;
   hex: string;
+  ringColor: number;
 }
 
+// Restyled to REF-A/REF-B palette: lime, black, white, light greys only (no red/blue/brown)
 const ARCH_NODES: NodeSpec[] = [
-  { id: 'A', label: 'A · Intake', sublabel: 'Parse & redact', pos: [-4.2, 1.75, -1.1], color: 0x191916, hex: '#191916' },
-  { id: 'B', label: 'B · Index', sublabel: 'ParadeDB · ACL', pos: [-1.05, 0.85, -1.1], color: 0x3949ab, hex: '#3949ab' },
-  { id: 'C', label: 'C · Retrieve', sublabel: 'BM25 + Vec RRF', pos: [0.35, -1.05, 1.25], color: 0x0f5f7a, hex: '#0f5f7a' },
-  { id: 'D', label: 'D · Assess', sublabel: '8-stage proof', pos: [3.15, -0.35, 0.95], color: 0xef4826, hex: '#ef4826' },
-  { id: 'E', label: 'E · Verify', sublabel: 'Fail-closed', pos: [2.65, 1.65, -0.35], color: 0x146c43, hex: '#146c43' },
-  { id: 'BASE', label: 'rag_base', sublabel: 'BaseHarness', pos: [-3.7, -1.15, 1.2], color: 0x9c5700, hex: '#9c5700' },
+  { id: 'A', label: 'A · Intake', sublabel: 'Parse & redact', pos: [-4.2, 1.75, -1.1], color: 0x1c1c1c, hex: '#1C1C1C', ringColor: 0x6b7280 },
+  { id: 'B', label: 'B · Index', sublabel: 'ParadeDB · ACL', pos: [-1.05, 0.85, -1.1], color: 0xe5e7eb, hex: '#6B7280', ringColor: 0x9ca3af },
+  { id: 'C', label: 'C · Retrieve', sublabel: 'BM25 + Vec RRF', pos: [0.35, -1.05, 1.25], color: 0xb5f23d, hex: '#B5F23D', ringColor: 0x1c1c1c },
+  { id: 'D', label: 'D · Assess', sublabel: '8-stage proof', pos: [3.15, -0.35, 0.95], color: 0xffffff, hex: '#111111', ringColor: 0x9ca3af },
+  { id: 'E', label: 'E · Verify', sublabel: 'Fail-closed', pos: [2.65, 1.65, -0.35], color: 0xa6e36b, hex: '#A6E36B', ringColor: 0x1c1c1c },
+  { id: 'BASE', label: 'rag_base', sublabel: 'BaseHarness', pos: [-3.7, -1.15, 1.2], color: 0x9ca3af, hex: '#6B7280', ringColor: 0xd1d5db },
 ];
 
 const ARCH_EDGES: Array<{
@@ -39,54 +41,54 @@ const ARCH_EDGES: Array<{
   curveY: number;
   lane: 'offline' | 'online' | 'return';
 }> = [
-  { from: 'A', to: 'B', color: 0x191916, curveY: 0.45, lane: 'offline' },
-  { from: 'B', to: 'A', color: 0x9e9b90, curveY: -0.5, lane: 'return' },
-  { from: 'BASE', to: 'E', color: 0x9c5700, curveY: 1.4, lane: 'online' },
-  { from: 'E', to: 'C', color: 0x146c43, curveY: -0.52, lane: 'online' },
-  { from: 'C', to: 'B', color: 0x0f5f7a, curveY: 0.34, lane: 'online' },
-  { from: 'B', to: 'C', color: 0x3949ab, curveY: -0.34, lane: 'return' },
-  { from: 'C', to: 'D', color: 0xef4826, curveY: -0.45, lane: 'online' },
-  { from: 'D', to: 'E', color: 0x146c43, curveY: 0.52, lane: 'online' },
+  { from: 'A', to: 'B', color: 0xc4c8cc, curveY: 0.45, lane: 'offline' },
+  { from: 'B', to: 'A', color: 0xd8dcde, curveY: -0.5, lane: 'return' },
+  { from: 'BASE', to: 'E', color: 0xc4c8cc, curveY: 1.4, lane: 'online' },
+  { from: 'E', to: 'C', color: 0xaeb4b8, curveY: -0.52, lane: 'online' },
+  { from: 'C', to: 'B', color: 0xbac0c4, curveY: 0.34, lane: 'online' },
+  { from: 'B', to: 'C', color: 0xd8dcde, curveY: -0.34, lane: 'return' },
+  { from: 'C', to: 'D', color: 0xaeb4b8, curveY: -0.45, lane: 'online' },
+  { from: 'D', to: 'E', color: 0xbac0c4, curveY: 0.52, lane: 'online' },
 ];
 
 function createLabelSprite(title: string, subtitle: string, accentHex: string): THREE.Sprite {
   const canvas = document.createElement('canvas');
-  canvas.width = 320;
+  canvas.width = 336;
   canvas.height = 94;
   const ctx = canvas.getContext('2d')!;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle drop shadow
-  ctx.fillStyle = 'rgba(25, 25, 22, 0.08)';
+  // Subtle shadow
+  ctx.fillStyle = 'rgba(17, 17, 17, 0.06)';
   ctx.beginPath();
-  ctx.roundRect(14, 15, 294, 70, 14);
+  ctx.roundRect(14, 15, 308, 70, 35);
   ctx.fill();
 
-  // Warm paper pill card
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
-  ctx.strokeStyle = '#cdccc4';
+  // White pill card with crisp 1px border
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.97)';
+  ctx.strokeStyle = 'rgba(17, 17, 17, 0.14)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(12, 10, 296, 70, 14);
+  ctx.roundRect(12, 10, 312, 70, 35);
   ctx.fill();
   ctx.stroke();
 
-  // Left accent bar
+  // Circular dot accent
   ctx.fillStyle = accentHex;
   ctx.beginPath();
-  ctx.roundRect(24, 25, 7, 40, 4);
+  ctx.arc(40, 45, 7, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#191916';
-  ctx.font = '700 24px "Bricolage Grotesque", Inter, sans-serif';
+  ctx.fillStyle = '#111111';
+  ctx.font = '600 22px "Poppins", "Inter", sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(title, 44, 36);
+  ctx.fillText(title, 60, 35);
 
-  ctx.fillStyle = '#6c6960';
-  ctx.font = '500 16px "JetBrains Mono", Consolas, monospace';
-  ctx.fillText(subtitle, 44, 62);
+  ctx.fillStyle = '#6B7280';
+  ctx.font = '500 14.5px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText(subtitle, 60, 59);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -94,7 +96,7 @@ function createLabelSprite(title: string, subtitle: string, accentHex: string): 
 
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(2.35, 0.69, 1);
+  sprite.scale.set(2.4, 0.67, 1);
   return sprite;
 }
 
@@ -137,7 +139,8 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
 
     const scene = new THREE.Scene();
     const width = Math.max(container.clientWidth, 280);
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+    const initialHeight = Math.max(container.clientHeight, height);
+    const camera = new THREE.PerspectiveCamera(40, width / initialHeight, 0.1, 100);
     camera.position.set(0.3, 2.8, 10.6);
 
     const renderer = new THREE.WebGLRenderer({
@@ -146,28 +149,28 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       powerPreference: 'high-performance',
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(width, initialHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 1.02;
     container.appendChild(renderer.domElement);
 
-    // Bright museum-studio lighting on warm rag paper
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xe8e4d8, 1.35);
+    // Clean studio neutral lighting
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xe5e7eb, 1.45);
     scene.add(hemi);
-    const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.3);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.2);
     keyLight.position.set(6, 11, 8);
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0xfde8e2, 0.65);
+    const fillLight = new THREE.DirectionalLight(0xf3f4f6, 0.65);
     fillLight.position.set(-7, 4, 5);
     scene.add(fillLight);
 
-    // Crisp architectural drafting grid on paper
-    const grid = new THREE.GridHelper(22, 22, 0xc8c5ba, 0xdedbd0);
+    // Minimalist light-grey floor grid
+    const grid = new THREE.GridHelper(22, 22, 0xd1d5db, 0xe8eaec);
     grid.position.y = -2.45;
     const gridMats = Array.isArray(grid.material) ? grid.material : [grid.material];
     gridMats.forEach((m) => {
       m.transparent = true;
-      m.opacity = 0.72;
+      m.opacity = 0.65;
     });
     scene.add(grid);
 
@@ -184,12 +187,12 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
     }> = [];
     const nodePosMap = new Map<ComponentId, THREE.Vector3>();
 
-    const coreGeo = new THREE.IcosahedronGeometry(0.54, 1);
-    const ringGeo = new THREE.TorusGeometry(0.84, 0.028, 12, 56);
+    const sphereGeo = new THREE.SphereGeometry(0.52, 28, 28);
+    const ringGeo = new THREE.TorusGeometry(0.8, 0.024, 12, 56);
     const hitGeo = new THREE.SphereGeometry(1.0, 12, 12);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
-    const disposableGeos: THREE.BufferGeometry[] = [coreGeo, ringGeo, hitGeo];
+    const disposableGeos: THREE.BufferGeometry[] = [sphereGeo, ringGeo, hitGeo];
     const disposableMats: THREE.Material[] = [hitMat];
     const disposableTex: THREE.Texture[] = [];
 
@@ -199,15 +202,15 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
 
       const mat = new THREE.MeshStandardMaterial({
         color: spec.color,
-        roughness: 0.34,
-        metalness: 0.14,
+        roughness: 0.28,
+        metalness: 0.08,
       });
-      const mesh = new THREE.Mesh(coreGeo, mat);
+      const mesh = new THREE.Mesh(sphereGeo, mat);
       mesh.position.copy(vec);
       archGroup.add(mesh);
 
       const rMat = new THREE.MeshBasicMaterial({
-        color: spec.color,
+        color: spec.ringColor,
         transparent: true,
         opacity: 0.35,
       });
@@ -222,7 +225,7 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       archGroup.add(hitArea);
 
       const label = createLabelSprite(spec.label, spec.sublabel, spec.hex);
-      label.position.set(vec.x, vec.y + 1.06, vec.z);
+      label.position.set(vec.x, vec.y + 1.05, vec.z);
       archGroup.add(label);
       if (label.material.map) disposableTex.push(label.material.map);
       disposableMats.push(mat, rMat, label.material);
@@ -230,8 +233,8 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       nodeMeshes.push({ id: spec.id, mesh, ring, baseY: vec.y, hitArea });
     }
 
-    // Precision Drafting Curves + Flowing Signal Beads
-    const packetGeo = new THREE.SphereGeometry(0.115, 14, 14);
+    // Thin light-grey connecting curves + subtle beads
+    const packetGeo = new THREE.SphereGeometry(0.1, 14, 14);
     disposableGeos.push(packetGeo);
 
     const edgePackets: Array<{
@@ -252,17 +255,18 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       mid.z += edge.lane === 'return' ? -0.42 : 0.22;
 
       const curve = new THREE.CatmullRomCurve3([start.clone(), mid, end.clone()]);
-      const tubeGeo = new THREE.TubeGeometry(curve, 38, edge.lane === 'return' ? 0.018 : 0.03, 8, false);
+      const tubeGeo = new THREE.TubeGeometry(curve, 38, edge.lane === 'return' ? 0.015 : 0.022, 8, false);
       const tubeMat = new THREE.MeshBasicMaterial({
         color: edge.color,
         transparent: true,
-        opacity: edge.lane === 'return' ? 0.24 : 0.45,
+        opacity: edge.lane === 'return' ? 0.45 : 0.72,
       });
       archGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
       disposableGeos.push(tubeGeo);
       disposableMats.push(tubeMat);
 
-      const pMat = new THREE.MeshBasicMaterial({ color: edge.color });
+      const packetColor = edge.lane === 'online' ? 0x1c1c1c : 0xb5f23d;
+      const pMat = new THREE.MeshBasicMaterial({ color: packetColor });
       const pMesh = new THREE.Mesh(packetGeo, pMat);
       archGroup.add(pMesh);
       disposableMats.push(pMat);
@@ -270,15 +274,15 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
         curve,
         mesh: pMesh,
         mat: pMat,
-        baseColor: edge.color,
-        speed: edge.lane === 'return' ? 0.2 : 0.32,
+        baseColor: packetColor,
+        speed: edge.lane === 'return' ? 0.18 : 0.28,
         offset: Math.random(),
         lane: edge.lane,
       });
     }
 
-    // Subtle floating ink-specks for depth
-    const speckCount = 150;
+    // Subtle grey dust specks
+    const speckCount = 120;
     const speckPos = new Float32Array(speckCount * 3);
     for (let i = 0; i < speckCount; i++) {
       speckPos[i * 3] = (Math.random() - 0.5) * 22;
@@ -287,13 +291,13 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
     }
     const speckGeo = new THREE.BufferGeometry();
     speckGeo.setAttribute('position', new THREE.BufferAttribute(speckPos, 3));
-    const speckMat = new THREE.PointsMaterial({ color: 0xb9b6aa, size: 0.05, transparent: true, opacity: 0.5 });
+    const speckMat = new THREE.PointsMaterial({ color: 0xcbd5e1, size: 0.045, transparent: true, opacity: 0.5 });
     const specks = new THREE.Points(speckGeo, speckMat);
     scene.add(specks);
     disposableGeos.push(speckGeo);
     disposableMats.push(speckMat);
 
-    // Vector Space Group
+    // Vector Space Group (palette: lime, black, dimmed light grey)
     const vectorGroup = new THREE.Group();
     scene.add(vectorGroup);
 
@@ -302,8 +306,7 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
     const haloGeo = new THREE.SphereGeometry(0.32, 12, 12);
     disposableGeos.push(pointGeo, haloGeo);
 
-    // Soft stone cluster background cloud
-    const bgCount = 160;
+    const bgCount = 140;
     const bgPos = new Float32Array(bgCount * 3);
     const centers = [
       [-1.3, 0.8, 1.1],
@@ -319,7 +322,7 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
     }
     const bgGeo = new THREE.BufferGeometry();
     bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
-    const bgMat = new THREE.PointsMaterial({ size: 0.075, color: 0xc2beb2, transparent: true, opacity: 0.65 });
+    const bgMat = new THREE.PointsMaterial({ size: 0.068, color: 0xd1d5db, transparent: true, opacity: 0.65 });
     vectorGroup.add(new THREE.Points(bgGeo, bgMat));
     disposableGeos.push(bgGeo);
     disposableMats.push(bgMat);
@@ -328,17 +331,15 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       const visible = isChunkVisible(chunk, identity);
       const color = visible
         ? chunk.trust_level === 'approved'
-          ? 0x146c43
-          : chunk.trust_level === 'draft'
-          ? 0x9c5700
-          : 0x0f5f7a
-        : 0xef4826;
+          ? 0xb5f23d
+          : 0x1c1c1c
+        : 0xd1d5db;
       const pMat = new THREE.MeshStandardMaterial({
         color,
-        roughness: 0.35,
-        metalness: 0.1,
+        roughness: 0.3,
+        metalness: 0.08,
         transparent: !visible,
-        opacity: visible ? 1 : 0.38,
+        opacity: visible ? 1 : 0.42,
       });
       const sphere = new THREE.Mesh(pointGeo, pMat);
       sphere.position.set(chunk.vector_3d[0] * 1.85, chunk.vector_3d[1] * 1.45, chunk.vector_3d[2] * 1.65);
@@ -346,7 +347,7 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       disposableMats.push(pMat);
 
       if (visible) {
-        const hMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.12 });
+        const hMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14 });
         const halo = new THREE.Mesh(haloGeo, hMat);
         halo.position.copy(sphere.position);
         vectorGroup.add(halo);
@@ -356,7 +357,7 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       const tag = createLabelSprite(
         chunk.chunk_id,
         visible ? `ALLOWED · ${chunk.trust_level}` : `DENIED (${chunk.tenant_id})`,
-        visible ? '#146c43' : '#ef4826'
+        visible ? '#B5F23D' : '#9CA3AF'
       );
       tag.position.set(sphere.position.x, sphere.position.y + 0.5, sphere.position.z);
       tag.scale.set(1.58, 0.46, 1);
@@ -439,9 +440,10 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = Math.max(entry.contentRect.width, 280);
-        camera.aspect = w / height;
+        const h = Math.max(entry.contentRect.height, height);
+        camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, height);
+        renderer.setSize(w, h);
       }
     });
     resizeObserver.observe(container);
@@ -465,7 +467,7 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       vectorGroup.visible = !showArch;
 
       if (!isDragging && !reducedRef.current) {
-        targetYaw += showArch ? 0.00095 : 0.002;
+        targetYaw += showArch ? 0.0008 : 0.0016;
       }
 
       currentYaw += (targetYaw - currentYaw) * 0.08;
@@ -482,26 +484,28 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
         for (let i = 0; i < nodeMeshes.length; i++) {
           const n = nodeMeshes[i];
           const isSel = n.id === sel;
-          const bob = reducedRef.current ? 0 : Math.sin(t * 1.35 + i * 0.85) * 0.075;
+          const bob = reducedRef.current ? 0 : Math.sin(t * 1.25 + i * 0.85) * 0.065;
           n.mesh.position.y = n.baseY + bob;
           n.ring.position.y = n.baseY + bob;
           n.hitArea.position.y = n.baseY + bob;
           if (!reducedRef.current) {
-            n.mesh.rotation.y = t * 0.38 + i;
-            n.ring.rotation.z = t * (isSel ? 0.85 : 0.28);
+            n.mesh.rotation.y = t * 0.3 + i;
+            n.ring.rotation.z = t * (isSel ? 0.75 : 0.22);
           }
-          const scale = isSel ? 1.24 + Math.sin(t * 3.4) * 0.04 : 1.0;
+          const scale = isSel ? 1.22 + (reducedRef.current ? 0 : Math.sin(t * 3.2) * 0.04) : 1.0;
           n.mesh.scale.setScalar(scale);
           const rm = n.ring.material as THREE.MeshBasicMaterial;
           rm.opacity = isSel ? 0.85 : 0.28;
         }
 
-        const speedMult = pulse.active ? 2.25 : 1.0;
+        const speedMult = pulse.active && !reducedRef.current ? 2.2 : 1.0;
         const overrideColor =
           pulse.active && pulse.variant === 'denied'
-            ? 0xef4826
+            ? 0x1c1c1c
             : pulse.active && pulse.variant === 'conflict'
-            ? 0x9c5700
+            ? 0x6b7280
+            : pulse.active && pulse.variant === 'happy'
+            ? 0xb5f23d
             : null;
         for (const p of edgePackets) {
           const u = reducedRef.current ? p.offset : (t * p.speed * speedMult + p.offset) % 1;
@@ -511,7 +515,7 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
       }
 
       if (!reducedRef.current) {
-        specks.rotation.y = t * 0.01;
+        specks.rotation.y = t * 0.008;
       }
 
       renderer.render(scene, camera);
@@ -542,7 +546,7 @@ export const PipelineScene3D: React.FC<PipelineScene3DProps> = ({
   return (
     <div
       ref={mountRef}
-      style={{ width: '100%', height, display: 'block' }}
+      style={{ width: '100%', height: '100%', minHeight: height, flex: 1, display: 'block' }}
       aria-label="Interactive Three.js 3D Grounded RAG Harness topology"
     />
   );

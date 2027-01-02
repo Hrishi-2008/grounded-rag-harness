@@ -42,21 +42,12 @@ export const JsonViewer: React.FC<{ data: unknown; title?: string; maxHeight?: n
   };
 
   return (
-    <div>
+    <div className="json-viewer">
       {title && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 6,
-          }}
-        >
-          <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-            {title}
-          </span>
-          <button className="btn btn-sm btn-ghost" onClick={handleCopy}>
-            {copied ? <Check size={13} color="#146c43" /> : <Copy size={13} />}
+        <div className="json-viewer-head">
+          <span className="mono json-viewer-title">{title}</span>
+          <button type="button" className="btn btn-sm btn-ghost json-copy-btn" onClick={handleCopy}>
+            {copied ? <Check size={13} strokeWidth={2} /> : <Copy size={13} strokeWidth={1.75} />}
             {copied ? 'Copied' : 'Copy JSON'}
           </button>
         </div>

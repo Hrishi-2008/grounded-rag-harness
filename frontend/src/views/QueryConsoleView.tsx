@@ -9,6 +9,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { AVAILABLE_PRINCIPALS, QUERY_SCENARIOS } from '../data/mockCorpus';
+import { Illustration } from '../components/Illustration';
 import { JsonViewer } from '../components/JsonViewer';
 import { StatusBadge } from '../components/StatusBadge';
 import type { IdentityContext, KBDocument, QueryOptions, QuerySimulationResult } from '../types/rag';
@@ -45,6 +46,10 @@ const DEFAULT_OPTIONS: QueryOptions = {
   entailment_mode: 'exact_quotation_only',
   max_attempts: 3,
 };
+
+const NotAppliedTag: React.FC = () => (
+  <span className="not-applied-tag">Not applied by backend</span>
+);
 
 export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
   identity,
@@ -88,44 +93,57 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
   };
 
   const selectedCitation = result?.citations.find((c) => c.index === activeCite) ?? result?.citations[0];
+  const maxRrf = result && result.c_hits.length > 0
+    ? Math.max(...result.c_hits.map((h) => h.rrf_score), 0.001)
+    : 0.001;
+
+  const principalInitials = (p: string) => {
+    const part = p.includes(':') ? p.split(':')[1] : p;
+    return part.slice(0, 2).toUpperCase();
+  };
+
+  const packedTokens = result
+    ? result.citations.reduce((sum, c) => sum + Math.ceil(c.quote.length / 4), 0)
+    : 0;
+  const budgetPct = Math.min(100, Math.round((packedTokens / Math.max(1, opts.context_token_budget)) * 100));
 
   return (
-    <div className="page-stack">
-      {/* Preset Scenario Strip */}
-      <div className="card">
-        <div className="card-body" style={{ padding: '12px 14px', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span className="kv-k" style={{ marginRight: 6 }}>Scenarios</span>
+    <div className="q-stack">
+      {/* Scenario Presets Row (pill cards) */}
+      <section className="card q-presets-card" aria-label="Preset query scenarios">
+        <div className="q-presets-row">
+          <span className="mono q-presets-label">Scenarios</span>
           {QUERY_SCENARIOS.map((sc) => (
             <button
               key={sc.id}
-              className="btn btn-sm"
-              onClick={() => execute({ query: sc.query })}
+              type="button"
+              className="q-preset-pill"
+              onClick={() => void execute({ query: sc.query })}
               title={sc.description}
             >
               <StatusBadge value={sc.badge} tone={sc.tone} />
-              {sc.label}
+              <span>{sc.label}</span>
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
-      <div className="grid-query">
-        {/* LEFT CONTROL RAIL — Every Real Backend Option */}
-        <div className="card">
-          <div className="card-header">
-            <h2 className="card-title">Harness Inputs & Options</h2>
-            <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
-              {opts.query.length} / 2000 chars
-            </span>
+      <div className="q-layout">
+        {/* LEFT CONTROL RAIL */}
+        <section className="card q-controls-card" aria-label="Harness inputs and options">
+          <div className="card-head">
+            <div>
+              <h2 className="card-title">Harness inputs</h2>
+              <p className="card-sub">Configure live C, D & E parameters</p>
+            </div>
+            <span className="mono q-char-count">{opts.query.length}/2000</span>
           </div>
 
-          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+          <div className="stack">
             <div className="field">
-              <div className="field-label">
-                <span>User Query</span>
-                <span className="field-hint">limit ≤ 2000</span>
-              </div>
+              <label className="label" htmlFor="q-prompt">User query</label>
               <textarea
+                id="q-prompt"
                 className="textarea"
                 value={opts.query}
                 onChange={(e) => setOpts({ ...opts, query: e.target.value })}
@@ -134,27 +152,36 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
             </div>
 
             <div className="field">
-              <div className="field-label">
-                <span>Trusted Principals ({identity.tenant_id})</span>
-                <span className="field-hint">acl_v{identity.acl_version}</span>
+              <div className="label">
+                <span>Trusted principals ({identity.tenant_id})</span>
+                <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                  acl_v{identity.acl_version}
+                </span>
               </div>
-              <div className="chip-group">
-                {AVAILABLE_PRINCIPALS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`chip ${identity.principals.includes(p) ? 'selected' : ''}`}
-                    onClick={() => togglePrincipal(p)}
-                  >
-                    {p}
-                  </button>
-                ))}
+              <div className="q-principal-wrap">
+                {AVAILABLE_PRINCIPALS.map((p) => {
+                  const selected = identity.principals.includes(p);
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      aria-pressed={selected}
+                      className={`q-principal-pill ${selected ? 'is-selected' : ''}`}
+                      onClick={() => togglePrincipal(p)}
+                    >
+                      <span className="q-principal-dot" aria-hidden="true">
+                        {principalInitials(p)}
+                      </span>
+                      <span className="mono">{p}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="grid-2" style={{ gap: 8 }}>
+            <div className="grid-2" style={{ gap: 10 }}>
               <div className="field">
-                <label className="field-label" htmlFor="q-topk">max_chunks (k)</label>
+                <label className="label" htmlFor="q-topk">max_chunks (k)</label>
                 <input
                   id="q-topk"
                   type="number"
@@ -166,7 +193,7 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                 />
               </div>
               <div className="field">
-                <label className="field-label" htmlFor="q-deadline">deadline_ms</label>
+                <label className="label" htmlFor="q-deadline">deadline_ms</label>
                 <input
                   id="q-deadline"
                   type="number"
@@ -180,29 +207,36 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
               </div>
             </div>
 
-            {/* Component C Options */}
-            <div className="option-group">
-              <button className="option-group-header" onClick={() => toggleGroup('c')}>
+            {/* Component C Accordion */}
+            <div className="accordion">
+              <button
+                type="button"
+                className="accordion-head"
+                aria-expanded={openGroups.c}
+                onClick={() => toggleGroup('c')}
+              >
                 <span>Component C · Retrieval & RRF</span>
-                {openGroups.c ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                {openGroups.c ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
               </button>
               {openGroups.c && (
-                <div className="option-group-body">
-                  <div className="grid-2" style={{ gap: 8 }}>
+                <div className="accordion-body">
+                  <div className="grid-2" style={{ gap: 10 }}>
                     <div className="field">
-                      <label className="field-label">strategy</label>
+                      <label className="label" htmlFor="q-strategy">strategy</label>
                       <select
+                        id="q-strategy"
                         className="select mono"
                         value={opts.strategy}
                         onChange={(e) => setOpts({ ...opts, strategy: e.target.value as QueryOptions['strategy'] })}
                       >
-                        <option value="hybrid">hybrid (BM25+vec)</option>
+                        <option value="hybrid">hybrid (BM25 + vec)</option>
                         <option value="keyword">keyword (BM25)</option>
                       </select>
                     </div>
                     <div className="field">
-                      <label className="field-label">rrf_k</label>
+                      <label className="label" htmlFor="q-rrfk">rrf_k</label>
                       <input
+                        id="q-rrfk"
                         type="number"
                         className="input mono"
                         value={opts.rrf_k}
@@ -210,10 +244,11 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                       />
                     </div>
                   </div>
-                  <div className="grid-2" style={{ gap: 8 }}>
+                  <div className="grid-2" style={{ gap: 10 }}>
                     <div className="field">
-                      <label className="field-label">vector_weight</label>
+                      <label className="label" htmlFor="q-vw">vector_weight</label>
                       <input
+                        id="q-vw"
                         type="number"
                         step={0.1}
                         min={0}
@@ -224,8 +259,9 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label className="field-label">keyword_weight</label>
+                      <label className="label" htmlFor="q-kw">keyword_weight</label>
                       <input
+                        id="q-kw"
                         type="number"
                         step={0.1}
                         min={0}
@@ -236,54 +272,73 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                       />
                     </div>
                   </div>
+
+                  {/* Disabled per Decision A */}
                   <div className="field">
-                    <div className="field-label">
+                    <label className="label" htmlFor="q-rungs">
                       <span>max_refinement_rungs</span>
-                      <span className="field-hint">rung 3 unavailable</span>
-                    </div>
+                      <NotAppliedTag />
+                    </label>
                     <select
+                      id="q-rungs"
                       className="select mono"
                       value={opts.max_refinement_rungs}
-                      onChange={(e) => setOpts({ ...opts, max_refinement_rungs: Number(e.target.value) as 1 | 2 })}
+                      disabled
                     >
                       <option value={1}>1 rung (query rewrite)</option>
-                      <option value={2}>2 rungs (expand + relax)</option>
+                      <option value={2}>2 rungs (widen + reformulate)</option>
                     </select>
                   </div>
-                  <div className="toggle-row">
-                    <span>Include parent chunk context</span>
+                  <div className="q-toggle-row is-disabled">
+                    <div>
+                      <div className="q-toggle-title">Include parent chunk context</div>
+                      <NotAppliedTag />
+                    </div>
                     <button
                       type="button"
-                      className={`switch ${opts.include_parent_context ? 'on' : ''}`}
-                      onClick={() => setOpts({ ...opts, include_parent_context: !opts.include_parent_context })}
-                      aria-label="Toggle parent chunk context"
+                      role="switch"
+                      aria-checked={opts.include_parent_context}
+                      aria-label="Include parent chunk context (not applied by backend)"
+                      className="toggle-switch"
+                      disabled
                     />
                   </div>
-                  <div className="toggle-row">
-                    <span>Strict embedding_version match</span>
+                  <div className="q-toggle-row is-disabled">
+                    <div>
+                      <div className="q-toggle-title">Strict embedding_version match</div>
+                      <NotAppliedTag />
+                    </div>
                     <button
                       type="button"
-                      className={`switch ${opts.strict_embedding_version ? 'on' : ''}`}
-                      onClick={() => setOpts({ ...opts, strict_embedding_version: !opts.strict_embedding_version })}
-                      aria-label="Toggle strict embedding version"
+                      role="switch"
+                      aria-checked={opts.strict_embedding_version}
+                      aria-label="Strict embedding version match (not applied by backend)"
+                      className="toggle-switch"
+                      disabled
                     />
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Component D Options */}
-            <div className="option-group">
-              <button className="option-group-header" onClick={() => toggleGroup('d')}>
+            {/* Component D Accordion */}
+            <div className="accordion">
+              <button
+                type="button"
+                className="accordion-head"
+                aria-expanded={openGroups.d}
+                onClick={() => toggleGroup('d')}
+              >
                 <span>Component D · Evidence Assessment</span>
-                {openGroups.d ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                {openGroups.d ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
               </button>
               {openGroups.d && (
-                <div className="option-group-body">
-                  <div className="grid-2" style={{ gap: 8 }}>
+                <div className="accordion-body">
+                  <div className="grid-2" style={{ gap: 10 }}>
                     <div className="field">
-                      <label className="field-label">as_of date</label>
+                      <label className="label" htmlFor="q-asof">as_of date</label>
                       <input
+                        id="q-asof"
                         type="date"
                         className="input mono"
                         value={opts.as_of}
@@ -291,8 +346,9 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label className="field-label">context_budget</label>
+                      <label className="label" htmlFor="q-ctx">context_budget</label>
                       <input
+                        id="q-ctx"
                         type="number"
                         step={128}
                         className="input mono"
@@ -302,20 +358,39 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                     </div>
                   </div>
                   <div className="field">
-                    <label className="field-label">reranker provider</label>
+                    <label className="label" htmlFor="q-temporal">
+                      <span>temporal_mode</span>
+                      <NotAppliedTag />
+                    </label>
                     <select
+                      id="q-temporal"
+                      className="select mono"
+                      value={opts.temporal_mode}
+                      disabled
+                    >
+                      <option value="effective_on">effective_on</option>
+                      <option value="latest_active">latest_active</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label className="label" htmlFor="q-reranker">reranker provider</label>
+                    <select
+                      id="q-reranker"
                       className="select mono"
                       value={opts.reranker}
                       onChange={(e) => setOpts({ ...opts, reranker: e.target.value as QueryOptions['reranker'] })}
                     >
                       <option value="lexical_baseline">lexical_baseline (default)</option>
-                      <option value="cross_encoder">cross_encoder (local ST)</option>
+                      <option value="cross_encoder" disabled>
+                        cross_encoder (Not applied by backend)
+                      </option>
                       <option value="llm_reranker">llm_reranker (batch fn)</option>
                     </select>
                   </div>
                   <div className="field">
-                    <label className="field-label">support_verifier (Stage 6)</label>
+                    <label className="label" htmlFor="q-verifier">support_verifier (Stage 6)</label>
                     <select
+                      id="q-verifier"
                       className="select mono"
                       value={opts.nli_verifier}
                       onChange={(e) => setOpts({ ...opts, nli_verifier: e.target.value as QueryOptions['nli_verifier'] })}
@@ -325,30 +400,38 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                       <option value="none">none (forces unknown/abstain)</option>
                     </select>
                   </div>
-                  <div className="toggle-row">
+                  <div className="q-toggle-row">
                     <span>require_registered_sources</span>
                     <button
                       type="button"
-                      className={`switch ${opts.require_registered_sources ? 'on' : ''}`}
-                      onClick={() => setOpts({ ...opts, require_registered_sources: !opts.require_registered_sources })}
+                      role="switch"
+                      aria-checked={opts.require_registered_sources}
                       aria-label="Toggle registered sources requirement"
+                      className="toggle-switch"
+                      onClick={() => setOpts({ ...opts, require_registered_sources: !opts.require_registered_sources })}
                     />
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Component E Options */}
-            <div className="option-group">
-              <button className="option-group-header" onClick={() => toggleGroup('e')}>
+            {/* Component E Accordion */}
+            <div className="accordion">
+              <button
+                type="button"
+                className="accordion-head"
+                aria-expanded={openGroups.e}
+                onClick={() => toggleGroup('e')}
+              >
                 <span>Component E · Policy & Gateway</span>
-                {openGroups.e ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                {openGroups.e ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
               </button>
               {openGroups.e && (
-                <div className="option-group-body">
+                <div className="accordion-body">
                   <div className="field">
-                    <label className="field-label">provider_route</label>
+                    <label className="label" htmlFor="q-route">provider_route</label>
                     <select
+                      id="q-route"
                       className="select mono"
                       value={opts.provider_route}
                       onChange={(e) => setOpts({ ...opts, provider_route: e.target.value as QueryOptions['provider_route'] })}
@@ -358,8 +441,9 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                     </select>
                   </div>
                   <div className="field">
-                    <label className="field-label">entailment_mode</label>
+                    <label className="label" htmlFor="q-entail">entailment_mode</label>
                     <select
+                      id="q-entail"
                       className="select mono"
                       value={opts.entailment_mode}
                       onChange={(e) => setOpts({ ...opts, entailment_mode: e.target.value as QueryOptions['entailment_mode'] })}
@@ -369,13 +453,17 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                       <option value="dual_judge_high_risk">dual_judge_high_risk</option>
                     </select>
                   </div>
-                  <div className="grid-2" style={{ gap: 8 }}>
+                  <div className="grid-2" style={{ gap: 10 }}>
                     <div className="field">
-                      <label className="field-label">max_attempts</label>
+                      <label className="label" htmlFor="q-attempts">
+                        <span>max_attempts</span>
+                        <NotAppliedTag />
+                      </label>
                       <select
+                        id="q-attempts"
                         className="select mono"
                         value={opts.max_attempts}
-                        onChange={(e) => setOpts({ ...opts, max_attempts: Number(e.target.value) as 1 | 2 | 3 })}
+                        disabled
                       >
                         <option value={1}>1 (no refine)</option>
                         <option value={2}>2 (1 retry)</option>
@@ -383,389 +471,453 @@ export const QueryConsoleView: React.FC<QueryConsoleViewProps> = ({
                       </select>
                     </div>
                     <div className="field">
-                      <label className="field-label">budget (µUSD)</label>
+                      <label className="label" htmlFor="q-budget">
+                        <span>budget (µUSD)</span>
+                        <NotAppliedTag />
+                      </label>
                       <input
+                        id="q-budget"
                         type="number"
                         step={500}
                         className="input mono"
                         value={opts.budget_usd_micros}
-                        onChange={(e) => setOpts({ ...opts, budget_usd_micros: Number(e.target.value) || 0 })}
+                        disabled
                       />
                     </div>
                   </div>
-                  <div className="toggle-row">
+                  <div className="q-toggle-row is-disabled">
+                    <div>
+                      <div className="q-toggle-title">enable_fallback</div>
+                      <NotAppliedTag />
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={opts.enable_fallback}
+                      aria-label="Enable fallback (not applied by backend)"
+                      className="toggle-switch"
+                      disabled
+                    />
+                  </div>
+                  <div className="q-toggle-row">
                     <span>allow_external_providers</span>
                     <button
                       type="button"
-                      className={`switch ${opts.allow_external_providers ? 'on' : ''}`}
-                      onClick={() => setOpts({ ...opts, allow_external_providers: !opts.allow_external_providers })}
+                      role="switch"
+                      aria-checked={opts.allow_external_providers}
                       aria-label="Toggle external providers"
+                      className="toggle-switch"
+                      onClick={() => setOpts({ ...opts, allow_external_providers: !opts.allow_external_providers })}
                     />
                   </div>
-                  <div className="toggle-row">
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <Lock size={12} color="#146c43" />
+                  <div className="q-toggle-row">
+                    <span className="row" style={{ gap: 6 }}>
+                      <Lock size={13} color="var(--success)" aria-hidden="true" />
                       Fail-closed ACL & digest gate
                     </span>
-                    <button type="button" className="switch locked" disabled aria-label="Locked on" />
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={true}
+                      className="toggle-switch"
+                      disabled
+                      aria-label="Fail-closed ACL and digest gate locked on"
+                    />
                   </div>
                 </div>
               )}
             </div>
 
-            <button className="btn btn-primary" disabled={running} onClick={() => void execute()}>
-              <Play size={14} />
+            <button
+              type="button"
+              className="btn-lime btn-lg btn-block"
+              disabled={running}
+              onClick={() => void execute()}
+            >
+              {running ? (
+                <span className="pulse-lime-dot" style={{ width: 8, height: 8, background: '#111111', boxShadow: 'none' }} aria-hidden="true" />
+              ) : (
+                <Play size={15} fill="#111111" strokeWidth={1.75} aria-hidden="true" />
+              )}
               {running ? 'Running E → C ⇄ B → D → E…' : 'Run Harness'}
             </button>
+
             {queryError && (
-              <div className="mono" style={{ fontSize: 11, color: 'var(--rose)' }}>
-                API Error: {queryError}
+              <div className="backend-banner" style={{ marginBottom: 0 }} role="alert">
+                <span className="mono backend-banner-text">API error: {queryError}</span>
               </div>
             )}
           </div>
-        </div>
+        </section>
 
         {/* RIGHT RESULTS WORKBENCH */}
-        <div className="card">
-          <div className="card-header" style={{ flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <h2 className="card-title">Execution Output</h2>
-              {result && <StatusBadge value={result.outcome} dot />}
+        <section className="card q-results-card" aria-label="Execution output">
+          <div className="card-head" style={{ flexWrap: 'wrap' }}>
+            <div className="row-wrap" style={{ gap: 8 }}>
+              <h2 className="card-title">Execution output</h2>
+              {result && <StatusBadge value={result.outcome} />}
               {result?.error_code && <span className="badge badge-rose">{result.error_code}</span>}
             </div>
 
-            <div className="tabs">
-              <button className={`tab-btn ${activeTab === 'answer' ? 'active' : ''}`} onClick={() => setActiveTab('answer')}>
+            <div className="tabs" role="tablist" aria-label="Query output sections">
+              <button type="button" role="tab" aria-selected={activeTab === 'answer'} className={`tab-btn ${activeTab === 'answer' ? 'active' : ''}`} onClick={() => setActiveTab('answer')}>
                 Answer & Citations
               </button>
-              <button className={`tab-btn ${activeTab === 'd_stages' ? 'active' : ''}`} onClick={() => setActiveTab('d_stages')}>
+              <button type="button" role="tab" aria-selected={activeTab === 'd_stages'} className={`tab-btn ${activeTab === 'd_stages' ? 'active' : ''}`} onClick={() => setActiveTab('d_stages')}>
                 D 8-Stage
               </button>
-              <button className={`tab-btn ${activeTab === 'c_rrf' ? 'active' : ''}`} onClick={() => setActiveTab('c_rrf')}>
+              <button type="button" role="tab" aria-selected={activeTab === 'c_rrf'} className={`tab-btn ${activeTab === 'c_rrf' ? 'active' : ''}`} onClick={() => setActiveTab('c_rrf')}>
                 C RRF ({result?.returned_count ?? 0})
               </button>
-              <button className={`tab-btn ${activeTab === 'e_ledger' ? 'active' : ''}`} onClick={() => setActiveTab('e_ledger')}>
+              <button type="button" role="tab" aria-selected={activeTab === 'e_ledger'} className={`tab-btn ${activeTab === 'e_ledger' ? 'active' : ''}`} onClick={() => setActiveTab('e_ledger')}>
                 E Ledger
               </button>
-              <button className={`tab-btn ${activeTab === 'wire' ? 'active' : ''}`} onClick={() => setActiveTab('wire')}>
+              <button type="button" role="tab" aria-selected={activeTab === 'wire'} className={`tab-btn ${activeTab === 'wire' ? 'active' : ''}`} onClick={() => setActiveTab('wire')}>
                 Wire JSON
               </button>
             </div>
           </div>
 
-          <div className="card-body">
-            {!result ? (
-              <div style={{ padding: '44px 16px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                Pick a preset scenario above or click <strong>Run Harness</strong> to execute the simulated E → C ⇄ B → D → E pipeline.
+          {running ? (
+            <div className="stack" aria-busy="true" aria-live="polite">
+              <div className="row" style={{ gap: 10 }}>
+                <span className="pulse-lime-dot" aria-hidden="true" />
+                <span className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  Executing live pipeline E → C ⇄ B → D → E…
+                </span>
               </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {/* Compact Telemetry Strip */}
-                <div className="kv-grid">
-                  <div className="kv-box">
-                    <div className="kv-k">Run ID</div>
-                    <div className="kv-v">{result.run_id}</div>
-                  </div>
-                  <div className="kv-box">
-                    <div className="kv-k">Attempt Mapping</div>
-                    <div className="kv-v">E={result.e_attempt} (1-based) · D={result.d_attempt} (0-based)</div>
-                  </div>
-                  <div className="kv-box">
-                    <div className="kv-k">Latency / Status</div>
-                    <div className="kv-v">{result.total_ms} ms · {result.status_reason}</div>
-                  </div>
-                  <div className="kv-box">
-                    <div className="kv-k">Permission Scope</div>
-                    <div className="kv-v" style={{ color: 'var(--accent-cyan)' }}>{result.permission_scope_hash}</div>
-                  </div>
+              <div className="skeleton" style={{ height: 68 }} />
+              <div className="skeleton" style={{ height: 128 }} />
+              <div className="skeleton" style={{ height: 96 }} />
+            </div>
+          ) : !result ? (
+            <div className="empty-state">
+              <Illustration name="query-empty" decorative maxWidth={240} />
+              <div className="empty-state-title">Ready for your first question</div>
+              <div className="empty-state-desc">
+                Choose a scenario preset above or click <strong>Run Harness</strong> to run the live E → C ⇄ B → D → E pipeline.
+              </div>
+            </div>
+          ) : (
+            <div className="stack" style={{ gap: 16 }}>
+              {/* Compact Metadata Tiles */}
+              <div className="grid-4" style={{ gap: 10 }}>
+                <div className="tile">
+                  <div className="mono ov-tile-k">Run ID</div>
+                  <div className="mono q-meta-val">{result.run_id}</div>
                 </div>
+                <div className="tile">
+                  <div className="mono ov-tile-k">Attempt mapping</div>
+                  <div className="mono q-meta-val">E={result.e_attempt} · D={result.d_attempt}</div>
+                </div>
+                <div className="tile">
+                  <div className="mono ov-tile-k">Total / reason</div>
+                  <div className="mono q-meta-val">{result.total_ms} ms · {result.status_reason}</div>
+                </div>
+                <div className="tile">
+                  <div className="mono ov-tile-k">Scope hash</div>
+                  <div className="mono q-meta-val">{result.permission_scope_hash}</div>
+                </div>
+              </div>
 
-                {/* TAB: ANSWER & CITATIONS */}
-                {activeTab === 'answer' && (
-                  <>
-                    <div
-                      className="card-elevated"
-                      style={{
-                        padding: 16,
-                        borderColor:
-                          result.outcome === 'VERIFIED'
-                            ? 'var(--emerald-line)'
-                            : result.outcome === 'PARTIAL'
-                            ? 'var(--amber-line)'
-                            : 'var(--rose-line)',
-                        background:
-                          result.outcome === 'VERIFIED'
-                            ? '#f5fbf7'
-                            : result.outcome === 'PARTIAL'
-                            ? '#fefaf0'
-                            : '#fff5f2',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                        {result.outcome === 'VERIFIED' ? (
-                          <CheckCircle2 size={16} color="#146c43" />
-                        ) : result.outcome === 'PARTIAL' ? (
-                          <AlertTriangle size={16} color="#9c5700" />
-                        ) : (
-                          <ShieldAlert size={16} color="#c63513" />
-                        )}
-                        <span style={{ fontWeight: 650, fontSize: 13 }}>
-                          {result.outcome === 'VERIFIED'
-                            ? 'Verified Evidence-Backed Response'
-                            : result.outcome === 'PARTIAL'
-                            ? 'Partial Response (Conflict / Non-Approved Caveat)'
-                            : 'Fail-Closed Non-Publication'}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 13.8, lineHeight: 1.65, color: 'var(--text-primary)' }}>
-                        {result.answer_segments.map((seg, i) =>
-                          seg.citationIndex ? (
-                            <button
-                              key={i}
-                              className={`cite-inline ${activeCite === seg.citationIndex ? 'active' : ''}`}
-                              onClick={() => setActiveCite(seg.citationIndex!)}
-                            >
-                              {seg.text}
-                            </button>
-                          ) : (
-                            <span key={i}>{seg.text}</span>
-                          )
-                        )}
-                      </div>
+              {/* TAB: ANSWER & CITATIONS */}
+              {activeTab === 'answer' && (
+                <>
+                    <div className={`q-answer-card outcome-${result.outcome.toLowerCase()}`}>
+                      {(result.outcome === 'ABSTAINED' || result.outcome === 'DENIED') && (
+                        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+                          <Illustration
+                            name={result.outcome === 'ABSTAINED' ? 'abstain' : 'acl-denied'}
+                            alt={
+                              result.outcome === 'ABSTAINED'
+                                ? 'Character shrugging beside an empty folder'
+                                : 'Character standing at a locked door holding a key card'
+                            }
+                            maxWidth={210}
+                          />
+                        </div>
+                      )}
+                    <div className="row" style={{ gap: 8, marginBottom: 10 }}>
+                      {result.outcome === 'VERIFIED' ? (
+                        <CheckCircle2 size={18} color="var(--success)" aria-hidden="true" />
+                      ) : result.outcome === 'PARTIAL' ? (
+                        <AlertTriangle size={18} color="var(--warning-dot)" aria-hidden="true" />
+                      ) : (
+                        <ShieldAlert size={18} color="var(--danger)" aria-hidden="true" />
+                      )}
+                      <span className="q-answer-heading">
+                        {result.outcome === 'VERIFIED'
+                          ? 'Verified evidence-backed response'
+                          : result.outcome === 'PARTIAL'
+                          ? 'Partial response (conflict or authority caveat)'
+                          : 'Fail-closed non-publication'}
+                      </span>
                     </div>
 
-                    {result.conflicts.length > 0 && (
-                      <div className="card-elevated" style={{ padding: 12, borderColor: 'var(--amber-line)', background: '#fefaf0' }}>
-                        <div className="kv-k" style={{ color: 'var(--amber)', marginBottom: 4 }}>Stage 5 Contradiction Detected</div>
-                        {result.conflicts.map((cf, i) => (
-                          <div key={i} style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                            <strong style={{ color: 'var(--text-primary)' }}>{cf.claim}</strong> — {cf.source_a} vs {cf.source_b}. {cf.resolution}
-                          </div>
-                        ))}
+                    <div className="q-answer-text">
+                      {result.answer_segments.map((seg, i) =>
+                        seg.citationIndex ? (
+                          <button
+                            key={i}
+                            type="button"
+                            className={`q-cite-chip ${activeCite === seg.citationIndex ? 'is-active' : ''}`}
+                            onClick={() => setActiveCite(seg.citationIndex!)}
+                          >
+                            {seg.text}
+                          </button>
+                        ) : (
+                          <span key={i}>{seg.text}</span>
+                        )
+                      )}
+                    </div>
+                  </div>
+
+                  {result.conflicts.length > 0 && (
+                    <div className="tile" style={{ background: 'var(--warning-bg)', borderColor: 'var(--warning-line)' }}>
+                      <div className="mono ov-tile-k" style={{ color: 'var(--warning)', marginBottom: 6 }}>
+                        Stage 5 contradiction detected
                       </div>
-                    )}
-
-                    {selectedCitation && (
-                      <div className="card-elevated" style={{ padding: 14 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span className="badge badge-cyan">Citation [{selectedCitation.index}]</span>
-                            <span className="mono" style={{ fontSize: 12, color: 'var(--text-primary)' }}>
-                              ({selectedCitation.document_id}, {selectedCitation.document_version}, {selectedCitation.chunk_id})
-                            </span>
-                            <StatusBadge value={selectedCitation.trust_level} />
-                          </div>
-                          {result.citations.length > 1 && (
-                            <div className="chip-group">
-                              {result.citations.map((c) => (
-                                <button
-                                  key={c.index}
-                                  className={`chip ${activeCite === c.index ? 'selected' : ''}`}
-                                  onClick={() => setActiveCite(c.index)}
-                                >
-                                  [{c.index}] {c.document_id}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                      {result.conflicts.map((cf, i) => (
+                        <div key={i} style={{ fontSize: 13, color: 'var(--ink)' }}>
+                          <strong>{cf.claim}</strong> — {cf.source_a} vs {cf.source_b}. {cf.resolution}
                         </div>
+                      ))}
+                    </div>
+                  )}
 
-                        <div
-                          style={{
-                            background: 'var(--bg-input)',
-                            border: '1px solid var(--border-subtle)',
-                            borderRadius: 6,
-                            padding: 12,
-                            fontSize: 12.8,
-                            lineHeight: 1.6,
-                            marginBottom: 10,
-                          }}
-                        >
-                          <span className="span-highlight">{selectedCitation.quote}</span>
+                  {selectedCitation && (
+                    <div className="tile q-cite-detail">
+                      <div className="row-wrap" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+                        <div className="row-wrap">
+                          <span className="badge badge-lime">Citation [{selectedCitation.index}]</span>
+                          <span className="mono" style={{ fontSize: 11.5 }}>
+                            ({selectedCitation.document_id}, {selectedCitation.document_version}, {selectedCitation.chunk_id})
+                          </span>
+                          <StatusBadge value={selectedCitation.trust_level} />
                         </div>
+                        {result.citations.length > 1 && (
+                          <div className="row-wrap">
+                            {result.citations.map((c) => (
+                              <button
+                                key={c.index}
+                                type="button"
+                                className={`chip ${activeCite === c.index ? 'selected' : ''}`}
+                                onClick={() => setActiveCite(c.index)}
+                              >
+                                [{c.index}] {c.document_id}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
 
-                        <div className="kv-grid">
-                          <div className="kv-box">
-                            <div className="kv-k">D/E Chunk-Relative Span</div>
-                            <div className="kv-v">[{selectedCitation.start}, {selectedCitation.end}) code pts</div>
+                      <div className="q-quote-box">
+                        <mark className="lime-highlight">{selectedCitation.quote}</mark>
+                      </div>
+
+                      <div className="grid-3" style={{ gap: 10, marginTop: 12 }}>
+                        <div className="q-kv">
+                          <div className="mono ov-tile-k">D/E chunk-relative</div>
+                          <div className="mono q-meta-val">[{selectedCitation.start}, {selectedCitation.end}) code pts</div>
+                        </div>
+                        <div className="q-kv">
+                          <div className="mono ov-tile-k">B page-relative</div>
+                          <div className="mono q-meta-val">
+                            p.{selectedCitation.page_start ?? '—'} [{selectedCitation.page_char_start}, {selectedCitation.page_char_end})
                           </div>
-                          <div className="kv-box">
-                            <div className="kv-k">B Page-Relative Offset</div>
-                            <div className="kv-v">
-                              p.{selectedCitation.page_start ?? '—'} [{selectedCitation.page_char_start}, {selectedCitation.page_char_end})
-                            </div>
-                          </div>
-                          <div className="kv-box">
-                            <div className="kv-k">exact_digest (B)</div>
-                            <div className="kv-v">{selectedCitation.exact_digest.slice(0, 26)}…</div>
-                          </div>
-                          <div className="kv-box">
-                            <div className="kv-k">protected_digest (A)</div>
-                            <div className="kv-v">{selectedCitation.protected_digest.slice(0, 26)}…</div>
-                          </div>
-                          <div className="kv-box">
-                            <div className="kv-k">representation_id</div>
-                            <div className="kv-v">{selectedCitation.representation_id.slice(0, 22)}…</div>
-                          </div>
-                          <div className="kv-box">
-                            <div className="kv-k">SupportMap Binding</div>
-                            <div className="kv-v" style={{ color: 'var(--emerald)' }}>{selectedCitation.binding}</div>
+                        </div>
+                        <div className="q-kv">
+                          <div className="mono ov-tile-k">SupportMap binding</div>
+                          <div className="mono q-meta-val" style={{ color: 'var(--success)' }}>
+                            {selectedCitation.binding}
                           </div>
                         </div>
                       </div>
-                    )}
-                  </>
-                )}
+                    </div>
+                  )}
+                </>
+              )}
 
-                {/* TAB: D 8-STAGE TRACE */}
-                {activeTab === 'd_stages' && (
-                  <div className="stage-list">
-                    {result.d_stages.length === 0 ? (
-                      <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
+              {/* TAB: D 8-STAGE (Decision B: no measured ms, show status + "nominal") */}
+              {activeTab === 'd_stages' && (
+                <div className="v-timeline">
+                  {result.d_stages.length === 0 ? (
+                    <div className="empty-state" style={{ padding: '24px 12px' }}>
+                      <div className="empty-state-desc">
                         Component D did not run because upstream admission or policy blocked the request.
                       </div>
-                    ) : (
-                      result.d_stages.map((st) => (
-                        <div key={st.id} className={`stage-item ${st.status}`}>
-                          <div className="stage-num">{st.id}</div>
-                          <div>
-                            <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 12.5 }}>
-                              {st.name}
-                            </div>
-                            <div style={{ fontSize: 11.8, color: 'var(--text-secondary)', marginTop: 1 }}>
-                              {st.summary}
+                    </div>
+                  ) : (
+                    result.d_stages.map((st, idx) => (
+                      <div key={st.id} className="v-timeline-row">
+                        <div className="v-timeline-rail" aria-hidden="true">
+                          <span className={`v-node status-${st.status}`}>{st.id}</span>
+                          {idx < result.d_stages.length - 1 && <span className="v-dashed" />}
+                        </div>
+                        <div className="v-timeline-card">
+                          <div className="row-wrap" style={{ justifyContent: 'space-between' }}>
+                            <div className="q-stage-name">{st.name}</div>
+                            <div className="row" style={{ gap: 8 }}>
+                              <StatusBadge value={st.status} />
+                              <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                                nominal
+                              </span>
                             </div>
                           </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <StatusBadge value={st.status} />
-                            <div className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 3 }}>
-                              {st.duration_ms} ms
+                          <div className="q-stage-summary">{st.summary}</div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* TAB: C RRF (slim horizontal score bars) */}
+              {activeTab === 'c_rrf' && (
+                <div className="stack" style={{ gap: 10 }}>
+                  {result.c_hits.length === 0 ? (
+                    <div className="empty-state" style={{ padding: '24px 12px' }}>
+                      <div className="empty-state-desc">
+                        No authorized chunks matched (returned=0, acl_dropped={result.acl_dropped_count}).
+                      </div>
+                    </div>
+                  ) : (
+                    result.c_hits.map((h) => {
+                      const pct = Math.max(8, Math.round((h.rrf_score / maxRrf) * 100));
+                      return (
+                        <div key={h.chunk.chunk_id} className="q-rrf-row">
+                          <div className="q-rrf-top">
+                            <div className="row-wrap">
+                              <span className="q-rrf-rank mono">#{h.fused_rank}</span>
+                              <span className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
+                                ({h.chunk.document_id}, {h.chunk.document_version}, {h.chunk.chunk_id})
+                              </span>
+                              <StatusBadge value={h.chunk.trust_level} />
+                              <StatusBadge value={h.version_consistent ? 'MATCH' : 'DROP'} tone={h.version_consistent ? 'emerald' : 'rose'} />
                             </div>
+                            <span className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
+                              RRF {h.rrf_score}
+                            </span>
+                          </div>
+                          <div className="q-rrf-bar-track" aria-hidden="true">
+                            <div className="q-rrf-bar-fill" style={{ width: `${pct}%` }} />
+                          </div>
+                          <div className="row-wrap mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                            <span>KW: {h.keyword_score ?? '—'} {h.keyword_rank ? `(#${h.keyword_rank})` : ''}</span>
+                            <span>·</span>
+                            <span>Vec: {h.vector_score ?? '—'} {h.vector_rank ? `(#${h.vector_rank})` : ''}</span>
+                            <span>·</span>
+                            <span>Sub-queries: {h.sub_query_ids.join(', ')}</span>
                           </div>
                         </div>
-                      ))
-                    )}
-                  </div>
-                )}
+                      );
+                    })
+                  )}
+                </div>
+              )}
 
-                {/* TAB: C RETRIEVAL & RRF */}
-                {activeTab === 'c_rrf' && (
-                  <div className="table-wrap">
-                    <table className="data-table">
+              {/* TAB: E LEDGER (Decision B: hatched usage bar + "no paid model calls") */}
+              {activeTab === 'e_ledger' && (
+                <div className="stack" style={{ gap: 14 }}>
+                  <div className="tile">
+                    <div className="row-wrap" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                      <div>
+                        <div className="mono ov-tile-k">Context token budget</div>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 2 }}>
+                          {packedTokens} / {opts.context_token_budget} tokens packed
+                        </div>
+                      </div>
+                      <span className="badge badge-emerald">
+                        <span className="badge-dot" aria-hidden="true" />
+                        No paid model calls
+                      </span>
+                    </div>
+                    <div className="hatch-progress" role="progressbar" aria-valuenow={budgetPct} aria-valuemin={0} aria-valuemax={100}>
+                      <div className="hatch-progress-fill" style={{ width: `${budgetPct}%` }} />
+                    </div>
+                  </div>
+
+                  <div className="grid-2" style={{ gap: 10 }}>
+                    <div className="tile">
+                      <div className="mono ov-tile-k">Committed receipt digest</div>
+                      <div className="mono q-meta-val" style={{ wordBreak: 'break-all' }}>
+                        {result.committed_digest ?? 'NOT COMMITTED (fail-closed)'}
+                      </div>
+                    </div>
+                    <div className="tile">
+                      <div className="mono ov-tile-k">Refinement rungs used</div>
+                      <div className="mono q-meta-val">
+                        {result.refinement_rungs_used} / {opts.max_refinement_rungs} (widen + reformulate)
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="table-scroll">
+                    <table className="table">
                       <thead>
                         <tr>
-                          <th>Rank</th>
-                          <th>Composite ID</th>
-                          <th>Trust</th>
-                          <th>KW Score / Rank</th>
-                          <th>Vec Score / Rank</th>
-                          <th>RRF Fused</th>
-                          <th>Sub-Queries</th>
-                          <th>C-R01 Check</th>
+                          <th>Operation</th>
+                          <th>Phase</th>
+                          <th>Attempt</th>
+                          <th>Tokens</th>
+                          <th>Cost</th>
+                          <th>Note</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {result.c_hits.length === 0 ? (
-                          <tr>
-                            <td colSpan={8} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 20 }}>
-                              No authorized chunks matched (returned=0, acl_dropped={result.acl_dropped_count}).
+                        {result.ledger.map((row, idx) => (
+                          <tr key={idx}>
+                            <td className="mono" style={{ fontWeight: 500 }}>{row.op}</td>
+                            <td>
+                              <StatusBadge
+                                value={row.phase}
+                                tone={row.phase === 'commit' ? 'emerald' : row.phase === 'reserve' ? 'amber' : 'cyan'}
+                              />
                             </td>
+                            <td className="mono">{row.attempt}</td>
+                            <td className="mono">{row.tokens}</td>
+                            <td className="mono" style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                              {row.usd_micros === 0 ? 'no paid model calls' : `${row.usd_micros} µUSD`}
+                            </td>
+                            <td style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>{row.note}</td>
                           </tr>
-                        ) : (
-                          result.c_hits.map((h) => (
-                            <tr key={h.chunk.chunk_id}>
-                              <td className="mono" style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>
-                                #{h.fused_rank}
-                              </td>
-                              <td className="mono" style={{ fontSize: 11.5, color: 'var(--text-primary)' }}>
-                                ({h.chunk.document_id}, {h.chunk.document_version}, {h.chunk.chunk_id})
-                              </td>
-                              <td><StatusBadge value={h.chunk.trust_level} /></td>
-                              <td className="mono">{h.keyword_score ?? '—'} {h.keyword_rank ? `(#${h.keyword_rank})` : ''}</td>
-                              <td className="mono">{h.vector_score ?? '—'} {h.vector_rank ? `(#${h.vector_rank})` : ''}</td>
-                              <td className="mono" style={{ fontWeight: 600, color: 'var(--emerald)' }}>{h.rrf_score}</td>
-                              <td className="mono">{h.sub_query_ids.join(', ')}</td>
-                              <td><StatusBadge value={h.version_consistent ? 'MATCH' : 'DROP'} tone={h.version_consistent ? 'emerald' : 'rose'} /></td>
-                            </tr>
-                          ))
-                        )}
+                        ))}
                       </tbody>
                     </table>
                   </div>
-                )}
+                </div>
+              )}
 
-                {/* TAB: E LEDGER */}
-                {activeTab === 'e_ledger' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div className="kv-grid">
-                      <div className="kv-box">
-                        <div className="kv-k">Committed Receipt Digest</div>
-                        <div className="kv-v">{result.committed_digest ?? 'NOT COMMITTED (fail-closed)'}</div>
-                      </div>
-                      <div className="kv-box">
-                        <div className="kv-k">Refinement Rungs Used</div>
-                        <div className="kv-v">{result.refinement_rungs_used} / {opts.max_refinement_rungs} (rung 3 unavailable)</div>
-                      </div>
-                    </div>
-                    <div className="table-wrap">
-                      <table className="data-table">
-                        <thead>
-                          <tr>
-                            <th>Operation</th>
-                            <th>Phase</th>
-                            <th>Attempt</th>
-                            <th>Tokens</th>
-                            <th>µUSD</th>
-                            <th>Note</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {result.ledger.map((row, idx) => (
-                            <tr key={idx}>
-                              <td className="mono" style={{ color: 'var(--text-primary)' }}>{row.op}</td>
-                              <td><StatusBadge value={row.phase} tone={row.phase === 'commit' ? 'emerald' : row.phase === 'reserve' ? 'amber' : 'cyan'} /></td>
-                              <td className="mono">{row.attempt}</td>
-                              <td className="mono">{row.tokens}</td>
-                              <td className="mono">{row.usd_micros}</td>
-                              <td>{row.note}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+              {/* TAB: WIRE JSON */}
+              {activeTab === 'wire' && (
+                <div className="stack" style={{ gap: 12 }}>
+                  <div className="row-wrap">
+                    {([
+                      ['b_search', 'component-b.search.v1'],
+                      ['c_retrieval', 'component-c.retrieval.v1'],
+                      ['d_envelope', 'AssessmentEnvelope'],
+                      ['d_support_map', 'component-d.support-map.v1'],
+                      ['e_receipt', 'Store.committed'],
+                    ] as const).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`chip ${wireKey === key ? 'selected' : ''}`}
+                        onClick={() => setWireKey(key)}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
-                )}
-
-                {/* TAB: WIRE JSON */}
-                {activeTab === 'wire' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div className="chip-group">
-                      {([
-                        ['b_search', 'component-b.search.v1'],
-                        ['c_retrieval', 'component-c.retrieval.v1'],
-                        ['d_envelope', 'AssessmentEnvelope'],
-                        ['d_support_map', 'component-d.support-map.v1'],
-                        ['e_receipt', 'Store.committed'],
-                      ] as const).map(([key, label]) => (
-                        <button
-                          key={key}
-                          className={`chip ${wireKey === key ? 'selected' : ''}`}
-                          onClick={() => setWireKey(key)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    <JsonViewer
-                      title={wireKey}
-                      data={result.wire[wireKey] ?? { status: 'absent', reason: 'fail-closed: no sufficient support map emitted' }}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+                  <JsonViewer
+                    title={wireKey}
+                    data={result.wire[wireKey] ?? { status: 'absent', reason: 'fail-closed: no sufficient support map emitted' }}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
