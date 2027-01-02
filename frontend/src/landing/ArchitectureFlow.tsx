@@ -95,7 +95,7 @@ export const ArchitectureFlow: React.FC<ArchitectureFlowProps> = ({ reducedMotio
             >
               <path
                 d={edge.d}
-                stroke={isFocused ? 'var(--ink)' : 'var(--line-strong)'}
+                stroke={isFocused ? 'var(--accent-lime)' : 'rgba(255, 255, 255, 0.28)'}
                 strokeWidth={isFocused ? '2.2' : '1.6'}
                 strokeDasharray={edge.dashed ? '5 5' : undefined}
                 strokeLinecap="round"
@@ -106,8 +106,8 @@ export const ArchitectureFlow: React.FC<ArchitectureFlowProps> = ({ reducedMotio
                   x={edge.labelX}
                   y={edge.labelY}
                   textAnchor="middle"
-                  fill="var(--text-muted)"
-                  fontSize="9.5"
+                  fill="var(--text-on-dark-muted)"
+                  fontSize="10"
                   fontFamily="var(--font-mono)"
                   fontWeight="600"
                   letterSpacing="0.06em"
@@ -139,7 +139,7 @@ export const ArchitectureFlow: React.FC<ArchitectureFlowProps> = ({ reducedMotio
               cx={cx}
               cy="84"
               r="4.2"
-              fill={hoveredNode === id ? 'var(--accent-lime)' : 'var(--ink)'}
+              fill={hoveredNode === id ? 'var(--accent-lime)' : 'var(--text-on-dark)'}
               style={{
                 opacity: isLit ? 1 : 0.22,
                 transition: 'fill 0.2s ease, opacity 0.22s ease',
@@ -170,12 +170,10 @@ export const ArchitectureFlow: React.FC<ArchitectureFlowProps> = ({ reducedMotio
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="lp-arch-id">{box.id}</span>
-                <span className="badge badge-slate">{box.lane}</span>
+                <span className="lp-arch-lane">{box.lane}</span>
               </div>
-              <h3 style={{ fontSize: 15, fontWeight: 600 }}>{box.name}</h3>
-              <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                {box.role}
-              </p>
+              <h3 className="lp-arch-name">{box.name}</h3>
+              <p className="lp-arch-role">{box.role}</p>
             </motion.article>
           );
         })}

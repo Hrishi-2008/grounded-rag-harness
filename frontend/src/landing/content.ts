@@ -51,6 +51,30 @@ export const HERO_COPY = {
   ],
 };
 
+export const FACTS_STRIP = [
+  { value: 5, label: 'Components', detail: 'A through E' },
+  { value: 8, label: 'Assessment stages', detail: 'Deterministic D checks' },
+  { value: 5, label: 'Release checks', detail: 'Fail-closed E gate' },
+  { value: 6, label: 'Dashboard pages', detail: 'Interactive /app views' },
+];
+
+export const GROUNDED_DEMO_COPY = {
+  eyebrow: 'Grounded by design · Sample data',
+  title: 'Every sentence tied to a verified document span.',
+  lead: 'Rather than trusting a single monolithic prompt, Grounded RAG Harness separates ingestion, permission-enforced storage, hybrid retrieval, evidence checking, and final release verification into independent components.',
+  answerLabel: 'Sample answer',
+  answerPrefix: 'Full-time employees receive ',
+  answerHighlight: '22 days of paid annual leave per calendar year, with up to 5 days rolling over to Q1',
+  answerSuffix: '. Carry-over applies automatically.',
+  sourceLabel: 'Authorized source snippet',
+  sourcePrefix: 'Section 3.1 Annual Leave — ',
+  sourceHighlight: '22 days of paid annual leave per calendar year, with up to 5 days rolling over to Q1',
+  sourceSuffix: '. Carry-over requests expire on March 31.',
+  sourceChips: ['DOC001 v2', 'p.4', 'digest verified'],
+  pairHint: 'Hover or focus either highlight to inspect the linked span.',
+  pairedLabel: 'Exact span match · UTF-8 digest verified',
+};
+
 export const HOW_IT_WORKS_STEPS = [
   {
     num: '01',
@@ -81,22 +105,43 @@ export const HOW_IT_WORKS_STEPS = [
 
 export const USE_CASES = [
   {
+    id: 'hr',
+    tabLabel: 'HR',
     title: 'HR policies',
     question: 'How many annual leave days roll over to Q1?',
-    who: 'Who can see this: acme · group:staff, group:hr',
+    principals: ['tenant:acme', 'group:staff', 'group:hr'],
+    requiredAccess: 'Allowed for caller (group:hr)',
+    outcomeStatus: 'VERIFIED',
+    outcomeTone: 'emerald' as const,
+    outcomeSummary: 'Full-time employees receive 22 days of paid annual leave per calendar year, with up to 5 days rolling over to Q1.',
+    outcomeMeta: 'DOC001 v2 · p.4 · 5/5 release checks passed',
     illustration: 'query-empty' as const,
   },
   {
+    id: 'finance',
+    tabLabel: 'Finance',
     title: 'Finance documents',
-    question: 'What is the approved Q4 travel reimbursement ceiling?',
-    who: 'Who can see this: acme · group:finance',
-    illustration: 'acl-denied' as const,
+    question: 'What is the approved Q4 travel reimbursement ceiling and exception approval timeline?',
+    principals: ['tenant:acme', 'group:finance'],
+    requiredAccess: 'Allowed for caller (group:finance)',
+    outcomeStatus: 'PARTIAL',
+    outcomeTone: 'amber' as const,
+    outcomeSummary: 'Q4 travel ceiling is $2,500 per trip (Finance Policy v3, §4.2). Exception approval timeline is not present in authorized documents and is marked unverified.',
+    outcomeMeta: 'FIN004 v3 · §4.2 · 1 unsupported sub-claim withheld',
+    illustration: 'abstain' as const,
   },
   {
+    id: 'engineering',
+    tabLabel: 'Engineering',
     title: 'Engineering handbooks',
     question: 'Which readiness checks run before shifting production traffic?',
-    who: 'Who can see this: acme · group:engineering',
-    illustration: 'corpus-archive' as const,
+    principals: ['tenant:acme', 'group:hr'],
+    requiredAccess: 'Requires group:engineering',
+    outcomeStatus: 'DENIED',
+    outcomeTone: 'rose' as const,
+    outcomeSummary: 'Blocked inside retrieval before top-k ranking: caller lacks group:engineering. Zero engineering chunks entered evidence assessment or answer generation.',
+    outcomeMeta: '0 chunks visible · fail-closed ACL isolation',
+    illustration: 'acl-denied' as const,
   },
 ];
 
